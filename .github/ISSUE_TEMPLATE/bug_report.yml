@@ -1,0 +1,26 @@
+name: Bug report
+description: Report something that went wrong in TextPier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out messages, pairing codes, account details and local paths. Use made-up data or the signed-out pairing screen in screenshots.
+        Report vulnerabilities privately at https://github.com/The-Minion-oOo/TextPier/security/advisories/new.
+  - type: input
+    id: version
+    attributes:
+      label: TextPier version and Windows version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

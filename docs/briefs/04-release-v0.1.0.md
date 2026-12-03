@@ -59,7 +59,7 @@ Task: Roadmap step 4. Prepare the repository so the maintainer can publish v0.1.
 - docs/VALIDATION.md: a `## v0.1.0` section that honestly separates automated checks, local build checks and the manual phone checks the maintainer still has to do.
 
 ## Checks
-Run fmt, clippy `-D warnings`, tests, `node --test tools/tests/`, `node tools/check-docs.mjs`, `node tools/check-release.mjs v0.1.0` and `cargo tauri build`, and fix until all pass. Install the built NSIS setup for the current user, launch it once, uninstall it, and report the result. Do not run git commit/tag/push or any gh command. Scan your changes for absolute paths, names or emails.
+Run fmt, clippy `-D warnings`, tests, `node --test tools/tests/`, `node tools/check-docs.mjs`, `node tools/check-style.mjs`, `node tools/check-release.mjs v0.1.0` and `cargo tauri build`, and fix until all pass. Install the built NSIS setup for the current user, launch it once, uninstall it, and report the result. Do not run git commit/tag/push or any gh command. Scan your changes for absolute paths, names or emails.
 
 ## Report
 List the files changed, the commands run with pass/fail, the installer file names and sizes, the install/uninstall result, the remaining maintainer steps, and any deviation from AGENTS.md with the reason.

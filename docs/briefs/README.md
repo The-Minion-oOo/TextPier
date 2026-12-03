@@ -33,7 +33,7 @@ before anything is committed.
 
 | # | Brief | Roadmap step | Status |
 | --- | --- | --- | --- |
-| 01 | [Scaffold, docs and CI](01-scaffold.md) | 1 | In progress |
+| 01 | [Scaffold, docs and CI](01-scaffold.md) | 1 | Done |
 | 02 | [Tray, unread badge and notifications](02-tray-badge-notifications.md) | 2 | Ready |
 | 03 | [Hotkey, start at login and polish](03-hotkey-autostart-polish.md) | 3 | Ready |
 | 04 | [First release, v0.1.0](04-release-v0.1.0.md) | 4 | Ready |

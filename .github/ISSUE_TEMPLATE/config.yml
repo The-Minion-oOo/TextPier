@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Private vulnerability report
+    url: https://github.com/The-Minion-oOo/TextPier/security/advisories/new
+    about: Public issues are visible to everyone. Report security issues privately.
+  - name: Privacy policy
+    url: https://github.com/The-Minion-oOo/TextPier/blob/main/PRIVACY.md
+    about: Review what stays on your computer before sharing a public report.

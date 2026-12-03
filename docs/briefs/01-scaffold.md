@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Roadmap step | 1 (see [AGENTS.md](../../AGENTS.md#roadmap)) |
-| Status | Ready |
+| Status | Done |
 | Implementer | Codex |
 | Reviewer | Maintainer (Claude) |
 

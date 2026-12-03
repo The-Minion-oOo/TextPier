@@ -15,7 +15,7 @@ risk. The fixed rules live in [AGENTS.md](../AGENTS.md).
 
 | Step | Scope | Brief | Status |
 | --- | --- | --- | --- |
-| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI skeleton | [01](briefs/01-scaffold.md) | In progress |
+| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI skeleton | [01](briefs/01-scaffold.md) | Done |
 | 2 | Tray, close to tray, unread badge, native notifications | [02](briefs/02-tray-badge-notifications.md) | Ready |
 | 3 | Hotkey, start at login, window state, theme, About, final icon | [03](briefs/03-hotkey-autostart-polish.md) | Ready |
 | 4 | First public release v0.1.0 with MSI and setup installers | [04](briefs/04-release-v0.1.0.md) | Ready |

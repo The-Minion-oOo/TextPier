@@ -67,6 +67,7 @@ cargo test --manifest-path src-tauri/Cargo.toml
 cargo tauri dev            # run the app (needs tauri-cli: cargo install tauri-cli --version "^2" --locked)
 cargo tauri build          # MSI + NSIS installers
 node tools/check-docs.mjs  # every local Markdown link resolves
+node tools/check-style.mjs # writing rules: no filler, own voice
 ```
 
 All of these must pass before work is handed back.
@@ -91,6 +92,34 @@ Follow the house style used in the maintainer's other repositories:
 - **Voice:** plain, first-person maintainer voice ("I check…"), short sentences,
   no marketing fluff, no emoji in docs other than the README feature list.
   Explain what the app does *and does not* do.
+- **Writing rules (all docs, comments, commit messages and UI text):**
+  - Write as the maintainer: "I" for the maintainer, "you" for the reader. Don't
+    use "we", "our team" or "the developers".
+  - Use the active voice with me as the subject: "I checked the installer on my
+    PC", not "the installer was verified" or "manual checks remain pending".
+    Say "I haven't checked X yet" instead of describing a pending state.
+  - Refer to my own hardware only as "my PC" or "my phone". Never name device
+    models, Windows build strings, IPs, time zones, folder names or anything
+    else from my own setup; use made-up values in examples and tests.
+  - Docs are a short record, not a run log. Don't paste QA transcripts, test
+    tallies per run, commit hashes or long command output into docs; keep
+    `docs/VALIDATION.md` to how releases are checked, the current release and
+    known limits.
+  - Every sentence states something the reader needs: what happens, where, or
+    what to do. Cut sentences that only introduce, summarize or reassure.
+  - Be concrete. Name the file, setting, command, number or limit instead of
+    describing it in general terms.
+  - Say plainly what the app doesn't do or can't guarantee. Don't hedge
+    everything, and don't oversell anything.
+  - No AI-style filler. Never use: *seamless(ly), robust, leverage, delve,
+    comprehensive, cutting-edge, effortless(ly), elevate, empower, unlock,
+    streamline, supercharge, game-changer, harness, navigate the, in today's,
+    it's important to note, it's worth noting, in conclusion, rest assured,
+    whether you're, look no further, dive into, a testament to,
+    "not just X but Y"* constructions, or stacks of three adjectives.
+  - No emoji outside the README feature list, no exclamation marks, and no
+    headings that only say "Overview" or "Introduction".
+  - `node tools/check-style.mjs` flags the banned phrases; CI runs it.
 - **README:** centered icon, `<h1>`, one-line bold tagline, link row
   (Install · Development · Privacy · What changed), shields.io badges
   (`style=flat-square`), then sections: what it is, how it works (a mermaid

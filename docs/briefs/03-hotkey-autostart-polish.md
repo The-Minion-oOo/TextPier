@@ -58,7 +58,7 @@ Quit TextPier
 Update, in the house style: README (feature list, the tray menu and the shortcut; refresh the icon in the header), docs/ARCHITECTURE.md (modules and plugins), docs/SECURITY.md (plugins are Rust-side only, and the remote capability is unchanged), docs/VALIDATION.md (a manual checklist for this step, including autostart after sign-out/sign-in and the off-screen window case), docs/DEVELOPMENT.md if commands changed, CHANGELOG.md under `## Next release`, and THIRD_PARTY_NOTICES.md for new crates.
 
 ## Checks
-Run fmt, clippy `-D warnings`, tests, `node tools/check-docs.mjs` and `cargo tauri build`, and fix until all pass. Confirm `capabilities/remote.json` is unchanged from step 2 and that no capability grants global-shortcut, autostart, dialog, window-state or opener permissions to any webview. Do not run git commit/push or any gh command. Scan your changes for absolute paths, names or emails.
+Run fmt, clippy `-D warnings`, tests, `node tools/check-docs.mjs`, `node tools/check-style.mjs` and `cargo tauri build`, and fix until all pass. Confirm `capabilities/remote.json` is unchanged from step 2 and that no capability grants global-shortcut, autostart, dialog, window-state or opener permissions to any webview. Do not run git commit/push or any gh command. Scan your changes for absolute paths, names or emails.
 
 ## Report
 List the files changed, the commands run with pass/fail, what still needs a human check on a real desktop (hotkey with other apps open, autostart after sign-in, multi-monitor restore), anything you are unsure about, and any deviation from AGENTS.md with the reason.

@@ -1,6 +1,7 @@
-# Security Policy
+# Security policy
 
-If you find a security issue, please **do not open a public issue**. Report it privately through GitHub's
-[private vulnerability reporting](../../security/advisories/new) for this repository.
-
-Please include the steps to reproduce it, the version you tested and its impact. Fixes go into the latest release.
+Report vulnerabilities through
+[GitHub private vulnerability reporting](https://github.com/The-Minion-oOo/TextPier/security/advisories/new).
+Include the TextPier version, steps to reproduce the issue and its impact.
+Keep message contents, pairing codes and account details out of reports.
+See the [security boundaries](docs/SECURITY.md) for what the app exposes.

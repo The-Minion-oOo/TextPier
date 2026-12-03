@@ -1,11 +1,18 @@
 # Privacy
 
-TextPier is built to collect nothing.
+TextPier collects no analytics, telemetry or crash reports. I run no backend for
+the app.
 
-- **No telemetry or analytics.** The app sends no usage data, crash reports or identifiers anywhere.
-- **No servers.** The project runs no backend. The app talks only to the Google Messages for Web page you see in the window, and to Google's own sign-in pages when you use them.
-- **Local data only.** Your pairing session and the page's cookies are kept in the app's own WebView2 data folder on your computer (`%APPDATA%\TextPier` on Windows), just as a browser would keep them. Uninstalling the app and deleting that folder removes them.
-- **Limited page access.** The Messages page inside the app can call only two app functions: updating the unread count and showing a notification. It has no access to your files, shell or other apps.
-- **Notifications** are shown by Windows on your computer and are not sent anywhere else.
+- WebView2 loads the official Google Messages for Web page and supported Google
+  sign-in pages. Your use of the service is covered by
+  [Google’s Privacy Policy](https://policies.google.com/privacy).
+- WebView2 saves the pairing session, cookies and other browsing data under
+  `%LOCALAPPDATA%\io.github.theminionooo.textpier` on Windows. TextPier writes
+  local diagnostic logs in the `logs` subfolder. Its log messages omit URLs
+  and message contents.
+- The remote page has no access to TextPier commands. External HTTPS links
+  open in your default browser.
 
-Your use of Google Messages itself is covered by [Google's Privacy Policy](https://policies.google.com/privacy).
+To remove the local profile and logs, close TextPier and delete its app data
+folder. Do this separately after uninstalling if you want the saved data
+removed too. To revoke pairing, unpair the device from Google Messages.
