@@ -7,7 +7,7 @@
     "windows": [],
     "withGlobalTauri": false,
     "security": {
-      "capabilities": []
+      "capabilities": ["messages"]
     }
   },
   "bundle": {

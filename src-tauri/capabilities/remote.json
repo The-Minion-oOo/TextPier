@@ -1,0 +1,10 @@
+{
+  "identifier": "messages",
+  "description": "Unread counts and notifications from Messages for Web",
+  "local": false,
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://messages.google.com/*"]
+  },
+  "permissions": ["allow-set-unread", "allow-notify"]
+}

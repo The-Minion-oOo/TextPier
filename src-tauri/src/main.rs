@@ -1,8 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(any(windows, test))]
+mod badge;
+mod bridge;
 mod nav;
+mod notify;
+mod settings;
+mod tray;
 
-use tauri::webview::NewWindowResponse;
+use std::sync::Mutex;
+
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{App, AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_log::{Target, TargetKind};
 
@@ -14,6 +22,7 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             focus_existing_window(app);
         }))
+        .plugin(tauri_plugin_notification::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Warn)
@@ -22,15 +31,28 @@ fn main() -> tauri::Result<()> {
                 .target(Target::new(TargetKind::LogDir { file_name: None }))
                 .build(),
         )
-        .setup(create_main_window)
+        .invoke_handler(tauri::generate_handler![bridge::set_unread, bridge::notify])
+        .setup(setup)
         .run(tauri::generate_context!())
+}
+
+fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
+    app.manage(Mutex::new(bridge::NotificationBucket::default()));
+    if notify::register_click_handler(app.handle()).is_err() {
+        log::warn!("Could not register the notification click handler.");
+    }
+    if tray::install(app.handle()).is_err() {
+        log::warn!("Could not create the tray icon.");
+    }
+    create_main_window(app)
 }
 
 fn create_main_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let profile = app.path().app_local_data_dir()?;
     let handle = app.handle().clone();
 
-    WebviewWindowBuilder::new(
+    let window = WebviewWindowBuilder::new(
         app,
         MAIN_WINDOW,
         WebviewUrl::External(Url::parse(MESSAGES_URL)?),
@@ -40,7 +62,13 @@ fn create_main_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     .min_inner_size(480.0, 600.0)
     .center()
     .data_directory(profile)
+    .initialization_script(include_str!("../inject/bridge.js"))
     .on_navigation(keep_in_app_or_dispatch)
+    .on_page_load(|window, payload| {
+        if payload.event() == PageLoadEvent::Started && !nav::is_messages_origin(payload.url()) {
+            bridge::update_unread(&window, 0);
+        }
+    })
     .on_new_window(move |url, _| {
         if keep_in_app_or_dispatch(&url) {
             let app = handle.clone();
@@ -62,6 +90,7 @@ fn create_main_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     })
     .build()?;
 
+    tray::handle_close(&window);
     Ok(())
 }
 

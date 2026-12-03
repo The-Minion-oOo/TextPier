@@ -10,9 +10,17 @@ the app.
   `%LOCALAPPDATA%\io.github.theminionooo.textpier` on Windows. TextPier writes
   local diagnostic logs in the `logs` subfolder. Its log messages omit URLs
   and message contents.
-- The remote page has no access to TextPier commands. External HTTPS links
-  open in your default browser.
+- Only the official Messages for Web origin can update the unread count or pass
+  a notification to TextPier. The app sends notifications to Windows locally
+  and omits their contents from its logs. Windows may retain them in
+  Notification Center.
+- Previews are on by default. Turn off **Show message previews** in the tray
+  menu to show only **TextPier** and **New message** in future message
+  notifications. TextPier saves the preference in
+  `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
+- External HTTPS links open in your default browser.
 
-To remove the local profile and logs, close TextPier and delete its app data
-folder. Do this separately after uninstalling if you want the saved data
-removed too. To revoke pairing, unpair the device from Google Messages.
+To remove the local profile and logs, quit TextPier from the tray and delete
+its local app data folder. Delete the settings file separately to clear your
+notification preference. To revoke pairing, unpair the device from Google
+Messages.

@@ -39,15 +39,18 @@ flowchart LR
 - Keeps Messages and supported sign-in pages in the app and opens other HTTPS
   links in your default browser.
 - Focuses the existing window when you launch TextPier again.
+- Keeps running in the Windows tray when you close its window. Use **Quit TextPier** to exit.
+- Shows unread counts on the taskbar and in the tray tooltip.
+- Shows Windows notifications when the window is in the background. Turn off
+  **Show message previews** in the tray menu to hide the sender and text.
 
-The tray, unread badge, native notifications, global hotkey and start at login
-are planned.
+The global hotkey and start at login are planned.
 
 ## Private and light
 
 I use Windows’ WebView2 runtime, so there’s no bundled browser. TextPier has no
-analytics, telemetry or backend. The remote page has no access to native app
-commands. Read the [privacy policy](PRIVACY.md) and
+analytics, telemetry or backend. Only Messages for Web can send unread counts
+and notification previews to the app. Read the [privacy policy](PRIVACY.md) and
 [architecture notes](docs/ARCHITECTURE.md).
 
 ## Get started
