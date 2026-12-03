@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.1.0 — 2026-12-03
+
 - Open Google Messages for Web in a dedicated Windows window.
 - Keep the WebView2 pairing profile between launches.
 - Open external HTTPS links in the default browser.

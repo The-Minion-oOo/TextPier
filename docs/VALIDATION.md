@@ -5,11 +5,11 @@ installed app.
 
 ## Automated checks
 
-On every push and pull request, CI on Windows runs rustfmt, Clippy with
-warnings denied, the Rust tests, the documentation link check and the writing
-style check. The Rust tests cover the navigation and command origin checks,
-settings, badge rendering, preview validation and toast rate limit. The
-release workflow builds the MSI and NSIS installers from the tagged commit.
+On every push and pull request to `main`, CI on Windows runs rustfmt, Clippy
+with warnings denied, the Rust and release-check tests, the documentation link
+check and the writing style check. The Rust tests cover navigation, command
+origin, settings, badge rendering, preview validation and toast rate limiting.
+The release workflow builds the MSI and NSIS installers from the tagged commit.
 
 These checks don't open the app, load Google's page or pair a phone.
 
@@ -47,10 +47,14 @@ I install the release's installer on my PC and check:
 Screenshots for reports use the signed-out pairing screen with the QR code
 hidden, or made-up data.
 
-## Current state
+## v0.1.0
 
-There is no release yet. I've built the installers locally, but I haven't run
-the manual checks above on an installed build.
+- **Automated checks.** Rust, release metadata, and docs checks run before the
+  release workflow builds packages.
+- **Local build.** Built both x64 installers. Installed the NSIS setup for the
+  current user, opened the signed-out pairing page and uninstalled TextPier.
+- **Manual checks.** I still need to test the draft installers on a clean
+  Windows account, pair my phone, and check unread counts and toasts.
 
 ## Known limits
 
