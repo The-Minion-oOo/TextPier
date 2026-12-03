@@ -1,0 +1,68 @@
+# Roadmap
+
+This is the living plan for TextPier. It changes whenever priorities change. I
+keep the status table accurate: it is the one place that says what is done,
+what is next and what is only an idea.
+
+## Goal
+
+A small, trustworthy Windows app for Google Messages for Web that feels native:
+its own window, tray, unread badge, notifications, a hotkey and start at login.
+No collection, no reverse engineering, nothing that could put a user's account at
+risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md).
+
+## Status
+
+| Step | Scope | Status |
+| --- | --- | --- |
+| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI | Done |
+| 1b | GitHub issues, labels, PR workflow and branch protection | In progress |
+| 2 | Tray, close to tray, unread badge, native notifications | Ready |
+| 3 | Hotkey, start at login, window state, theme, About, final icon | Ready |
+| 4 | First public release v0.1.0 with MSI and setup installers | Ready |
+| 5 | Auto-update through GitHub Releases | Planned |
+| 6 | Code signing (for example SignPath for open source) | Planned |
+| 7 | winget package | Planned |
+| 8 | macOS and Linux builds | Idea |
+
+Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
+yet) → **Ready** (scoped, with its checks listed) → **In progress** →
+**In review** → **Done**.
+
+## Milestones
+
+- **v0.1.0: usable on Windows.** Steps 1–4. Anyone can download an installer,
+  pair a phone and use TextPier daily.
+- **v0.2.0: hands-off.** Steps 5–7. Updates install themselves after the user
+  agrees, the installer is signed, and `winget install TextPier` works.
+- **Later.** Other platforms and ideas from the backlog, if people ask for them.
+
+## Backlog and ideas
+
+Not committed to. I move an item into the status table once it is agreed.
+
+- Do-not-disturb hours that pause toasts.
+- A setting to change the global shortcut.
+- A compact "mini window" mode that stays on top.
+- Tray icon variants that match a light or dark taskbar.
+- Translations of the app's own menus.
+
+## Decisions
+
+A short log so later changes know why things are the way they are. Newest first.
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-03 | Small steps, each reviewed before it merges | Keeps a public repo clean and safe |
+| 2026-12-03 | Name: TextPier | "TextDock" is taken by a similar app; TextPier had no conflicts |
+| 2026-12-03 | Rust + Tauri v2 with WebView2, no JS framework | Small installer, uses the engine built into Windows |
+| 2026-12-03 | Only show the official web page; no private APIs | Keeps users within Google's terms and the project legally simple |
+| 2026-12-03 | MIT license, copyright "TextPier contributors" | Permissive, and no personal names in a public repo |
+
+## Changing the plan
+
+1. Edit the status table, the milestones or the backlog in this file.
+2. For a new step, add a row and open an issue that lists its scope and checks.
+3. Record anything that changes direction in the decisions table.
+4. If a change affects scope, privacy or security boundaries, update
+   [Security](SECURITY.md) and [Privacy](../PRIVACY.md) in the same change.

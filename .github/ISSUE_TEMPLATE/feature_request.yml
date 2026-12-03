@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a change to TextPier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Leave out messages, pairing codes and account details.
+        See the current roadmap at https://github.com/The-Minion-oOo/TextPier/blob/main/docs/ROADMAP.md.
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What change would help?
+    validations:
+      required: true
