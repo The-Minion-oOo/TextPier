@@ -45,6 +45,17 @@ Never commit or print into files:
 Copyright lines say `TextPier contributors`. Commits are made by the maintainer;
 agents do **not** run `git commit`, `git push`, `gh` or anything that publishes.
 
+## How work is organized
+
+Work arrives as numbered briefs in [`docs/briefs/`](docs/briefs/README.md). Do
+exactly what the active brief asks, within the rules in this file. If the two
+conflict, this file wins: stop and say so in your report instead of guessing.
+Don't edit brief files; the maintainer updates their status after review.
+
+Keep the repository tidy: source in `src-tauri/`, source art in `assets/`,
+docs in `docs/`, repo tooling in `tools/`, GitHub config in `.github/`. Don't
+leave scratch files, logs or build output in the tree.
+
 ## Toolchain and commands
 
 Rust stable (1.98+), Node 22+ for the doc tools, WebView2 runtime (built into Windows 11).
