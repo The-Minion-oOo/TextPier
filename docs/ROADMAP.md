@@ -13,17 +13,17 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 
 ## Status
 
-| Step | Scope | Status |
-| --- | --- | --- |
-| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI | Done |
-| 1b | GitHub issues, labels, PR workflow and branch protection | In progress |
-| 2 | Tray, close to tray, unread badge, native notifications | Ready |
-| 3 | Hotkey, start at login, window state, theme, About, final icon | Ready |
-| 4 | First public release v0.1.0 with MSI and setup installers | Ready |
-| 5 | Auto-update through GitHub Releases | Planned |
-| 6 | Code signing (for example SignPath for open source) | Planned |
-| 7 | winget package | Planned |
-| 8 | macOS and Linux builds | Idea |
+| Step | Scope | Issue | Status |
+| --- | --- | --- | --- |
+| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI | [#1](https://github.com/The-Minion-oOo/TextPier/issues/1) | Done |
+| 1b | GitHub issues, labels, PR workflow and branch protection | [#2](https://github.com/The-Minion-oOo/TextPier/issues/2) | Done |
+| 2 | Tray, close to tray, unread badge, native notifications | [#3](https://github.com/The-Minion-oOo/TextPier/issues/3) | Ready |
+| 3 | Hotkey, start at login, window state, theme, About, final icon | [#4](https://github.com/The-Minion-oOo/TextPier/issues/4) | Ready |
+| 4 | First public release v0.1.0 with MSI and setup installers | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Ready |
+| 5 | Auto-update through GitHub Releases | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Planned |
+| 6 | Code signing (for example SignPath for open source) | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
+| 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | Planned |
+| 8 | macOS and Linux builds | — | Idea |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
@@ -53,6 +53,7 @@ A short log so later changes know why things are the way they are. Newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-03 | One issue and one pull request per step; CI and a review before each merge | I can see each change and its checks in one place |
 | 2026-12-03 | Small steps, each reviewed before it merges | Keeps a public repo clean and safe |
 | 2026-12-03 | Name: TextPier | "TextDock" is taken by a similar app; TextPier had no conflicts |
 | 2026-12-03 | Rust + Tauri v2 with WebView2, no JS framework | Small installer, uses the engine built into Windows |

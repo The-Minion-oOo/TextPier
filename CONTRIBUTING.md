@@ -1,7 +1,9 @@
 # Contributing
 
-I keep changes small and reviewable. Each change has a clear scope and lists
-the checks I ran for it.
+I keep changes small and reviewable. Each change has an issue with its scope
+and checks, a branch from `main`, and a pull request that links the issue
+with `Tracks #N`. CI must pass and I review the diff before I squash-merge
+it and close the issue.
 
 Use an [issue](https://github.com/The-Minion-oOo/TextPier/issues/new/choose)
 to discuss bugs and feature requests. Report vulnerabilities

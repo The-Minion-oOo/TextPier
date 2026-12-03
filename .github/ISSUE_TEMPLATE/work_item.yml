@@ -1,0 +1,31 @@
+name: Work item
+description: Track planned work.
+title: "[Type] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Replace Type with Feature, Fix, Docs, Release, Chore or Security. Keep account details and other private data out of this public issue.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Say what you want to change and why. Link the roadmap item if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: List the work as a checklist.
+      placeholder: "- [ ] Make the requested change"
+    validations:
+      required: true
+  - type: textarea
+    id: testing
+    attributes:
+      label: Testing
+      description: List the checks as a checklist.
+      placeholder: "- [ ] Run CI and review the result"
+    validations:
+      required: true
