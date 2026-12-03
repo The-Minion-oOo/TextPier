@@ -43,8 +43,13 @@ flowchart LR
 - Shows unread counts on the taskbar and in the tray tooltip.
 - Shows Windows notifications when the window is in the background. Turn off
   **Show message previews** in the tray menu to hide the sender and text.
+- Remembers the window size and position and follows the Windows theme.
+- Uses **Ctrl+Alt+Shift+M** to show or hide the window. Enable **Start at login** to
+  launch it in the tray when you sign in.
 
-The global hotkey and start at login are planned.
+Click the tray icon to show or hide the window. Right-click it to reload
+Messages, change the shortcut or startup preference, open **About TextPier**,
+or quit.
 
 ## Private and light
 

@@ -22,3 +22,5 @@ instead of describing it in general terms, and say plainly what the app
 doesn't do. No filler phrases, no exclamation marks, and no emoji outside the
 README feature list. `node tools/check-style.mjs` flags the common filler
 words.
+
+Use short actions or check names in issue and PR checklists.

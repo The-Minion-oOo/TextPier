@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     pub show_message_previews: bool,
     pub tray_hint_shown: bool,
+    pub hotkey_enabled: bool,
 }
 
 impl Default for Settings {
@@ -19,6 +20,7 @@ impl Default for Settings {
         Self {
             show_message_previews: true,
             tray_hint_shown: false,
+            hotkey_enabled: true,
         }
     }
 }
@@ -75,6 +77,19 @@ impl SettingsStore {
         }
     }
 
+    pub fn hotkey_enabled(&self) -> bool {
+        self.current
+            .lock()
+            .is_ok_and(|settings| settings.hotkey_enabled)
+    }
+
+    pub fn set_hotkey_enabled(&self, enabled: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.hotkey_enabled = enabled;
+            self.persist(&settings);
+        }
+    }
+
     pub fn take_tray_hint(&self) -> bool {
         let Ok(mut settings) = self.current.lock() else {
             return false;
@@ -105,6 +120,7 @@ mod tests {
         let settings = Settings::load(&directory.path().join("settings.json"));
         assert!(settings.show_message_previews);
         assert!(!settings.tray_hint_shown);
+        assert!(settings.hotkey_enabled);
         Ok(())
     }
 
@@ -113,11 +129,13 @@ mod tests {
         let directory = tempfile::tempdir()?;
         let store = SettingsStore::open(directory.path().to_path_buf());
         store.set_message_previews(false);
+        store.set_hotkey_enabled(false);
         assert!(store.take_tray_hint());
         assert!(!store.take_tray_hint());
 
         let reopened = SettingsStore::open(directory.path().to_path_buf());
         assert!(!reopened.show_message_previews());
+        assert!(!reopened.hotkey_enabled());
         assert!(!reopened.take_tray_hint());
         assert_eq!(fs::read_dir(directory.path())?.count(), 1);
         Ok(())
@@ -145,6 +163,7 @@ mod tests {
             Settings {
                 show_message_previews: false,
                 tray_hint_shown: false,
+                hotkey_enabled: true,
             }
         );
         Ok(())

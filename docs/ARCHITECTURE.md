@@ -34,10 +34,19 @@ flowchart LR
 | --- | --- |
 | `bridge` | Check the caller, validate the unread count and preview text, and rate-limit toasts |
 | `badge` | Draw the Windows taskbar overlay |
-| `tray` | Manage the menu, window visibility and unread tooltip |
-| `settings` | Save the preview preference and whether the tray hint has shown |
+| `tray` | Manage the menu, window visibility, startup option and unread tooltip |
+| `settings` | Save the preview and shortcut preferences and whether the tray hint has shown |
 | `notify` | Send native toasts and restore the window on a banner click |
+| `shortcut` | Register Ctrl+Alt+Shift+M and share the tray's window toggle |
+| `placement` | Restore window geometry and match the Windows theme before showing the window |
 
 I use the Tauri notification plugin from Rust. The Windows installer registers
 the TextPier name and icon for notifications. The plugin reports clicks while
 the toast banner is on screen. It does not report clicks in Notification Center.
+
+The global shortcut, autostart, window-state and dialog plugins run from Rust.
+The tray reads start-at-login status from the autostart plugin each time the
+menu opens. A startup launch passes `--minimized` so WebView2 loads with the
+window hidden. The window-state plugin saves size, position and maximized
+state. I center the window on the primary display if its saved position is
+off-screen.

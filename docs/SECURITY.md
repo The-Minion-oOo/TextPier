@@ -22,6 +22,8 @@ them while TextPier is visible and focused.
 
 The page has no permissions for Tauri core commands, plugins, files, the shell
 or events. The Rust host handles external links and Windows notifications.
+The global shortcut, autostart, window-state and dialog plugins are Rust-only.
+The Messages capability stays limited to the same two commands.
 
 ## Navigation
 
