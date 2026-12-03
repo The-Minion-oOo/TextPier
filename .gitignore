@@ -1,0 +1,25 @@
+# Rust / Tauri build output
+/target/
+/src-tauri/target/
+/src-tauri/gen/schemas/
+
+# Node (if tooling is added)
+node_modules/
+
+# Secrets and signing keys: never commit
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+*.p12
+*.snk
+
+# Local editor / OS files
+.vscode/
+.idea/
+.claude/settings.local.json
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store
