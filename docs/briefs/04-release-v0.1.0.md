@@ -27,7 +27,7 @@ Paste everything below this line into the Codex app as the first message.
 
 You are working in the TextPier repository (current directory). First read AGENTS.md completely and follow it strictly, then read docs/ROADMAP.md, docs/RELEASING.md, docs/VALIDATION.md and both workflows in `.github/workflows/`. If anything in this brief conflicts with AGENTS.md, AGENTS.md wins: stop and say so.
 
-Task: Roadmap step 4. Prepare the repository so the maintainer can publish v0.1.0 by pushing one tag. You prepare and verify everything; you do not tag, push or publish.
+Task: Roadmap step 4. Prepare the repository so the maintainer can publish v0.1.0 by pushing one tag. You prepare and verify everything through a normal PR; you do not create the tag or publish the release.
 
 ## 1. Version consistency
 - Version `0.1.0` in `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (or have tauri.conf read it from Cargo.toml, which is preferred: one source of truth).
@@ -59,7 +59,7 @@ Task: Roadmap step 4. Prepare the repository so the maintainer can publish v0.1.
 - docs/VALIDATION.md: a `## v0.1.0` section that honestly separates automated checks, local build checks and the manual phone checks the maintainer still has to do.
 
 ## Checks
-Run fmt, clippy `-D warnings`, tests, `node --test tools/tests/`, `node tools/check-docs.mjs`, `node tools/check-style.mjs`, `node tools/check-release.mjs v0.1.0` and `cargo tauri build`, and fix until all pass. Install the built NSIS setup for the current user, launch it once, uninstall it, and report the result. Do not run git commit/tag/push or any gh command. Scan your changes for absolute paths, names or emails.
+Run fmt, clippy `-D warnings`, tests, `node --test tools/tests/`, `node tools/check-docs.mjs`, `node tools/check-style.mjs`, `node tools/check-release.mjs v0.1.0` and `cargo tauri build`, and fix until all pass. Install the built NSIS setup for the current user, launch it once, uninstall it, and report the result. Then follow the GitHub workflow in AGENTS.md: issue, branch, PR, CI, and stop at the review gate. Scan your changes for absolute paths, names or emails.
 
 ## Report
 List the files changed, the commands run with pass/fail, the installer file names and sizes, the install/uninstall result, the remaining maintainer steps, and any deviation from AGENTS.md with the reason.
@@ -68,7 +68,7 @@ List the files changed, the commands run with pass/fail, the installer file name
 
 ## Maintainer steps after review (not for Codex)
 
-1. Commit the reviewed changes and push `main`; wait for CI to pass.
+1. Review the PR, comment `Reviewed: OK to merge`, and let Codex squash-merge it; wait for CI on `main`.
 2. `git tag v0.1.0` on that commit and push the tag.
 3. Wait for the release workflow; download the draft's installers and checksums.
 4. Install on a clean Windows user account, pair a phone, and run the manual checklist in docs/VALIDATION.md.

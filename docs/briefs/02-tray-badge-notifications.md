@@ -62,7 +62,7 @@ Task: Roadmap step 2. Add the tray icon, close-to-tray, the unread badge and nat
 Update, in the house style: README (move tray, badge and notifications from planned to working), docs/ARCHITECTURE.md (bridge diagram and module list), docs/SECURITY.md (bridge boundary, capability file, validation, rate limit, origin check), PRIVACY.md (message previews and the setting), docs/VALIDATION.md (a manual checklist for this step), CHANGELOG.md under `## Next release`.
 
 ## Checks
-Run fmt, clippy `-D warnings`, tests, `node tools/check-docs.mjs`, `node tools/check-style.mjs` and `cargo tauri build`, and fix until all pass. Then grep the built config and capabilities to confirm the remote capability grants exactly the two permissions. Do not run git commit/push or any gh command. Scan your changes for absolute paths, names or emails.
+Run fmt, clippy `-D warnings`, tests, `node tools/check-docs.mjs`, `node tools/check-style.mjs` and `cargo tauri build`, and fix until all pass. Then grep the built config and capabilities to confirm the remote capability grants exactly the two permissions. Then follow the GitHub workflow in AGENTS.md: issue, branch, PR, CI, and stop at the review gate. Scan your changes for absolute paths, names or emails.
 
 ## Report
 List the files changed, the commands run with pass/fail, and what still needs a human with a paired phone (real unread count, real toasts, toast click). Say how you verified the bridge without a real account (for example a local test page or a unit test), anything you are unsure about, and any deviation from AGENTS.md with the reason.
