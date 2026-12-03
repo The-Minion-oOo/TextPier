@@ -4,6 +4,7 @@
 | --- | --- |
 | Roadmap step | 4 (see [ROADMAP.md](../ROADMAP.md)) |
 | Depends on | [Brief 3](03-hotkey-autostart-polish.md) is Done |
+| Issue | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) |
 | Status | Ready |
 | Implementer | Codex (preparation) and maintainer (publishing) |
 | Reviewer | Maintainer (Claude) |

@@ -4,8 +4,8 @@
 | --- | --- |
 | Roadmap step | 1b (see [ROADMAP.md](../ROADMAP.md)) |
 | Depends on | [Brief 1](01-scaffold.md) is Done |
-| Issue | Created by this brief |
-| Status | Ready |
+| Issue | [#2](https://github.com/The-Minion-oOo/TextPier/issues/2) |
+| Status | Done |
 | Implementer | Codex |
 | Reviewer | Maintainer (Claude) |
 

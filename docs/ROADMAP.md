@@ -13,17 +13,17 @@ risk. The fixed rules live in [AGENTS.md](../AGENTS.md).
 
 ## Status
 
-| Step | Scope | Brief | Status |
-| --- | --- | --- | --- |
-| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI skeleton | [01](briefs/01-scaffold.md) | Done |
-| 1b | GitHub issues, labels, PR workflow and branch protection | [01b](briefs/01b-github-workflow.md) | Ready |
-| 2 | Tray, close to tray, unread badge, native notifications | [02](briefs/02-tray-badge-notifications.md) | Ready |
-| 3 | Hotkey, start at login, window state, theme, About, final icon | [03](briefs/03-hotkey-autostart-polish.md) | Ready |
-| 4 | First public release v0.1.0 with MSI and setup installers | [04](briefs/04-release-v0.1.0.md) | Ready |
-| 5 | Auto-update through GitHub Releases | Not written | Planned |
-| 6 | Code signing (for example SignPath for open source) | Not written | Planned |
-| 7 | winget package | Not written | Planned |
-| 8 | macOS and Linux builds | Not written | Idea |
+| Step | Scope | Brief | Issue | Status |
+| --- | --- | --- | --- | --- |
+| 1 | Scaffold: window, saved pairing, link handling, single instance, docs and CI skeleton | [01](briefs/01-scaffold.md) | [#1](https://github.com/The-Minion-oOo/TextPier/issues/1) | Done |
+| 1b | GitHub issues, labels, PR workflow and branch protection | [01b](briefs/01b-github-workflow.md) | [#2](https://github.com/The-Minion-oOo/TextPier/issues/2) | Done |
+| 2 | Tray, close to tray, unread badge, native notifications | [02](briefs/02-tray-badge-notifications.md) | [#3](https://github.com/The-Minion-oOo/TextPier/issues/3) | Ready |
+| 3 | Hotkey, start at login, window state, theme, About, final icon | [03](briefs/03-hotkey-autostart-polish.md) | [#4](https://github.com/The-Minion-oOo/TextPier/issues/4) | Ready |
+| 4 | First public release v0.1.0 with MSI and setup installers | [04](briefs/04-release-v0.1.0.md) | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Ready |
+| 5 | Auto-update through GitHub Releases | Not written | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Planned |
+| 6 | Code signing (for example SignPath for open source) | Not written | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
+| 7 | winget package | Not written | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | Planned |
+| 8 | macOS and Linux builds | Not written | — | Idea |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, no brief yet) →
 **Ready** (brief written) → **In progress** → **In review** → **Done**. The same
@@ -53,6 +53,7 @@ A short log so later changes know why things are the way they are. Newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-03 | Codex runs the GitHub workflow. The maintainer reviews before merge | I use one PR per brief to review the changes and CI together |
 | 2026-12-03 | Work in numbered briefs: Codex implements, the maintainer reviews and commits | Small reviewed steps keep a public repo clean and safe |
 | 2026-12-03 | Name: TextPier | "TextDock" is taken by a similar app; TextPier had no conflicts |
 | 2026-12-03 | Rust + Tauri v2 with WebView2, no JS framework | Small installer, uses the engine built into Windows |

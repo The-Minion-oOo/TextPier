@@ -3,6 +3,7 @@
 | | |
 | --- | --- |
 | Roadmap step | 1 (see [AGENTS.md](../../AGENTS.md#roadmap)) |
+| Issue | [#1](https://github.com/The-Minion-oOo/TextPier/issues/1) |
 | Status | Done |
 | Implementer | Codex |
 | Reviewer | Maintainer (Claude) |

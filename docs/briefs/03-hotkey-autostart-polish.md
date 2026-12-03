@@ -4,6 +4,7 @@
 | --- | --- |
 | Roadmap step | 3 (see [ROADMAP.md](../ROADMAP.md)) |
 | Depends on | [Brief 2](02-tray-badge-notifications.md) is Done |
+| Issue | [#4](https://github.com/The-Minion-oOo/TextPier/issues/4) |
 | Status | Ready |
 | Implementer | Codex |
 | Reviewer | Maintainer (Claude) |

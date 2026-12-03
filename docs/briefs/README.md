@@ -1,24 +1,22 @@
 # Work briefs
 
-TextPier is built in small, reviewed steps. Each step starts as a brief in this
-folder. A coding agent implements the brief, and the maintainer reviews the result
-before anything is committed.
+I write a numbered brief for each step and review its PR before it reaches
+`main`.
 
 ## How a step runs
 
-1. **Brief.** The maintainer writes `NN-short-name.md` here with the scope, the
-   files to touch and the checks that must pass. Every brief builds on
-   [AGENTS.md](../../AGENTS.md), which holds the rules that never change
-   (boundaries, privacy, code and documentation style).
-2. **Implement.** Open this repository folder as the project in the Codex app,
-   choose a model your account can use, and paste the brief's prompt section as
-   the first message. Codex edits files and runs the checks. It does not commit,
-   push or publish.
-3. **Review.** The maintainer reads the whole diff, reruns every check, scans for
-   private data (names, emails, local paths, secrets), and fixes or sends back
-   whatever is wrong.
-4. **Commit.** The maintainer commits with a short imperative subject, updates
-   the brief's status, and pushes.
+1. I write `NN-short-name.md` with the scope and checks. Codex creates an
+   issue that links to the brief and lists the steps and tests.
+2. Codex branches from the latest `main` using `type/short-name`, implements
+   the brief, and runs the checks in [AGENTS.md](../../AGENTS.md).
+3. Codex checks the GitHub noreply commit identity before pushing, opens a PR
+   with the same title as the issue, and links it with `Tracks #N`. The PR
+   includes the validation checklist and the brief and roadmap status updates.
+4. I review the PR after CI passes. I comment `Reviewed: OK to merge` when I
+   approve it, or ask for changes.
+5. After my approval, Codex squash-merges the PR, checks off the issue tasks,
+   adds a closing comment with the PR number, and closes the issue. GitHub
+   deletes the merged branch.
 
 ## Status values
 
@@ -27,17 +25,17 @@ before anything is committed.
 | Ready | Written and waiting for an implementer |
 | In progress | An agent is working on it |
 | In review | Implemented; the maintainer is checking it |
-| Done | Reviewed, committed and pushed |
+| Done | I reviewed the change and it reached `main` |
 
 ## Briefs
 
-| # | Brief | Roadmap step | Status |
-| --- | --- | --- | --- |
-| 01 | [Scaffold, docs and CI](01-scaffold.md) | 1 | Done |
-| 01b | [GitHub issues, labels, PRs and branch protection](01b-github-workflow.md) | 1b | Ready |
-| 02 | [Tray, unread badge and notifications](02-tray-badge-notifications.md) | 2 | Ready |
-| 03 | [Hotkey, start at login and polish](03-hotkey-autostart-polish.md) | 3 | Ready |
-| 04 | [First release, v0.1.0](04-release-v0.1.0.md) | 4 | Ready |
+| # | Brief | Roadmap step | Issue | Status |
+| --- | --- | --- | --- | --- |
+| 01 | [Scaffold, docs and CI](01-scaffold.md) | 1 | [#1](https://github.com/The-Minion-oOo/TextPier/issues/1) | Done |
+| 01b | [GitHub issues, labels, PRs and branch protection](01b-github-workflow.md) | 1b | [#2](https://github.com/The-Minion-oOo/TextPier/issues/2) | Done |
+| 02 | [Tray, unread badge and notifications](02-tray-badge-notifications.md) | 2 | [#3](https://github.com/The-Minion-oOo/TextPier/issues/3) | Ready |
+| 03 | [Hotkey, start at login and polish](03-hotkey-autostart-polish.md) | 3 | [#4](https://github.com/The-Minion-oOo/TextPier/issues/4) | Ready |
+| 04 | [First release, v0.1.0](04-release-v0.1.0.md) | 4 | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Ready |
 
 Briefs run in order; each one depends on the one before it being Done. The
 overall plan, including steps that have no brief yet, is in
