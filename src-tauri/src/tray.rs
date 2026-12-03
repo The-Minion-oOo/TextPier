@@ -115,7 +115,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let hotkey = CheckMenuItem::with_id(
         app,
         HOTKEY,
-        "Global shortcut (Ctrl+Alt+M)",
+        format!("Global shortcut ({})", shortcut::LABEL),
         true,
         shortcut::is_registered(app),
         None::<&str>,

@@ -8,10 +8,13 @@ use tauri_plugin_global_shortcut::{
 use crate::{notify, settings::SettingsStore, tray};
 
 static CONFLICT_SHOWN: AtomicBool = AtomicBool::new(false);
-const LABEL: &str = "Ctrl+Alt+M";
+pub const LABEL: &str = "Ctrl+Alt+Shift+M";
 
 fn hotkey() -> Shortcut {
-    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyM)
+    Shortcut::new(
+        Some(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT),
+        Code::KeyM,
+    )
 }
 
 pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
@@ -67,7 +70,7 @@ fn set_registration(app: &AppHandle, enabled: bool) -> bool {
                 notify::show(
                     app,
                     "TextPier",
-                    "Ctrl+Alt+M is used by another app, so the TextPier shortcut is off.",
+                    &format!("{LABEL} is used by another app, so the TextPier shortcut is off."),
                 );
             }
             return false;

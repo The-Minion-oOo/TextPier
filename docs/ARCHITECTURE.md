@@ -37,7 +37,7 @@ flowchart LR
 | `tray` | Manage the menu, window visibility, startup option and unread tooltip |
 | `settings` | Save the preview and shortcut preferences and whether the tray hint has shown |
 | `notify` | Send native toasts and restore the window on a banner click |
-| `shortcut` | Register Ctrl+Alt+M and share the tray's window toggle |
+| `shortcut` | Register Ctrl+Alt+Shift+M and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
 
 I use the Tauri notification plugin from Rust. The Windows installer registers

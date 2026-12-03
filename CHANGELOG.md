@@ -9,7 +9,7 @@
 - Keep TextPier running in the tray when you close the window.
 - Show an unread badge on the taskbar and the count in the tray tooltip.
 - Show Windows notifications in the background and let you hide message previews.
-- Toggle the window with Ctrl+Alt+M and choose whether TextPier starts at login.
+- Toggle the window with Ctrl+Alt+Shift+M and choose whether TextPier starts at login.
 - Restore window placement and follow the Windows light or dark theme.
 - Add Reload and About to the tray menu.
 - Draw an app icon that stays clear at tray size.
