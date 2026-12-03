@@ -33,7 +33,14 @@ before anything is committed.
 
 | # | Brief | Roadmap step | Status |
 | --- | --- | --- | --- |
-| 01 | [Scaffold, docs and CI](01-scaffold.md) | 1 and 4 (skeleton) | Ready |
+| 01 | [Scaffold, docs and CI](01-scaffold.md) | 1 | In progress |
+| 02 | [Tray, unread badge and notifications](02-tray-badge-notifications.md) | 2 | Ready |
+| 03 | [Hotkey, start at login and polish](03-hotkey-autostart-polish.md) | 3 | Ready |
+| 04 | [First release, v0.1.0](04-release-v0.1.0.md) | 4 | Ready |
+
+Briefs run in order; each one depends on the one before it being Done. The
+overall plan, including steps that have no brief yet, is in
+[ROADMAP.md](../ROADMAP.md).
 
 Briefs are public, like the rest of the repository. They never contain local
 paths, account details or secrets.

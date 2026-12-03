@@ -120,12 +120,7 @@ section in the same change.
 
 ## Roadmap
 
-1. Scaffold: Tauri app, main window on Messages for Web, persistent WebView2
-   profile in the app data folder, navigation allowlist.
-2. Tray (Open, Start at login, About, Quit), close-to-tray, unread badge,
-   native notifications through the bridge.
-3. Global hotkey `Ctrl+Alt+M`, autostart, single instance, window state, dark
-   title bar, About dialog, own icon.
-4. Docs, CI (`ci.yml`: fmt, clippy, test, docs check on windows-latest) and
-   `release.yml` (tauri-action on `v*` tags, draft release).
-5. Later: updater, macOS/Linux, code signing, winget.
+The living plan, with the status of every step, milestones, backlog and
+decisions, is [docs/ROADMAP.md](docs/ROADMAP.md). In short: 1 scaffold, 2 tray,
+badge and notifications, 3 hotkey, start at login and polish, 4 first release
+v0.1.0, then auto-update, signing, winget and other platforms.
