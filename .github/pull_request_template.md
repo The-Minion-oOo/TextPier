@@ -1,8 +1,13 @@
-## Change
+## Summary
 
-Describe what changed and link the relevant issue.
+Say what you changed and why in the first person.
 
-## Checks
+## Validation
 
-List the checks you ran and any that are still pending. Use made-up data or
-the signed-out pairing screen in screenshots.
+- [ ] I ran or checked …
+- [ ] I haven't checked … yet.
+
+Keep the checks you ran and state any checks you did not run. Use made-up
+data or the signed-out pairing screen in screenshots.
+
+Tracks #
