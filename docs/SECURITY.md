@@ -9,9 +9,19 @@ the `logs` subfolder and omits requested URLs and account data.
 
 ## Page access
 
-The scaffold has no injected script, page-callable app commands or remote
-capability grants. The Rust host opens external links through the Tauri opener
-crate without exposing an opener command to the page.
+The [Messages capability](../src-tauri/capabilities/remote.json) grants
+`allow-set-unread` and `allow-notify` to `https://messages.google.com/*` in the
+`main` window. Each command also checks the current webview origin. The
+injected script watches the page title and forwards notifications the page
+already requests.
+
+The app caps the unread count at 999, the notification title at 120 characters
+and the body at 400. It strips control characters except newlines in the body.
+It shows up to 10 message notifications in any 10-second window and suppresses
+them while TextPier is visible and focused.
+
+The page has no permissions for Tauri core commands, plugins, files, the shell
+or events. The Rust host handles external links and Windows notifications.
 
 ## Navigation
 

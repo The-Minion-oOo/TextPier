@@ -1,0 +1,180 @@
+use std::{
+    collections::VecDeque,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+
+use tauri::{Manager, State, WebviewWindow};
+
+use crate::{MAIN_WINDOW, nav, notify, settings::SettingsStore, tray};
+
+const MAX_COUNT: u32 = 999;
+const MAX_TITLE: usize = 120;
+const MAX_BODY: usize = 400;
+const BURST: usize = 10;
+const REFILL_DELAY: Duration = Duration::from_secs(10);
+const NEW_MESSAGE: &str = "New message";
+
+#[derive(Default)]
+pub struct NotificationBucket {
+    used_at: VecDeque<Instant>,
+}
+
+impl NotificationBucket {
+    fn take(&mut self, now: Instant) -> bool {
+        // Each spent token returns ten seconds after use.
+        while self
+            .used_at
+            .front()
+            .is_some_and(|&spent| now.saturating_duration_since(spent) >= REFILL_DELAY)
+        {
+            self.used_at.pop_front();
+        }
+        if self.used_at.len() == BURST {
+            return false;
+        }
+
+        self.used_at.push_back(now);
+        true
+    }
+}
+
+fn from_messages(window: &WebviewWindow) -> bool {
+    let allowed = window.label() == MAIN_WINDOW
+        && window.url().is_ok_and(|url| nav::is_messages_origin(&url));
+    if !allowed {
+        log::debug!("Ignored a page command outside Messages for Web.");
+    }
+    allowed
+}
+
+fn clamp_count(count: u32) -> u32 {
+    count.min(MAX_COUNT)
+}
+
+#[tauri::command]
+pub fn set_unread(window: WebviewWindow, count: u32) {
+    if from_messages(&window) {
+        update_unread(&window, clamp_count(count));
+    }
+}
+
+pub fn update_unread(window: &WebviewWindow, count: u32) {
+    #[cfg(windows)]
+    {
+        let icon = (count != 0).then(|| {
+            let (width, height, pixels) = crate::badge::badge_rgba(count);
+            tauri::image::Image::new_owned(pixels, width, height)
+        });
+        if window.set_overlay_icon(icon).is_err() {
+            log::warn!("Could not update the unread badge.");
+        }
+    }
+
+    tray::set_unread(window.app_handle(), count);
+}
+
+#[tauri::command]
+pub fn notify(
+    window: WebviewWindow,
+    title: String,
+    body: String,
+    settings: State<'_, SettingsStore>,
+    bucket: State<'_, Mutex<NotificationBucket>>,
+) {
+    if !from_messages(&window) || !matches!(tray::is_visible_and_focused(&window), Ok(false)) {
+        return;
+    }
+
+    let allowed = bucket
+        .lock()
+        .is_ok_and(|mut bucket| bucket.take(Instant::now()));
+    if allowed {
+        let (title, body) = notification_text(&title, &body, settings.show_message_previews());
+        notify::show(window.app_handle(), &title, &body);
+    }
+}
+
+fn notification_text(title: &str, body: &str, show_previews: bool) -> (String, String) {
+    if !show_previews {
+        return ("TextPier".into(), NEW_MESSAGE.into());
+    }
+
+    let title = clean_text(title, MAX_TITLE, false);
+    let title = if title.is_empty() {
+        NEW_MESSAGE.into()
+    } else {
+        title
+    };
+    (title, clean_text(body, MAX_BODY, true))
+}
+
+fn clean_text(input: &str, limit: usize, allow_newline: bool) -> String {
+    let allowed = |c: char| !c.is_control() || (allow_newline && c == '\n');
+    let mut chars = input
+        .trim_matches(|c: char| c.is_whitespace() || !allowed(c))
+        .chars()
+        .filter(|&c| allowed(c));
+
+    let mut text: String = chars.by_ref().take(limit).collect();
+    if chars.next().is_some() {
+        text.pop();
+        text.push('…');
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clamps_unread_counts() {
+        assert_eq!(clamp_count(0), 0);
+        assert_eq!(clamp_count(42), 42);
+        assert_eq!(clamp_count(999), 999);
+        assert_eq!(clamp_count(u32::MAX), 999);
+    }
+
+    #[test]
+    fn strips_controls_except_body_newlines_and_trims_whitespace() {
+        let text = notification_text(" \u{0}Sam\nExample\t ", "\n First\r\nSecond\u{7f} \n", true);
+        assert_eq!(text, ("SamExample".into(), "First\nSecond".into()));
+        assert_eq!(notification_text("\r\n\t ", "", true).0, NEW_MESSAGE);
+    }
+
+    #[test]
+    fn truncates_at_character_boundaries_within_the_limits() {
+        let (title, body) = notification_text(&"é".repeat(121), &"界".repeat(401), true);
+        assert_eq!(title, format!("{}…", "é".repeat(119)));
+        assert_eq!(body, format!("{}…", "界".repeat(399)));
+        assert_eq!(
+            clean_text(&"é".repeat(120), MAX_TITLE, false),
+            "é".repeat(120)
+        );
+    }
+
+    #[test]
+    fn hides_both_preview_fields() {
+        assert_eq!(
+            notification_text("Sender", "Sample", false),
+            ("TextPier".into(), NEW_MESSAGE.into())
+        );
+    }
+
+    #[test]
+    fn limits_each_ten_second_window_to_ten_notifications() {
+        let mut bucket = NotificationBucket::default();
+        let start = Instant::now();
+        for _ in 0..9 {
+            assert!(bucket.take(start));
+        }
+        assert!(bucket.take(start + Duration::from_secs(1)));
+        assert!(!bucket.take(start + Duration::from_millis(9_999)));
+        for _ in 0..9 {
+            assert!(bucket.take(start + REFILL_DELAY));
+        }
+        assert!(!bucket.take(start + REFILL_DELAY));
+        assert!(bucket.take(start + Duration::from_secs(11)));
+    }
+}

@@ -1,4 +1,5 @@
 # Capabilities
 
-This scaffold has no local frontend or page-callable commands. There are no
-capability grants for any window, webview or remote URL.
+The [Messages capability](remote.json) grants only the unread and notification
+commands to the Messages for Web origin in the main window. TextPier has no
+local frontend capabilities.

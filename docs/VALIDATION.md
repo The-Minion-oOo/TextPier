@@ -1,16 +1,15 @@
 # Validation
 
-This page records how I check TextPier and what those checks do and don't
-cover. CI results are CI results; I never describe them as checks on a real
-PC with a paired phone.
+I use Windows CI to check the code and a PC with a paired phone to check the
+installed app.
 
 ## Automated checks
 
 On every push and pull request, CI on Windows runs rustfmt, Clippy with
 warnings denied, the Rust tests, the documentation link check and the writing
-style check. The tests cover the in-app URL allowlist: allowed hosts, lookalike
-hosts and rejected schemes. The release workflow builds the MSI and NSIS
-installers from the tagged commit.
+style check. The Rust tests cover the navigation and command origin checks,
+settings, badge rendering, preview validation and toast rate limit. The
+release workflow builds the MSI and NSIS installers from the tagged commit.
 
 These checks don't open the app, load Google's page or pair a phone.
 
@@ -24,6 +23,15 @@ I install the release's installer on my PC and check:
 - an external HTTPS link opens in my default browser;
 - a link that opens a new window stays in TextPier only for allowed Google
   pages;
+- closing the window hides it, the tray hint shows once, and the tray menu
+  can restore or quit the app;
+- a message on my phone updates the taskbar and tray count, and opening it
+  clears the unread count;
+- a message shows a toast with the TextPier name and icon while the window
+  is hidden and stays quiet while the window is focused;
+- clicking an on-screen toast restores and focuses the window;
+- turning off **Show message previews** hides the sender and text in the next
+  toast and stays off after restarting TextPier;
 - uninstalling removes the app, and deleting the app data folder removes the
   pairing.
 
@@ -38,5 +46,7 @@ the manual checks above on an installed build.
 ## Known limits
 
 - TextPier depends on Google's web page. If Google changes it, sign-in or
-  pairing can break until I update the allowlist.
+  pairing can break, or the unread badge and toasts can stop updating.
+- The notification plugin reports banner clicks on Windows. It does not
+  report clicks from Notification Center.
 - Early installers are unsigned, so Windows SmartScreen warns on first run.

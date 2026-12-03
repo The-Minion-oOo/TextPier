@@ -11,10 +11,33 @@ Local storage: WebView2 ↔ TextPier’s Windows app data folder
 | --- | --- |
 | Google web client | Sign-in, pairing, message UI and network traffic |
 | WebView2 | Page rendering, cookies and local browsing data |
-| TextPier | Window creation, single-instance focus, link routing and local diagnostics |
+| TextPier | Window and tray, link routing, notification previews and local diagnostics |
 | Default browser | HTTPS links routed out of TextPier |
 
 Both top-level navigation and new-window requests go through the same
 [security rules](SECURITY.md). A new-window request for an allowed destination
 navigates the main window. The Rust host is the only layer that can ask the OS
 to open an external link.
+
+## Unread counts and notifications
+
+```mermaid
+flowchart LR
+    A[Messages for Web] -->|Page title| B[Unread command]
+    A -->|Web notification| C[Notification command]
+    B --> D[Taskbar badge and tray tooltip]
+    C --> E[Windows toast]
+    E -->|Banner click| F[Restore and focus TextPier]
+```
+
+| Module | Responsibility |
+| --- | --- |
+| `bridge` | Check the caller, validate the unread count and preview text, and rate-limit toasts |
+| `badge` | Draw the Windows taskbar overlay |
+| `tray` | Manage the menu, window visibility and unread tooltip |
+| `settings` | Save the preview preference and whether the tray hint has shown |
+| `notify` | Send native toasts and restore the window on a banner click |
+
+I use the Tauri notification plugin from Rust. The Windows installer registers
+the TextPier name and icon for notifications. The plugin reports clicks while
+the toast banner is on screen. It does not report clicks in Notification Center.
