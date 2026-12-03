@@ -11,6 +11,8 @@
 </p>
 <p align="center">
   <a href="https://github.com/The-Minion-oOo/TextPier/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/The-Minion-oOo/TextPier/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
+  <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest"><img src="https://img.shields.io/github/v/release/The-Minion-oOo/TextPier?style=flat-square" alt="Latest release"></a>
+  <a href="https://github.com/The-Minion-oOo/TextPier/releases"><img src="https://img.shields.io/github/downloads/The-Minion-oOo/TextPier/total?style=flat-square" alt="Total downloads"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license"></a>
   <a href="docs/INSTALL.md"><img src="https://img.shields.io/badge/Windows-10%20%2F%2011-blue?style=flat-square" alt="Windows 10 and 11"></a>
   <a href="docs/DEVELOPMENT.md"><img src="https://img.shields.io/badge/Rust-Tauri%20v2-orange?style=flat-square" alt="Rust and Tauri v2"></a>
@@ -60,8 +62,14 @@ and notification previews to the app. Read the [privacy policy](PRIVACY.md) and
 
 ## Get started
 
-See the [install guide](docs/INSTALL.md) for Windows requirements and pairing.
-You can build an installer from source while the first release is in development.
+TextPier requires x64 Windows 10 version 1809 or later, or Windows 11.
+The installer downloads WebView2 if it is missing.
+
+### Install
+
+Download the setup executable or MSI from the
+[latest release](https://github.com/The-Minion-oOo/TextPier/releases/latest).
+See the [install guide](docs/INSTALL.md) for checksums and pairing.
 
 ## Building
 

@@ -87,10 +87,23 @@ function* destinations(markdown) {
   }
 }
 
+function unescapeLink(destination) {
+  return destination.trim().replace(/\\([^\w\s])/g, '$1');
+}
+
+function isAbsoluteUrl(link) {
+  return /^(?:https?:\/\/|mailto:)/i.test(link);
+}
+
+export function relativeReleaseLinks(markdown) {
+  return [...destinations(markdown)].filter((destination) => !isAbsoluteUrl(unescapeLink(destination)));
+}
+
 function linkError(destination, file, releaseNote) {
-  const link = destination.trim().replace(/\\([^\w\s])/g, '$1');
-  if (/^(?:https?:\/\/|mailto:|#)/i.test(link)) return;
+  const link = unescapeLink(destination);
+  if (isAbsoluteUrl(link)) return;
   if (releaseNote) return 'use an absolute URL in release notes';
+  if (link.startsWith('#')) return;
 
   const pathname = link.split(/[?#]/, 1)[0];
   if (!pathname) return;
@@ -112,22 +125,28 @@ function linkError(destination, file, releaseNote) {
   if (!existsSync(target)) return 'destination does not exist';
 }
 
-let failures = 0;
-let files = 0;
-for (const file of markdownFiles(root)) {
-  files++;
-  const relative = path.relative(root, file).split(path.sep).join('/');
-  for (const destination of destinations(readFileSync(file, 'utf8'))) {
-    const error = linkError(destination, file, relative.startsWith('docs/releases/'));
-    if (error) {
-      console.error(relative + ': ' + JSON.stringify(destination) + ' — ' + error);
-      failures++;
+function checkDocumentation() {
+  let failures = 0;
+  let files = 0;
+  for (const file of markdownFiles(root)) {
+    files++;
+    const relative = path.relative(root, file).split(path.sep).join('/');
+    for (const destination of destinations(readFileSync(file, 'utf8'))) {
+      const error = linkError(destination, file, relative.startsWith('docs/releases/'));
+      if (error) {
+        console.error(relative + ': ' + JSON.stringify(destination) + ' — ' + error);
+        failures++;
+      }
     }
+  }
+
+  if (failures) {
+    process.exitCode = 1;
+  } else {
+    console.log('Documentation links pass (' + files + ' Markdown files).');
   }
 }
 
-if (failures) {
-  process.exitCode = 1;
-} else {
-  console.log('Documentation links pass (' + files + ' Markdown files).');
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  checkDocumentation();
 }

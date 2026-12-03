@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v*.*.*']
 
 permissions:
   contents: write
@@ -11,19 +11,71 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - name: Install Tauri CLI
-        run: cargo install tauri-cli --version "^2" --locked
-      - name: Build installers and prepare draft
-        uses: tauri-apps/tauri-action@v0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check release metadata
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node tools/check-release.mjs $env:RELEASE_TAG
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Lint
+        run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Test release checks
+        run: node --test tools/tests/
+      - name: Check documentation links
+        run: node tools/check-docs.mjs
+      - name: Check documentation style
+        run: node tools/check-style.mjs
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "=2.13.0" --locked
+      - name: Build installers
+        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+        # Future updater signing:
+        # env:
+        #   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
           tauriScript: cargo tauri
-          tagName: ${{ github.ref_name }}
-          releaseName: TextPier ${{ github.ref_name }}
-          releaseDraft: true
           includeUpdaterJson: false
           args: --bundles msi,nsis
+      # - name: Sign Windows installers
+      # Sign both packages here before computing their checksums.
+      - name: Write installer checksums
+        id: checksums
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          $metadata = cargo metadata --locked --no-deps --format-version 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $target = ($metadata | ConvertFrom-Json).target_directory
+          $msi = Join-Path $target "release/bundle/msi/TextPier_${version}_x64_en-US.msi"
+          $nsis = Join-Path $target "release/bundle/nsis/TextPier_${version}_x64-setup.exe"
+          $hashes = foreach ($installer in @($msi, $nsis)) {
+            $digest = Get-FileHash -LiteralPath $installer -Algorithm SHA256
+            "{0}  {1}" -f $digest.Hash.ToLowerInvariant(), (Split-Path -Leaf $installer)
+          }
+          $hashes | Set-Content -LiteralPath SHA256SUMS.txt -Encoding ascii
+          "msi=$msi" >> $env:GITHUB_OUTPUT
+          "nsis=$nsis" >> $env:GITHUB_OUTPUT
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          MSI_PATH: ${{ steps.checksums.outputs.msi }}
+          NSIS_PATH: ${{ steps.checksums.outputs.nsis }}
+        run: |
+          gh release create $env:RELEASE_TAG $env:MSI_PATH $env:NSIS_PATH SHA256SUMS.txt `
+            --repo $env:GITHUB_REPOSITORY --verify-tag --draft `
+            --title "TextPier $env:RELEASE_TAG" --notes-file "docs/releases/$env:RELEASE_TAG.md"
+          exit $LASTEXITCODE

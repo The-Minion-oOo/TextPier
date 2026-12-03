@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TextPier",
-  "version": "0.1.0",
   "identifier": "io.github.theminionooo.textpier",
   "app": {
     "windows": [],
@@ -14,8 +13,20 @@
     "active": true,
     "targets": ["msi", "nsis"],
     "useLocalToolsDir": true,
+    "publisher": "TextPier contributors",
+    "homepage": "https://github.com/The-Minion-oOo/TextPier",
     "licenseFile": "../LICENSE",
-    "shortDescription": "An unofficial desktop window for Google Messages for Web",
+    "shortDescription": "An unofficial app for Google Messages for Web. Not affiliated with or endorsed by Google.",
+    "longDescription": "TextPier opens Google Messages for Web in its own Windows window with a tray icon, an unread badge, and notifications. TextPier is not affiliated with or endorsed by Google.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

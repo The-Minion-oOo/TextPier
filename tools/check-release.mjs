@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { relativeReleaseLinks } from './check-docs.mjs';
+
+const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+
+function cargoVersion(manifest) {
+  const lines = manifest.split(/\r?\n/);
+  const start = lines.findIndex((line) => /^[ \t]*\[package\][ \t]*(?:#.*)?$/.test(line));
+  if (start === -1) throw new Error('src-tauri/Cargo.toml has no [package] section.');
+
+  for (const line of lines.slice(start + 1)) {
+    if (/^[ \t]*\[/.test(line)) break;
+    const version = line.match(/^[ \t]*version[ \t]*=[ \t]*(["'])([^"']+)\1[ \t]*(?:#.*)?$/);
+    if (version && stableVersion.test(version[2])) return version[2];
+  }
+  throw new Error('Set a version in X.Y.Z format in src-tauri/Cargo.toml.');
+}
+
+export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
+  const version = cargoVersion(manifest);
+  if (Object.hasOwn(config, 'version') && config.version !== version) {
+    throw new Error('The Tauri version must match the Cargo package version.');
+  }
+
+  const expectedTag = 'v' + version;
+  if (tag !== undefined && tag !== expectedTag) {
+    throw new Error('The tag must be ' + expectedTag + '.');
+  }
+
+  const headings = changelog.matchAll(/^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*\r?$/gm);
+  if (![...headings].some(([, heading]) => heading === expectedTag)) {
+    throw new Error('Add a dated ' + expectedTag + ' heading to CHANGELOG.md.');
+  }
+
+  const notesPath = 'docs/releases/' + expectedTag + '.md';
+  const notes = readNotes(notesPath);
+  if (!notes?.trim()) throw new Error('Add release notes at ' + notesPath + '.');
+  if (relativeReleaseLinks(notes).length > 0) {
+    throw new Error('Use absolute URLs in ' + notesPath + '.');
+  }
+
+  return version;
+}
+
+function run(tag) {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const read = (relative, optional = false) => {
+    try {
+      return readFileSync(path.join(root, relative), 'utf8');
+    } catch (error) {
+      if (optional && error.code === 'ENOENT') return;
+      throw new Error('Could not read ' + relative + '.');
+    }
+  };
+
+  let config;
+  try {
+    config = JSON.parse(read('src-tauri/tauri.conf.json'));
+  } catch {
+    throw new Error('Set valid JSON in src-tauri/tauri.conf.json.');
+  }
+  return checkRelease({
+    manifest: read('src-tauri/Cargo.toml'),
+    config,
+    changelog: read('CHANGELOG.md'),
+    readNotes: (relative) => read(relative, true),
+    tag,
+  });
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    console.log('Release checks pass for v' + run(process.argv[2]) + '.');
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}
