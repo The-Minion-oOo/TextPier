@@ -5,7 +5,9 @@ mod badge;
 mod bridge;
 mod nav;
 mod notify;
+mod placement;
 mod settings;
+mod shortcut;
 mod tray;
 
 use std::sync::Mutex;
@@ -16,13 +18,29 @@ use tauri_plugin_log::{Target, TargetKind};
 
 const MAIN_WINDOW: &str = "main";
 const MESSAGES_URL: &str = "https://messages.google.com/web";
+const START_HIDDEN: &str = "--minimized";
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            focus_existing_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !args.iter().any(|arg| arg == START_HIDDEN) {
+                focus_existing_window(app);
+            }
         }))
         .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args([START_HIDDEN])
+                .build(),
+        )
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(shortcut::plugin())
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_state_flags(placement::SAVED_STATE)
+                .skip_initial_state(MAIN_WINDOW)
+                .build(),
+        )
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Warn)
@@ -42,13 +60,22 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if notify::register_click_handler(app.handle()).is_err() {
         log::warn!("Could not register the notification click handler.");
     }
-    if tray::install(app.handle()).is_err() {
+    shortcut::restore(app.handle());
+    let tray_ready = tray::install(app.handle()).is_ok();
+    if !tray_ready {
         log::warn!("Could not create the tray icon.");
     }
-    create_main_window(app)
+
+    let window = create_main_window(app)?;
+    tray::handle_close(&window);
+    placement::prepare(&window);
+    if !tray_ready || !std::env::args_os().skip(1).any(|arg| arg == START_HIDDEN) {
+        focus_existing_window(app.handle());
+    }
+    Ok(())
 }
 
-fn create_main_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::error::Error>> {
     let profile = app.path().app_local_data_dir()?;
     let handle = app.handle().clone();
 
@@ -61,6 +88,8 @@ fn create_main_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     .inner_size(1100.0, 780.0)
     .min_inner_size(480.0, 600.0)
     .center()
+    .visible(false)
+    .theme(None)
     .data_directory(profile)
     .initialization_script(include_str!("../inject/bridge.js"))
     .on_navigation(keep_in_app_or_dispatch)
@@ -90,8 +119,7 @@ fn create_main_window(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     })
     .build()?;
 
-    tray::handle_close(&window);
-    Ok(())
+    Ok(window)
 }
 
 fn keep_in_app_or_dispatch(url: &Url) -> bool {
