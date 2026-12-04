@@ -62,8 +62,10 @@ one installed-app entry, and both app-data folders.
 The NSIS update from v0.1.0 kept the existing WebView2 profile. When I opened
 v0.1.1, Messages loaded without asking me to sign in or pair again.
 
-I still need to check the tray update from v0.2.0 to v0.2.1 on an installed
-copy. The paired-phone checks include returning to Messages after a fresh
+The **Check for updates** dialog showed v0.2.0 and v0.2.1. I chose **Install**,
+and TextPier restarted on v0.2.1 with my Google session still active.
+
+The remaining paired-phone checks include returning to Messages after a fresh
 sign-in, pairing across restarts, unread counts and toast activation.
 These checks are tracked in [issue #34](https://github.com/The-Minion-oOo/TextPier/issues/34).
 
