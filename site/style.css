@@ -9,7 +9,7 @@
   --border-strong: rgb(21 52 60 / 0.2);
   --text: #0f2a31;
   --muted: #55686e;
-  --faint: #8a9a9e;
+  --faint: #5c6d71;
   --head-a: #0f2a31;
   --head-b: #6f8f96;
   --btn-bg: #0f2a31;
@@ -44,7 +44,7 @@
     --border-strong: rgb(255 255 255 / 0.16);
     --text: #eef2f2;
     --muted: #9aa8ab;
-    --faint: #66777b;
+    --faint: #829296;
     --head-a: #ffffff;
     --head-b: #a9c6cc;
     --btn-bg: #f5f1ea;
@@ -77,7 +77,7 @@
   --border-strong: rgb(255 255 255 / 0.16);
   --text: #eef2f2;
   --muted: #9aa8ab;
-  --faint: #66777b;
+  --faint: #829296;
   --head-a: #ffffff;
   --head-b: #a9c6cc;
   --btn-bg: #f5f1ea;
@@ -560,7 +560,7 @@ pre code { padding: 0; background: none; font-size: 0.78rem; }
   content: "0" counter(step);
   display: block;
   font: 500 0.75rem/1 "Cascadia Mono", Consolas, monospace;
-  color: var(--accent);
+  color: var(--muted);
   letter-spacing: 0.1em;
   margin-bottom: 14px;
 }
