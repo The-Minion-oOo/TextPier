@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Show what's new in the update dialog.
+
 ## v0.2.1 — 2026-12-04
 
 - Install newer versions in place without offering to uninstall first.

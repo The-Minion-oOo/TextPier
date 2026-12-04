@@ -33,6 +33,10 @@ one request on startup, at most every 24 hours, or when you choose
 Turn off **Check for updates automatically** in the tray menu to use manual
 checks only.
 
+The update dialog shows the release's change list as plain text. It never
+opens links from the manifest. **Release notes** opens the project's GitHub
+release page using the new version number.
+
 TextPier offers only newer versions. After you choose **Install**, it downloads
 the setup executable from the matching GitHub release. The updater refuses to
 run it unless its signature matches the public key built into TextPier and

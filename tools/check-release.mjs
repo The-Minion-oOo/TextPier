@@ -5,6 +5,8 @@ import { relativeReleaseLinks } from './check-docs.mjs';
 
 const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const updateEndpoint = 'https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json';
+const releaseHeading = /^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*$/;
+const root = fileURLToPath(new URL('..', import.meta.url));
 
 function cargoVersion(manifest) {
   const lines = manifest.split(/\r?\n/);
@@ -17,6 +19,28 @@ function cargoVersion(manifest) {
     if (version && stableVersion.test(version[2])) return version[2];
   }
   throw new Error('Set a version in X.Y.Z format in src-tauri/Cargo.toml.');
+}
+
+export function updateNotes(changelog, tag) {
+  const lines = changelog.split(/\r?\n/);
+  const heading = lines.findIndex((line) => {
+    const match = line.match(releaseHeading);
+    return match && match[1] === tag;
+  });
+  if (heading === -1) {
+    throw new Error('Add a dated ' + tag + ' heading to CHANGELOG.md.');
+  }
+
+  const bullets = [];
+  for (const line of lines.slice(heading + 1)) {
+    if (/^##[ \t]/.test(line)) break;
+    const bullet = line.match(/^-[ \t]+(\S.*)$/);
+    if (bullet) bullets.push('• ' + bullet[1].trimEnd());
+  }
+  if (!bullets.length) {
+    throw new Error('Add at least one change under ' + tag + ' in CHANGELOG.md.');
+  }
+  return bullets.join('\n');
 }
 
 export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
@@ -39,10 +63,7 @@ export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
     throw new Error('The tag must be ' + expectedTag + '.');
   }
 
-  const headings = changelog.matchAll(/^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*\r?$/gm);
-  if (![...headings].some(([, heading]) => heading === expectedTag)) {
-    throw new Error('Add a dated ' + expectedTag + ' heading to CHANGELOG.md.');
-  }
+  updateNotes(changelog, expectedTag);
 
   const notesPath = 'docs/releases/' + expectedTag + '.md';
   const notes = readNotes(notesPath);
@@ -54,17 +75,16 @@ export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
   return version;
 }
 
-function run(tag) {
-  const root = fileURLToPath(new URL('..', import.meta.url));
-  const read = (relative, optional = false) => {
-    try {
-      return readFileSync(path.join(root, relative), 'utf8');
-    } catch (error) {
-      if (optional && error.code === 'ENOENT') return;
-      throw new Error('Could not read ' + relative + '.');
-    }
-  };
+function read(relative, optional = false) {
+  try {
+    return readFileSync(path.join(root, relative), 'utf8');
+  } catch (error) {
+    if (optional && error.code === 'ENOENT') return;
+    throw new Error('Could not read ' + relative + '.');
+  }
+}
 
+function run(tag) {
   let config;
   try {
     config = JSON.parse(read('src-tauri/tauri.conf.json'));
@@ -82,7 +102,13 @@ function run(tag) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    console.log('Release checks pass for v' + run(process.argv[2]) + '.');
+    const [argument, tag] = process.argv.slice(2);
+    if (argument === '--update-notes') {
+      if (!tag) throw new Error('Supply a release tag to print update notes.');
+      console.log(updateNotes(read('CHANGELOG.md'), tag));
+    } else {
+      console.log('Release checks pass for v' + run(argument) + '.');
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

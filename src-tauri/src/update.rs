@@ -6,13 +6,15 @@ use tauri::http::header::USER_AGENT;
 use tauri::{AppHandle, Manager, Url, async_runtime::Mutex};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::{open_in_browser, settings::SettingsStore};
+use crate::{bridge::clean_text, open_in_browser, settings::SettingsStore};
 
 const CHECK_INTERVAL: u64 = 24 * 60 * 60;
 const RELEASES: &str = "https://github.com/The-Minion-oOo/TextPier/releases";
 const INSTALL: &str = "Install";
 const LATER: &str = "Later";
-const WHATS_NEW: &str = "What's new";
+const RELEASE_NOTES: &str = "Release notes";
+const MAX_NOTE_LINES: usize = 8;
+const MAX_NOTE_CHARS: usize = 600;
 
 #[derive(Default)]
 pub struct CheckState {
@@ -40,6 +42,41 @@ fn is_newer(current: &Version, release: &Version) -> bool {
 
 fn is_release_installer(version: &str, url: &Url) -> bool {
     url.as_str() == format!("{RELEASES}/download/v{version}/TextPier_{version}_x64-setup.exe")
+}
+
+fn dialog_notes(notes: Option<&str>) -> Option<String> {
+    let mut lines = Vec::new();
+    let mut used = 0;
+    let mut truncated = false;
+    for raw_line in notes?.lines() {
+        let line = clean_text(raw_line, MAX_NOTE_CHARS + 1, false);
+        let content = line.strip_prefix('•').unwrap_or(&line).trim();
+        if content.is_empty()
+            || Url::parse(content)
+                .is_ok_and(|url| url.has_host() || !content.chars().any(char::is_whitespace))
+            || content.split_once("://").is_some_and(|(scheme, _)| {
+                scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https")
+            })
+        {
+            continue;
+        }
+        let needed = line.chars().count() + usize::from(!lines.is_empty());
+        if lines.len() == MAX_NOTE_LINES || used + needed > MAX_NOTE_CHARS {
+            truncated = true;
+            break;
+        }
+        used += needed;
+        lines.push(line);
+    }
+    if truncated {
+        if lines.len() == MAX_NOTE_LINES || used + 2 > MAX_NOTE_CHARS {
+            lines.pop();
+        }
+        if !lines.is_empty() {
+            lines.push("…".into());
+        }
+    }
+    (!lines.is_empty()).then(|| lines.join("\n"))
 }
 
 pub fn check(app: &AppHandle, mode: CheckMode) {
@@ -118,22 +155,29 @@ async fn check_release(app: &AppHandle, mode: CheckMode) {
 }
 
 async fn offer_install(app: &AppHandle, update: Update) {
+    let mut description = format!(
+        "TextPier {} is available. You have {}.",
+        update.version, update.current_version
+    );
+    if let Some(notes) = dialog_notes(update.body.as_deref()) {
+        description.push_str("\n\nWhat's new:\n");
+        description.push_str(&notes);
+    }
+    description.push_str("\n\nInstall it now? TextPier will restart.");
+
     loop {
         let choice = AsyncMessageDialog::new()
             .set_title("TextPier update")
-            .set_description(format!(
-                "TextPier {} is available. You have {}. Install it now? TextPier will restart.",
-                update.version, update.current_version
-            ))
+            .set_description(&description)
             .set_buttons(MessageButtons::YesNoCancelCustom(
                 LATER.into(),
                 INSTALL.into(),
-                WHATS_NEW.into(),
+                RELEASE_NOTES.into(),
             ))
             .show()
             .await;
         match choice {
-            MessageDialogResult::Custom(ref label) if label == WHATS_NEW => {
+            MessageDialogResult::Custom(ref label) if label == RELEASE_NOTES => {
                 if let Ok(url) = Url::parse(&format!("{RELEASES}/tag/v{}", update.version)) {
                     open_in_browser(app, &url);
                 }
@@ -169,6 +213,60 @@ async fn show_message(level: MessageLevel, description: impl Into<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shows_plain_text_release_bullets() {
+        let notes = "• Keep your pairing.\r\n• Fix a layout issue.";
+        assert_eq!(
+            dialog_notes(Some(notes)).as_deref(),
+            Some("• Keep your pairing.\n• Fix a layout issue."),
+        );
+    }
+
+    #[test]
+    fn omits_missing_notes_and_links() {
+        for notes in [
+            None,
+            Some(" \n\t"),
+            Some("https://github.com/example/project/releases/tag/v1.0.0"),
+            Some("• https://example.com/release"),
+            Some("•"),
+            Some("HTTPS://"),
+            Some("\u{0}\u{200b}\u{2069}"),
+        ] {
+            assert_eq!(dialog_notes(notes), None);
+        }
+    }
+
+    #[test]
+    fn removes_control_and_direction_characters() {
+        let notes = "• Keep\u{0} this.\r\n\n• \u{2066}No\u{200b} hidden\u{202e} text.\u{feff}";
+        assert_eq!(
+            dialog_notes(Some(notes)).as_deref(),
+            Some("• Keep this.\n• No hidden text."),
+        );
+    }
+
+    #[test]
+    fn shortens_notes_only_between_lines() {
+        let first = "é".repeat(598);
+        let notes = format!("{first}\n• Next change.");
+        assert_eq!(dialog_notes(Some(&notes)), Some(format!("{first}\n…")));
+        assert_eq!(dialog_notes(Some(&"x".repeat(601))), None);
+        let full = "界".repeat(600);
+        assert_eq!(dialog_notes(Some(&full)).as_deref(), Some(full.as_str()));
+    }
+
+    #[test]
+    fn reserves_one_line_for_the_ellipsis_when_there_are_nine_changes() {
+        let lines: Vec<_> = (1..=9).map(|index| format!("• Change {index}")).collect();
+        let eight = lines[..8].join("\n");
+        assert_eq!(dialog_notes(Some(&eight)), Some(eight));
+        assert_eq!(
+            dialog_notes(Some(&lines.join("\n"))),
+            Some(format!("{}\n…", lines[..7].join("\n"))),
+        );
+    }
 
     #[test]
     fn manual_checks_ignore_the_automatic_setting_and_schedule() {

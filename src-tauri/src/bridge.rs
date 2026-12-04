@@ -109,7 +109,7 @@ fn notification_text(title: &str, body: &str, show_previews: bool) -> (String, S
     (title, clean_text(body, MAX_BODY, true))
 }
 
-fn clean_text(input: &str, limit: usize, allow_newline: bool) -> String {
+pub(crate) fn clean_text(input: &str, limit: usize, allow_newline: bool) -> String {
     let allowed = |c: char| {
         (!c.is_control() || (allow_newline && c == '\n'))
             && !matches!(

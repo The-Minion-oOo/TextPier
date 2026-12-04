@@ -6,8 +6,9 @@ after CI passes, squash-merge it, and check CI on the merged commit.
 1. Set the version in `src-tauri/Cargo.toml` and refresh `Cargo.lock`. Tauri
    uses the Cargo package version.
 2. Move completed changes from `Next release` to a dated version heading
-   in the [changelog](../CHANGELOG.md). Add notes at `docs/releases/vX.Y.Z.md`
-   with absolute links.
+   in the [changelog](../CHANGELOG.md). The tagged section becomes the list in
+   the update dialog, so write one short, plain-text change per bullet. Add
+   notes at `docs/releases/vX.Y.Z.md` with absolute links.
 3. Run the [validation checks](VALIDATION.md) and
    `node tools/check-release.mjs` with the version tag. After CI on the
    merged commit passes, create and push an annotated tag.
@@ -32,7 +33,8 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    installers and the manifest, then attaches the files to a draft.
 5. Download all draft assets. Check the filenames, versions and release
    notes. Confirm `latest.json` lists the release version, the setup
-   executable's GitHub download URL and the signature from its `.sig` file.
+   executable's GitHub download URL, the signature from its `.sig` file and
+   the tagged changelog's bullets.
    Verify the checksums and the attestations for both installers and the
    manifest using the [install guide](INSTALL.md#download-and-check).
 6. Publish the draft as Latest after those checks pass. Download the public
