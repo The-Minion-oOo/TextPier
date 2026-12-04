@@ -20,7 +20,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 2 | Tray, close to tray, unread badge, native notifications | [#3](https://github.com/The-Minion-oOo/TextPier/issues/3) | Done |
 | 3 | Hotkey, start at login, window state, theme, About, final icon | [#4](https://github.com/The-Minion-oOo/TextPier/issues/4) | Done |
 | 4 | First public release v0.1.0 with MSI and setup installers | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Done |
-| 5 | Auto-update through GitHub Releases | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Planned |
+| 5 | Auto-update through GitHub Releases | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Done |
 | 6 | Code signing (for example SignPath for open source) | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
 | 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | Planned |
 | 8 | macOS and Linux builds | — | Idea |
@@ -33,8 +33,9 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
 
 - **v0.1.0: usable on Windows.** Steps 1–4. Anyone can download an installer,
   pair a phone and use TextPier daily.
-- **v0.2.0: hands-off.** Steps 5–7. Updates install themselves after the user
-  agrees, the installer is signed, and `winget install TextPier` works.
+- **v0.2.0: updates from the tray.** Step 5. TextPier checks GitHub Releases and
+  verifies the update signature before installing after you choose **Install**.
+- **Later on Windows.** Authenticode signing and a winget package.
 - **Later.** Other platforms and ideas from the backlog, if people ask for them.
 
 ## Backlog and ideas

@@ -13,6 +13,8 @@ pub struct Settings {
     pub show_message_previews: bool,
     pub tray_hint_shown: bool,
     pub hotkey_enabled: bool,
+    pub automatic_update_checks: bool,
+    pub last_update_check: Option<u64>,
 }
 
 impl Default for Settings {
@@ -21,6 +23,8 @@ impl Default for Settings {
             show_message_previews: true,
             tray_hint_shown: false,
             hotkey_enabled: true,
+            automatic_update_checks: true,
+            last_update_check: None,
         }
     }
 }
@@ -90,6 +94,27 @@ impl SettingsStore {
         }
     }
 
+    pub fn update_preferences(&self) -> (bool, Option<u64>) {
+        self.current
+            .lock()
+            .map(|settings| (settings.automatic_update_checks, settings.last_update_check))
+            .unwrap_or_default()
+    }
+
+    pub fn set_automatic_update_checks(&self, enabled: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.automatic_update_checks = enabled;
+            self.persist(&settings);
+        }
+    }
+
+    pub fn record_update_check(&self, timestamp: u64) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.last_update_check = Some(timestamp);
+            self.persist(&settings);
+        }
+    }
+
     pub fn take_tray_hint(&self) -> bool {
         let Ok(mut settings) = self.current.lock() else {
             return false;
@@ -121,6 +146,8 @@ mod tests {
         assert!(settings.show_message_previews);
         assert!(!settings.tray_hint_shown);
         assert!(settings.hotkey_enabled);
+        assert!(settings.automatic_update_checks);
+        assert!(settings.last_update_check.is_none());
         Ok(())
     }
 
@@ -130,12 +157,15 @@ mod tests {
         let store = SettingsStore::open(directory.path().to_path_buf());
         store.set_message_previews(false);
         store.set_hotkey_enabled(false);
+        store.set_automatic_update_checks(false);
+        store.record_update_check(123);
         assert!(store.take_tray_hint());
         assert!(!store.take_tray_hint());
 
         let reopened = SettingsStore::open(directory.path().to_path_buf());
         assert!(!reopened.show_message_previews());
         assert!(!reopened.hotkey_enabled());
+        assert_eq!(reopened.update_preferences(), (false, Some(123)));
         assert!(!reopened.take_tray_hint());
         assert_eq!(fs::read_dir(directory.path())?.count(), 1);
         Ok(())
@@ -162,8 +192,7 @@ mod tests {
             Settings::load(&path),
             Settings {
                 show_message_previews: false,
-                tray_hint_shown: false,
-                hotkey_enabled: true,
+                ..Settings::default()
             }
         );
         Ok(())

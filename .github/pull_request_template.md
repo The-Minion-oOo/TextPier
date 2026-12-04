@@ -6,7 +6,8 @@ What this changes and why, in one or two sentences.
 
 - [ ] Check name
 
-Leave unrun checks unticked. Use made-up data or the signed-out pairing
+List only checks you ran. Put checks that need a person in one sentence
+that links the tracking issue. Use made-up data or the signed-out pairing
 screen in screenshots.
 
 Tracks #

@@ -2,6 +2,7 @@
 
 ## Next release
 
+- Offer signed updates from GitHub Releases and install them after you choose Install.
 - Point the installer's homepage link to textpier.com.
 
 ## v0.1.1 — 2026-12-03

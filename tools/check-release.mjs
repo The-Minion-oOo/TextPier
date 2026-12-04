@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { relativeReleaseLinks } from './check-docs.mjs';
 
 const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
+const updateEndpoint = 'https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json';
 
 function cargoVersion(manifest) {
   const lines = manifest.split(/\r?\n/);
@@ -22,6 +23,15 @@ export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
   const version = cargoVersion(manifest);
   if (Object.hasOwn(config, 'version') && config.version !== version) {
     throw new Error('The Tauri version must match the Cargo package version.');
+  }
+
+  const updater = config.plugins?.updater;
+  if (typeof updater?.pubkey !== 'string' || !updater.pubkey.trim()) {
+    throw new Error('Set the Tauri updater public key.');
+  }
+  if (!Array.isArray(updater.endpoints) || updater.endpoints.length !== 1 ||
+      updater.endpoints[0] !== updateEndpoint) {
+    throw new Error('Set the updater endpoint to this repository’s latest.json release asset.');
   }
 
   const expectedTag = 'v' + version;

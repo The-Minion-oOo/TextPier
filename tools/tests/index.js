@@ -5,6 +5,11 @@ const { before, test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
 let checkRelease;
+const updaterConfig = {
+  pubkey: 'sample-public-key',
+  endpoints: ['https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json'],
+};
+
 before(async () => {
   ({ checkRelease } = await import('../check-release.mjs'));
 });
@@ -12,7 +17,7 @@ before(async () => {
 function check(overrides = {}) {
   return checkRelease({
     manifest: '[package]\r\nname = "textpier"\r\nversion = "0.1.0"\r\n',
-    config: {},
+    config: { plugins: { updater: updaterConfig } },
     changelog: '## Next release\r\n\r\n## v0.1.0 — 2026-12-03\r\n\r\n- Open Messages.',
     readNotes(relative) {
       assert.equal(relative, 'docs/releases/v0.1.0.md');
@@ -24,7 +29,10 @@ function check(overrides = {}) {
 
 test('inherits the Cargo version when the Tauri override is absent', () => {
   assert.equal(check(), '0.1.0');
-  assert.equal(check({ config: { version: '0.1.0' }, tag: 'v0.1.0' }), '0.1.0');
+  assert.equal(check({
+    config: { version: '0.1.0', plugins: { updater: updaterConfig } },
+    tag: 'v0.1.0',
+  }), '0.1.0');
 });
 
 test('requires the version from the Cargo package section', () => {
@@ -37,6 +45,27 @@ test('requires the version from the Cargo package section', () => {
 test('rejects a mismatched Tauri version and release tag', () => {
   assert.throws(() => check({ config: { version: '0.1.1' } }), /Tauri version must match/);
   assert.throws(() => check({ tag: 'v0.1.1' }), /tag must be v0\.1\.0/);
+});
+
+test('requires the updater public key', () => {
+  assert.throws(() => check({ config: {} }), /Set the Tauri updater public key/);
+  assert.throws(
+    () => check({ config: { plugins: { updater: { ...updaterConfig, pubkey: ' ' } } } }),
+    /Set the Tauri updater public key/,
+  );
+});
+
+test('requires this repository as the only updater endpoint', () => {
+  for (const endpoints of [
+    [],
+    ['https://github.com/example/TextPier/releases/latest/download/latest.json'],
+    [...updaterConfig.endpoints, 'https://example.com/latest.json'],
+  ]) {
+    assert.throws(
+      () => check({ config: { plugins: { updater: { ...updaterConfig, endpoints } } } }),
+      /Set the updater endpoint/,
+    );
+  }
 });
 
 test('requires a dated heading for the current version', () => {
