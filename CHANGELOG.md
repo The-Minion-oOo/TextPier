@@ -2,6 +2,11 @@
 
 ## Next release
 
+- Show the About box and Windows toasts from Rust without adding scripts to the page.
+- Limit browser opens and return the window to Messages if a disallowed page starts loading.
+- Limit the sign-in return to the main window and use a fixed Google My Account page as the fallback.
+- Strip invisible direction and formatting controls from toast previews.
+- Quote the TextPier path in the current user's Start at login entry.
 - Return to Messages after Google sign-in instead of opening the browser.
 - Document Google sign-in, pairing and how the sign-in page is isolated.
 

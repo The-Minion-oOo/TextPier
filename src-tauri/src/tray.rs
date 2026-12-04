@@ -1,12 +1,13 @@
 use tauri::{
-    AppHandle, Manager, WebviewWindow, WindowEvent,
+    AppHandle, Manager, Url, WebviewWindow, WindowEvent,
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
-use tauri_plugin_autostart::ManagerExt as _;
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 
-use crate::{MAIN_WINDOW, focus_existing_window, notify, settings::SettingsStore, shortcut};
+use crate::{
+    MAIN_WINDOW, autostart, focus_existing_window, notify, open_in_browser,
+    settings::SettingsStore, shortcut,
+};
 
 const TRAY_ID: &str = "textpier";
 const OPEN: &str = "open";
@@ -68,8 +69,8 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                 }
             }
             START_AT_LOGIN => {
-                toggle_start_at_login(app);
-                refresh_start_at_login(app, &checks.start_at_login);
+                toggle_start_at_login();
+                refresh_start_at_login(&checks.start_at_login);
             }
             ABOUT => show_about(app),
             QUIT => app.exit(0),
@@ -85,7 +86,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                 match button {
                     MouseButton::Left => toggle_main_window(tray.app_handle()),
                     MouseButton::Right => {
-                        refresh_start_at_login(tray.app_handle(), &login_check);
+                        refresh_start_at_login(&login_check);
                         if tray.show_menu().is_err() {
                             log::warn!("Could not open the tray menu.");
                         }
@@ -155,22 +156,15 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     ))
 }
 
-fn toggle_start_at_login(app: &AppHandle) {
-    let launcher = app.autolaunch();
-    let result = launcher.is_enabled().and_then(|enabled| {
-        if enabled {
-            launcher.disable()
-        } else {
-            launcher.enable()
-        }
-    });
+fn toggle_start_at_login() {
+    let result = autostart::is_enabled().and_then(|enabled| autostart::set_enabled(!enabled));
     if result.is_err() {
         log::warn!("Could not change start at login.");
     }
 }
 
-fn refresh_start_at_login(app: &AppHandle, item: &CheckMenuItem<tauri::Wry>) {
-    let status = app.autolaunch().is_enabled();
+fn refresh_start_at_login(item: &CheckMenuItem<tauri::Wry>) {
+    let status = autostart::is_enabled();
     let updated = item
         .set_enabled(status.is_ok())
         .and_then(|()| match status {
@@ -186,15 +180,22 @@ fn refresh_start_at_login(app: &AppHandle, item: &CheckMenuItem<tauri::Wry>) {
 }
 
 fn show_about(app: &AppHandle) {
-    app.dialog()
-        .message("An unofficial desktop app for Google Messages for Web.\n\nNot affiliated with or endorsed by Google.\n\nMIT License")
-        .title(format!("TextPier {}", app.package_info().version))
-        .buttons(MessageDialogButtons::OkCancelCustom("Project page".into(), "Close".into()))
-        .show(|project_page| {
-            if project_page && tauri_plugin_opener::open_url(PROJECT_URL, None::<&str>).is_err() {
-                log::warn!("Could not open the project page.");
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let choice = rfd::AsyncMessageDialog::new()
+            .set_title(format!("TextPier {}", app.package_info().version))
+            .set_description("An unofficial desktop app for Google Messages for Web.\n\nNot affiliated with or endorsed by Google.\n\nMIT License")
+            .set_buttons(rfd::MessageButtons::OkCancelCustom("Project page".into(), "Close".into()))
+            .show()
+            .await;
+        if matches!(choice, rfd::MessageDialogResult::Custom(ref label) if label == "Project page")
+        {
+            match Url::parse(PROJECT_URL) {
+                Ok(url) => open_in_browser(&app, &url),
+                Err(_) => log::warn!("Could not read the project address."),
             }
-        });
+        }
+    });
 }
 
 pub fn handle_close(window: &WebviewWindow) {

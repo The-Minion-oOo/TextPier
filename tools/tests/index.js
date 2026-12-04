@@ -105,3 +105,8 @@ test('the Messages bridge leaves the Google sign-in page alone', () => {
   assert.deepEqual(messages.calls, [['set_unread', 4]]);
   assert.notEqual(messages.notification, Notification);
 });
+
+test('the native app registers no dialog or notification page-script plugin', () => {
+  const source = readFileSync(join(__dirname, '../../src-tauri/src/main.rs'), 'utf8');
+  assert.doesNotMatch(source, /\btauri_plugin_(?:dialog|notification)\s*::/);
+});

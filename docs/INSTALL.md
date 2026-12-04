@@ -63,6 +63,14 @@ across the update while the Google session is valid.
 Turn off **Start at login** if you enabled it, then quit from the tray.
 In Windows Settings, open **Apps**, find **TextPier**, and choose **Uninstall**.
 
+The setup executable removes the current user's **Start at login** entry on
+uninstall. Windows Installer can leave that entry behind. If it is still
+present after uninstalling the MSI, remove it in PowerShell.
+
+```powershell
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v TextPier /f
+```
+
 To clear the saved pairing and logs, delete
 `%LOCALAPPDATA%\io.github.theminionooo.textpier`. To clear settings and window
 placement, delete `%APPDATA%\io.github.theminionooo.textpier`. You can also
