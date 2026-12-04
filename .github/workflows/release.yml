@@ -46,7 +46,7 @@ jobs:
         #   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         with:
           tauriScript: cargo tauri
-          includeUpdaterJson: false
+          uploadUpdaterJson: false
           args: --bundles msi,nsis
       # - name: Sign Windows installers
       # Sign both packages here before computing their checksums.
