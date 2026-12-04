@@ -9,12 +9,18 @@ permissions:
 
 jobs:
   smoke:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        client: [current, inbox]
+        include:
+          - runner: windows-11-arm
+            arch: arm64
+            method: winget
+          - runner: windows-latest
+            arch: x64
+            method: setup
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -22,7 +28,7 @@ jobs:
       - name: Set up WinGet
         shell: powershell
         env:
-          WINGET_CLIENT: ${{ matrix.client }}
+          WINGET_ARCH: ${{ matrix.arch }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
@@ -33,26 +39,24 @@ jobs:
             $bundle = '65DEA9C01CE08EE7B763366B27C0E651F97DB857C11CA9B9C301826C10092F2E'
             $dependencies = 'BA875AFE9D190F61218985AC0292A99D1DB710BF93E13C68944CA9D89F0D82D1'
           }
-          if ($env:WINGET_CLIENT -eq 'current') {
-            foreach ($name in $files.Keys) {
-              $file = Join-Path $env:RUNNER_TEMP $name
-              Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $file
-              if ((Get-FileHash -LiteralPath $file).Hash -cne $files[$name]) {
-                throw 'WinGet release checksum did not match.'
-              }
+          foreach ($name in $files.Keys) {
+            $file = Join-Path $env:RUNNER_TEMP $name
+            Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $file
+            if ((Get-FileHash -LiteralPath $file).Hash -cne $files[$name]) {
+              throw 'WinGet release checksum did not match.'
             }
-            $depsDir = Join-Path $env:RUNNER_TEMP 'winget-dependencies'
-            Expand-Archive -LiteralPath (Join-Path $env:RUNNER_TEMP $dependencies) -DestinationPath $depsDir
-            $deps = Get-ChildItem -LiteralPath (Join-Path $depsDir 'x64') -Filter '*.appx'
-            Add-AppxPackage -Path (Join-Path $env:RUNNER_TEMP $bundle) -DependencyPath @($deps.FullName)
           }
+          $depsDir = Join-Path $env:RUNNER_TEMP 'winget-dependencies'
+          Expand-Archive -LiteralPath (Join-Path $env:RUNNER_TEMP $dependencies) -DestinationPath $depsDir
+          $deps = Get-ChildItem -LiteralPath (Join-Path $depsDir $env:WINGET_ARCH) -Filter '*.appx'
+          Add-AppxPackage -Path (Join-Path $env:RUNNER_TEMP $bundle) -DependencyPath @($deps.FullName)
           $client = Join-Path $env:LOCALAPPDATA 'Microsoft/WindowsApps/winget.exe'
           if (!(Test-Path -LiteralPath $client)) {
             $appInstaller = Get-AppxPackage Microsoft.DesktopAppInstaller
             $client = Join-Path $appInstaller.InstallLocation 'winget.exe'
           }
           $version = & $client --version
-          if ($LASTEXITCODE -or ($env:WINGET_CLIENT -eq 'current' -and $version -ne 'v1.29.380')) { throw 'Unexpected WinGet version.' }
+          if ($LASTEXITCODE -or $version -ne 'v1.29.380') { throw 'Unexpected WinGet version.' }
           $version
           "WINGET_EXE=$client" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Prepare the WebView2 runtime
@@ -74,7 +78,7 @@ jobs:
       - name: Validate the release manifest and install
         shell: pwsh
         env:
-          WINGET_CLIENT: ${{ matrix.client }}
+          INSTALL_METHOD: ${{ matrix.method }}
         run: |
           $ErrorActionPreference = 'Stop'
           $manifest = 'packaging/winget/'
@@ -90,26 +94,34 @@ jobs:
           }
           if (@(Get-TextPierEntry).Count -ne 0) { throw 'The test profile already has TextPier installed.' }
           $client = $env:WINGET_EXE
-          if ($env:WINGET_CLIENT -eq 'current') {
-            & $client validate $manifest
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
+          & $client validate $manifest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & $client settings --enable LocalManifestFiles
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $log = Join-Path $env:RUNNER_TEMP 'winget-install.log'
-          $install = Start-Job -ArgumentList $client, $manifest, $log -ScriptBlock {
-            param($client, $manifest, $log)
-            & $client install --manifest $manifest --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements --verbose-logs --log $log
-            if ($LASTEXITCODE) { throw "WinGet install failed with exit code $LASTEXITCODE." }
+          if ($env:INSTALL_METHOD -eq 'winget') {
+            $install = Start-Job -ArgumentList $client, $manifest -ScriptBlock {
+              param($client, $manifest)
+              & $client install --manifest $manifest --scope user --architecture x64 --silent --disable-interactivity --accept-source-agreements --accept-package-agreements --verbose-logs
+              if ($LASTEXITCODE) { throw "WinGet install failed with exit code $LASTEXITCODE." }
+            }
+            if (!(Wait-Job -Job $install -Timeout 120)) {
+              Receive-Job -Job $install -ErrorAction Continue
+              Get-Process WinGet, '*TextPier*', '*WebView2*', '*EdgeUpdate*', '*SmartScreen*' -ErrorAction SilentlyContinue |
+                Select-Object -ExpandProperty ProcessName
+              Stop-Job -Job $install
+              throw 'WinGet install did not complete.'
+            }
+            Receive-Job -Job $install
+          } else {
+            $setup = Join-Path $env:RUNNER_TEMP 'TextPier_0.2.2_x64-setup.exe'
+            Invoke-WebRequest -Uri 'https://github.com/The-Minion-oOo/TextPier/releases/download/v0.2.2/TextPier_0.2.2_x64-setup.exe' -OutFile $setup
+            if ((Get-FileHash -LiteralPath $setup).Hash -cne '722ABFA56EE7CA55C5816AA34809C9A5237235BA458936BDD56B960389799348') {
+              throw 'Unexpected TextPier setup checksum.'
+            }
+            $process = Start-Process -FilePath $setup -ArgumentList '/S' -WindowStyle Hidden -PassThru
+            if (!$process.WaitForExit(90000)) { throw 'TextPier setup did not complete.' }
+            if ($process.ExitCode) { throw "TextPier setup failed with exit code $($process.ExitCode)." }
           }
-          if (!(Wait-Job -Job $install -Timeout 100)) {
-            Receive-Job -Job $install -ErrorAction Continue
-            Get-Process WinGet, '*TextPier*', '*WebView2*', '*EdgeUpdate*', '*SmartScreen*' -ErrorAction SilentlyContinue |
-              Select-Object -ExpandProperty ProcessName
-            Stop-Job -Job $install
-            throw 'WinGet install did not complete.'
-          }
-          Receive-Job -Job $install
 
           $entries = @(Get-TextPierEntry)
           if ($entries.Count -ne 1) { throw 'Expected one TextPier installed-app entry.' }
