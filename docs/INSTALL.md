@@ -70,10 +70,11 @@ once every 24 hours. Right-click the tray icon and choose **Check for updates**
 to check manually. Turn off **Check for updates automatically** in the same menu
 to turn off the startup check.
 
-If an update is available, choose **What's new** to open the release notes,
-**Install** to download and verify the update, or **Later** to keep using the
-current version. **Install** updates TextPier in place, shows installation
-progress and restarts the app without asking for setup choices.
+Starting with v0.2.2, the update dialog shows what's new. Choose **Release
+notes** to open the full notes, **Install** to download and verify the update,
+or **Later** to keep using the current version. **Install** updates TextPier in
+place, shows installation progress and restarts the app without asking for
+setup choices.
 
 If you have v0.1.x, download and run the latest installer manually. For a
 manual update, quit TextPier from the tray first. The v0.2.1 and later setup

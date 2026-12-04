@@ -5,13 +5,14 @@ const { before, test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
 let checkRelease;
+let updateNotes;
 const updaterConfig = {
   pubkey: 'sample-public-key',
   endpoints: ['https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json'],
 };
 
 before(async () => {
-  ({ checkRelease } = await import('../check-release.mjs'));
+  ({ checkRelease, updateNotes } = await import('../check-release.mjs'));
 });
 
 function check(overrides = {}) {
@@ -70,6 +71,34 @@ test('requires this repository as the only updater endpoint', () => {
 
 test('requires a dated heading for the current version', () => {
   assert.throws(() => check({ changelog: '## Next release\n\n## v0.1.0\n' }), /dated v0\.1\.0 heading/);
+});
+
+test('requires a change under the tagged changelog heading', () => {
+  const changelog = [
+    '## Next release',
+    '- A future change.',
+    '## v0.1.0 — 2026-12-03',
+    '-  ',
+    '## v0.0.9 — 2026-12-02',
+    '- A previous change.',
+  ].join('\n');
+  assert.throws(() => check({ changelog }), /at least one change under v0\.1\.0/);
+});
+
+test('formats only the requested changelog bullets for the update manifest', () => {
+  const changelog = [
+    '## Next release',
+    '- An unrelated change.',
+    '## v0.1.0 — 2026-12-03',
+    '- Keep the pairing profile.  ',
+    '- Show version details.',
+    '## v0.0.9 — 2026-12-02',
+    '- An older change.',
+  ].join('\r\n');
+  assert.equal(
+    updateNotes(changelog, 'v0.1.0'),
+    '• Keep the pairing profile.\n• Show version details.',
+  );
 });
 
 test('requires release notes', () => {
