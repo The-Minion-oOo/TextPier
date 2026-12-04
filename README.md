@@ -60,6 +60,8 @@ analytics, telemetry or backend. Only Messages for Web can send unread counts
 and notification previews to the app. Read the [privacy policy](PRIVACY.md) and
 [architecture notes](docs/ARCHITECTURE.md).
 
+See the [Google sign-in notes](docs/SECURITY.md#google-sign-in) before pairing.
+
 ## Get started
 
 TextPier requires x64 Windows 10 version 1809 or later, or Windows 11.

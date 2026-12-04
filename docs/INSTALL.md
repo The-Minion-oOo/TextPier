@@ -22,17 +22,32 @@ Open `SHA256SUMS.txt` and compare the hash next to your installer's file name
 with the `Hash` from PowerShell. Letter case can differ. If the hashes differ,
 download the installer again from GitHub Releases.
 
-## Install and pair
+## Install
 
 Run the installer and open **TextPier** from the Start menu. If SmartScreen
 shows **Windows protected your PC**, select **More info**. Choose **Run anyway**
 if you verified the download and want to install it.
 
-On your Android phone, open Google Messages and choose **Device pairing**.
-Sign in with the same Google Account on your phone and in TextPier. Tap the
-emoji on your phone that matches the one in the TextPier window. Where Google
-still offers QR pairing, choose it on both devices and use your phone to scan
-the QR code in TextPier. See [Google’s pairing guide](https://support.google.com/messages/answer/7611075).
+## Pair your phone
+
+On your Android phone, open Google Messages, tap your profile picture and
+choose **Device pairing**. In TextPier, sign in with the same Google Account
+you use in Messages on your phone. WebView2 loads Google's own sign-in page
+at `https://accounts.google.com`. Tap the emoji on your phone that matches
+the one in the TextPier window. See [Google’s pairing guide](https://support.google.com/messages/answer/7611075)
+and [how TextPier handles sign-in](SECURITY.md#google-sign-in).
+
+If Messages for Web still offers QR pairing in your region, choose it in
+TextPier. On your phone, open Messages, tap your profile picture, choose
+**Device pairing**, switch to QR pairing and open **QR code scanner**. Scan the
+code in TextPier. This path doesn't ask for a password in TextPier. Google is
+phasing out QR pairing and [no longer offers it in the US](https://support.google.com/messages/answer/9077245?co=GENIE.Platform%3DDesktop&hl=en-GB).
+
+If you see **Remember this computer**, leave it on to save the pairing.
+TextPier keeps the WebView2 profile across restarts and updates. Pair again
+if you unpair the computer from your phone, delete the local app data folder,
+or Google unpairs the device. Google says it can unpair devices after a few
+weeks of inactivity.
 
 ## Update
 

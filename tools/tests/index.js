@@ -1,5 +1,8 @@
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { before, test } = require('node:test');
+const { runInNewContext } = require('node:vm');
 
 let checkRelease;
 before(async () => {
@@ -61,4 +64,44 @@ test('ignores links shown as examples inside code fences', () => {
     check({ readNotes: () => [fence, '[Guide](../INSTALL.md)', fence].join('\n') }),
     '0.1.0',
   );
+});
+
+test('the Messages bridge leaves the Google sign-in page alone', () => {
+  const script = readFileSync(join(__dirname, '../../src-tauri/inject/bridge.js'), 'utf8');
+  class Notification {}
+
+  function runBridge(origin) {
+    const calls = [];
+    const window = {
+      location: { origin },
+      Notification,
+      __TAURI_INTERNALS__: {
+        invoke(command, args) {
+          calls.push([command, args?.count]);
+        },
+      },
+    };
+    window.top = window;
+    runInNewContext(script, {
+      window,
+      location: window.location,
+      document: { head: {}, title: '(4) Messages' },
+      MutationObserver: class {
+        observe() {}
+      },
+      clearTimeout() {},
+      setTimeout(callback) {
+        callback();
+      },
+    });
+    return { calls, notification: window.Notification };
+  }
+
+  const signIn = runBridge('https://accounts.google.com');
+  assert.deepEqual(signIn.calls, []);
+  assert.equal(signIn.notification, Notification);
+
+  const messages = runBridge('https://messages.google.com');
+  assert.deepEqual(messages.calls, [['set_unread', 4]]);
+  assert.notEqual(messages.notification, Notification);
 });

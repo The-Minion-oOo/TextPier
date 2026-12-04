@@ -24,3 +24,20 @@ To remove the local profile and logs, quit TextPier from the tray and delete
 its local app data folder. Delete the settings file separately to clear your
 notification preference. To revoke pairing, unpair the device from Google
 Messages.
+
+## Google sign-in
+
+WebView2 opens Google's own sign-in page at `https://accounts.google.com`.
+TextPier's page script exits before it reads the sign-in page or changes
+notifications. Sign-in pages have no permission to call TextPier commands.
+TextPier runs no server and makes no network requests of its own.
+
+An app that hosts a web page could read what you type, so sign in only if you
+trust the installed program. Install from
+[GitHub Releases](https://github.com/The-Minion-oOo/TextPier/releases) and
+check the installer's SHA-256 against `SHA256SUMS.txt`. Copies from other
+sources could be modified. Use 2-Step Verification or a passkey on your
+Google Account.
+
+Google may refuse sign-in and show **This browser or app may not be secure**.
+See the [sign-in notes](docs/SECURITY.md#google-sign-in) to report it.
