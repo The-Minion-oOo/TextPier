@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.2.2 — 2026-12-04
+
 - Show what's new in the update dialog.
 
 ## v0.2.1 — 2026-12-04
