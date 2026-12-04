@@ -2,6 +2,7 @@
 
 ## Next release
 
+- Add build provenance to release installers.
 - Show the About box and Windows toasts from Rust without adding scripts to the page.
 - Limit browser opens and return the window to Messages if a disallowed page starts loading.
 - Limit the sign-in return to the main window and use a fixed Google My Account page as the fallback.

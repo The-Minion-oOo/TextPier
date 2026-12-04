@@ -22,6 +22,17 @@ Open `SHA256SUMS.txt` and compare the hash next to your installer's file name
 with the `Hash` from PowerShell. Letter case can differ. If the hashes differ,
 download the installer again from GitHub Releases.
 
+The checksums detect corrupted downloads. A modified release could contain
+new installers and matching checksums. Starting with v0.1.1, verify the
+installer's build provenance with the [GitHub CLI](https://cli.github.com/).
+Use the path to the installer you downloaded.
+
+```powershell
+gh attestation verify .\TextPier_0.1.1_x64-setup.exe --repo The-Minion-oOo/TextPier
+```
+
+The attestation ties the file to the TextPier release workflow.
+
 ## Install
 
 Run the installer and open **TextPier** from the Start menu. If SmartScreen
