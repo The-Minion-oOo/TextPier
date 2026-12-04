@@ -54,9 +54,10 @@ on 2026-12-04 (UTC). Both public x64 installers match `SHA256SUMS.txt` and
 have attestations from the
 [tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47262447869).
 
-The NSIS update from v0.1.0 opened the app and kept the existing WebView2
-profile. Returning to Messages after sign-in, pairing across restarts and
-updates, unread counts and toast activation still need a paired-phone check.
+The NSIS update from v0.1.0 kept the existing WebView2 profile. When I opened
+v0.1.1, Messages loaded without asking me to sign in or pair again.
+Returning to Messages after a fresh sign-in, pairing across restarts, unread
+counts and toast activation still need a paired-phone check.
 
 ## Known limits
 
