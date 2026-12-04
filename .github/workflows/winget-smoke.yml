@@ -44,6 +44,22 @@ jobs:
           if ($LASTEXITCODE -or $version -ne 'v1.29.380') { throw 'Unexpected WinGet version.' }
           $version
           "WINGET_EXE=$client" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Prepare the WebView2 runtime
+        shell: pwsh
+        run: |
+          $runtimeKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $runtimePaths = @("HKLM:\SOFTWARE\WOW6432Node\$runtimeKey", "HKCU:\SOFTWARE\$runtimeKey")
+          function Get-RuntimeVersion {
+            Get-ItemPropertyValue -LiteralPath $runtimePaths -Name pv -ErrorAction SilentlyContinue |
+              Where-Object { $_ -and $_ -ne '0.0.0.0' }
+          }
+          if (!(Get-RuntimeVersion)) {
+            & $env:WINGET_EXE install --id Microsoft.EdgeWebView2Runtime --exact --source winget --scope machine --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $version = Get-RuntimeVersion
+          if (!$version) { throw 'WebView2 Runtime is missing.' }
+          "WebView2 Runtime version: $version"
       - name: Validate the release manifest and install
         shell: pwsh
         run: |
@@ -65,8 +81,19 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           & $client settings --enable LocalManifestFiles
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & $client install --manifest $manifest --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $install = Start-Job -ArgumentList $client, $manifest -ScriptBlock {
+            param($client, $manifest)
+            & $client install --manifest $manifest --scope user --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+            if ($LASTEXITCODE) { throw "WinGet install failed with exit code $LASTEXITCODE." }
+          }
+          if (!(Wait-Job -Job $install -Timeout 180)) {
+            Receive-Job -Job $install -ErrorAction Continue
+            Get-Process WinGet, '*TextPier*', '*WebView2*', '*EdgeUpdate*' -ErrorAction SilentlyContinue |
+              Select-Object -ExpandProperty ProcessName
+            Stop-Job -Job $install
+            throw 'WinGet install did not complete in three minutes.'
+          }
+          Receive-Job -Job $install
 
           $entries = @(Get-TextPierEntry)
           if ($entries.Count -ne 1) { throw 'Expected one TextPier installed-app entry.' }
