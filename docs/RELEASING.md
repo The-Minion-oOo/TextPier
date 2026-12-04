@@ -41,3 +41,16 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    files without signing in and verify their checksums again. Close the
    issue and record the release and any outstanding
    [manual checks](VALIDATION.md) in the validation guide.
+
+## Update the winget manifests
+
+In the release PR, bump `PackageVersion` in all three files under
+`packaging/winget/` and set `InstallerUrl` and `ReleaseNotesUrl` to the
+new tag. The release check compares all three versions with the Cargo version.
+Set `InstallerSha256` to 64 zeroes until the release workflow builds the setup
+file.
+
+After publication, replace the placeholder with the verified x64 setup hash
+from `SHA256SUMS.txt`. Run `winget validate packaging/winget/` and test the
+local manifest on a test Windows user. Submit the verified manifests to the
+[winget package repository](https://github.com/microsoft/winget-pkgs).
