@@ -78,6 +78,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::error::Error>> {
     let profile = app.path().app_local_data_dir()?;
     let handle = app.handle().clone();
+    let navigation_handle = handle.clone();
 
     let window = WebviewWindowBuilder::new(
         app,
@@ -92,28 +93,15 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     .theme(None)
     .data_directory(profile)
     .initialization_script(include_str!("../inject/bridge.js"))
-    .on_navigation(keep_in_app_or_dispatch)
+    .on_navigation(move |url| keep_in_app_or_dispatch(&navigation_handle, url))
     .on_page_load(|window, payload| {
         if payload.event() == PageLoadEvent::Started && !nav::is_messages_origin(payload.url()) {
             bridge::update_unread(&window, 0);
         }
     })
     .on_new_window(move |url, _| {
-        if keep_in_app_or_dispatch(&url) {
-            let app = handle.clone();
-            // Reuse the guarded main webview after WebView2 finishes the popup request.
-            if handle
-                .run_on_main_thread(move || {
-                    if let Some(window) = app.get_webview_window(MAIN_WINDOW)
-                        && window.navigate(url).is_err()
-                    {
-                        log::warn!("Could not navigate the main window.");
-                    }
-                })
-                .is_err()
-            {
-                log::warn!("Could not schedule navigation in the main window.");
-            }
+        if keep_in_app_or_dispatch(&handle, &url) {
+            navigate_main_window(&handle, url);
         }
         NewWindowResponse::Deny
     })
@@ -122,17 +110,43 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     Ok(window)
 }
 
-fn keep_in_app_or_dispatch(url: &Url) -> bool {
+fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url) -> bool {
     if nav::is_allowed_in_app(url) {
         return true;
     }
 
-    if url.scheme() == "https" && tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err()
+    if nav::is_post_sign_in_page(url) {
+        match Url::parse(MESSAGES_URL) {
+            Ok(messages_url) => navigate_main_window(app, messages_url),
+            Err(_) => log::warn!("Could not read the Messages address."),
+        }
+    } else if url.scheme() == "https"
+        && tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err()
     {
         log::warn!("Could not open a link in the default browser.");
     }
 
     false
+}
+
+fn navigate_main_window(app: &AppHandle, url: Url) {
+    let app = app.clone();
+    // Queue navigation after WebView2 finishes the current navigation or popup callback.
+    tauri::async_runtime::spawn(async move {
+        let handle = app.clone();
+        if app
+            .run_on_main_thread(move || {
+                if let Some(window) = handle.get_webview_window(MAIN_WINDOW)
+                    && window.navigate(url).is_err()
+                {
+                    log::warn!("Could not navigate the main window.");
+                }
+            })
+            .is_err()
+        {
+            log::warn!("Could not schedule navigation in the main window.");
+        }
+    });
 }
 
 fn focus_existing_window(app: &AppHandle) {

@@ -19,6 +19,31 @@ pub fn is_allowed_in_app(url: &Url) -> bool {
         })
 }
 
+pub fn is_post_sign_in_page(url: &Url) -> bool {
+    if url.scheme() != "https" {
+        return false;
+    }
+
+    match url.host_str() {
+        Some("gds.google.com" | "myaccount.google.com") => true,
+        Some("www.google.com") => url.path().starts_with("/accounts/"),
+        Some(host) => host.strip_prefix("accounts.google.").is_some_and(|suffix| {
+            match suffix.split_once('.') {
+                Some(("co" | "com", country)) => {
+                    country.len() == 2 && country.bytes().all(|byte| byte.is_ascii_alphabetic())
+                }
+                Some(_) => false,
+                None => {
+                    suffix != "com"
+                        && (2..=3).contains(&suffix.len())
+                        && suffix.bytes().all(|byte| byte.is_ascii_alphabetic())
+                }
+            }
+        }),
+        None => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,6 +108,58 @@ mod tests {
             "file:///example",
         ] {
             assert!(!is_allowed_in_app(&Url::parse(address)?), "{address}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn recognizes_google_sign_in_follow_ups() -> Result<(), Box<dyn std::error::Error>> {
+        for address in [
+            "https://gds.google.com/",
+            "https://myaccount.google.com/security",
+            "https://www.google.com/accounts/SetSID",
+            "https://accounts.google.de/",
+            "https://accounts.google.cat/",
+            "https://accounts.google.co.in/",
+            "https://accounts.google.com.au/",
+            "https://ACCOUNTS.GOOGLE.CO.UK/",
+        ] {
+            let url = Url::parse(address)?;
+            assert!(is_post_sign_in_page(&url), "{address}");
+            assert!(!is_allowed_in_app(&url), "{address}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn excludes_regular_google_pages_and_follow_up_lookalikes()
+    -> Result<(), Box<dyn std::error::Error>> {
+        for address in [
+            "https://messages.google.com/web",
+            "https://accounts.google.com/ServiceLogin",
+            "https://signin.accounts.google.com/",
+            "https://accounts.youtube.com/",
+            "https://consent.google.com/",
+            "https://support.google.com/",
+            "https://policies.google.com/",
+            "https://www.google.com/search",
+            "https://www.google.com/accounts",
+            "https://www.google.com/accounts-other/",
+            "https://accounts.google.co.evil.example/",
+            "https://accounts.google.co.uk.evil.example/",
+            "https://accounts-google.com/",
+            "https://accounts.google.io:@evil.example/",
+            "https://gds.google.com.evil.example/",
+            "https://myaccount.google.com.evil.example/",
+            "https://accounts.google.co.abc/",
+            "https://accounts.google.com.a1/",
+            "https://accounts.google.a1/",
+            "http://gds.google.com/",
+            "http://myaccount.google.com/",
+            "http://www.google.com/accounts/SetSID",
+            "http://accounts.google.co.in/",
+        ] {
+            assert!(!is_post_sign_in_page(&Url::parse(address)?), "{address}");
         }
         Ok(())
     }
