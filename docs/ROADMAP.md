@@ -22,7 +22,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 4 | First public release v0.1.0 with MSI and setup installers | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Done |
 | 5 | Auto-update through GitHub Releases | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Done |
 | 6 | Code signing (for example SignPath for open source) | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
-| 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | Planned |
+| 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | In progress |
 | 8 | macOS and Linux builds | — | Idea |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped

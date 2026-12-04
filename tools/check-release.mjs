@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { relativeReleaseLinks } from './check-docs.mjs';
@@ -7,6 +7,12 @@ const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const updateEndpoint = 'https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json';
 const releaseHeading = /^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*$/;
 const root = fileURLToPath(new URL('..', import.meta.url));
+const wingetDirectory = 'packaging/winget';
+const wingetFiles = [
+  'TextPier.TextPier.yaml',
+  'TextPier.TextPier.installer.yaml',
+  'TextPier.TextPier.locale.en-US.yaml',
+];
 
 function cargoVersion(manifest) {
   const lines = manifest.split(/\r?\n/);
@@ -43,7 +49,7 @@ export function updateNotes(changelog, tag) {
   return bullets.join('\n');
 }
 
-export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
+export function checkRelease({ manifest, config, changelog, readNotes, readWinget, tag }) {
   const version = cargoVersion(manifest);
   if (Object.hasOwn(config, 'version') && config.version !== version) {
     throw new Error('The Tauri version must match the Cargo package version.');
@@ -61,6 +67,18 @@ export function checkRelease({ manifest, config, changelog, readNotes, tag }) {
   const expectedTag = 'v' + version;
   if (tag !== undefined && tag !== expectedTag) {
     throw new Error('The tag must be ' + expectedTag + '.');
+  }
+
+  if (readWinget) {
+    for (const file of wingetFiles) {
+      const relative = wingetDirectory + '/' + file;
+      const versions = [...readWinget(relative).matchAll(
+        /^PackageVersion:[ \t]+(["']?)(\d+\.\d+\.\d+)\1[ \t]*(?:#.*)?\r?$/gm,
+      )];
+      if (versions.length !== 1 || versions[0][2] !== version) {
+        throw new Error('Set PackageVersion to ' + version + ' in ' + relative + '.');
+      }
+    }
   }
 
   updateNotes(changelog, expectedTag);
@@ -96,6 +114,7 @@ function run(tag) {
     config,
     changelog: read('CHANGELOG.md'),
     readNotes: (relative) => read(relative, true),
+    readWinget: existsSync(path.join(root, wingetDirectory)) ? read : undefined,
     tag,
   });
 }

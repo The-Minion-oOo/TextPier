@@ -48,6 +48,23 @@ test('rejects a mismatched Tauri version and release tag', () => {
   assert.throws(() => check({ tag: 'v0.1.1' }), /tag must be v0\.1\.0/);
 });
 
+test('requires the app version in each winget manifest', () => {
+  const readWinget = (file) => {
+    assert.match(file, /^packaging\/winget\/TextPier\.TextPier/);
+    return "PackageVersion: '0.1.0'\r\nManifestVersion: 1.28.0\r\n";
+  };
+  assert.equal(check({ readWinget }), '0.1.0');
+
+  for (const suffix of ['TextPier.yaml', 'installer.yaml', 'locale.en-US.yaml']) {
+    for (const contents of ['PackageVersion: 0.1.1\n', 'ManifestVersion: 1.28.0\n']) {
+      assert.throws(
+        () => check({ readWinget: (file) => file.endsWith(suffix) ? contents : readWinget(file) }),
+        /Set PackageVersion to 0\.1\.0 in packaging\/winget\//,
+      );
+    }
+  }
+});
+
 test('requires the updater public key', () => {
   assert.throws(() => check({ config: {} }), /Set the Tauri updater public key/);
   assert.throws(
