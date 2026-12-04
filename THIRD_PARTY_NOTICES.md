@@ -13,6 +13,7 @@ license terms and notices.
 | [tauri-plugin-log](https://crates.io/crates/tauri-plugin-log) | Apache-2.0 or MIT |
 | [tauri-plugin-opener](https://crates.io/crates/tauri-plugin-opener) | Apache-2.0 or MIT |
 | [tauri-plugin-single-instance](https://crates.io/crates/tauri-plugin-single-instance) | Apache-2.0 or MIT |
+| [tauri-plugin-updater](https://crates.io/crates/tauri-plugin-updater) | Apache-2.0 or MIT |
 | [tauri-plugin-window-state](https://crates.io/crates/tauri-plugin-window-state) | Apache-2.0 or MIT |
 | [tauri-winrt-notification](https://crates.io/crates/tauri-winrt-notification) | Apache-2.0 or MIT |
 | [rfd](https://crates.io/crates/rfd) | MIT |

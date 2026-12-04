@@ -6,7 +6,7 @@ use tauri::{
 
 use crate::{
     MAIN_WINDOW, autostart, focus_existing_window, notify, open_in_browser,
-    settings::SettingsStore, shortcut,
+    settings::SettingsStore, shortcut, update,
 };
 
 const TRAY_ID: &str = "textpier";
@@ -15,6 +15,8 @@ const RELOAD: &str = "reload";
 const PREVIEWS: &str = "message-previews";
 const HOTKEY: &str = "hotkey";
 const START_AT_LOGIN: &str = "start-at-login";
+const CHECK_UPDATES: &str = "check-updates";
+const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
 const ABOUT: &str = "about";
 const QUIT: &str = "quit";
 const PROJECT_URL: &str = "https://github.com/The-Minion-oOo/TextPier";
@@ -23,6 +25,7 @@ struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
     hotkey: CheckMenuItem<tauri::Wry>,
     start_at_login: CheckMenuItem<tauri::Wry>,
+    automatic_updates: CheckMenuItem<tauri::Wry>,
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
@@ -71,6 +74,15 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             START_AT_LOGIN => {
                 toggle_start_at_login();
                 refresh_start_at_login(&checks.start_at_login);
+            }
+            CHECK_UPDATES => update::check(app, update::CheckMode::Manual),
+            AUTOMATIC_UPDATES => {
+                if let (Some(settings), Ok(enabled)) = (
+                    app.try_state::<SettingsStore>(),
+                    checks.automatic_updates.is_checked(),
+                ) {
+                    settings.set_automatic_update_checks(enabled);
+                }
             }
             ABOUT => show_about(app),
             QUIT => app.exit(0),
@@ -130,6 +142,17 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         None::<&str>,
     )?;
     let about = MenuItem::with_id(app, ABOUT, "About TextPier", true, None::<&str>)?;
+    let check_updates =
+        MenuItem::with_id(app, CHECK_UPDATES, "Check for updates", true, None::<&str>)?;
+    let automatic_updates = CheckMenuItem::with_id(
+        app,
+        AUTOMATIC_UPDATES,
+        "Check for updates automatically",
+        true,
+        app.try_state::<SettingsStore>()
+            .is_some_and(|settings| settings.update_preferences().0),
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, QUIT, "Quit TextPier", true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
@@ -141,6 +164,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &hotkey,
             &start_at_login,
             &PredefinedMenuItem::separator(app)?,
+            &check_updates,
+            &automatic_updates,
             &about,
             &quit,
         ],
@@ -152,6 +177,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             previews,
             hotkey,
             start_at_login,
+            automatic_updates,
         },
     ))
 }

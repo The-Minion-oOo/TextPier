@@ -22,14 +22,28 @@ them while TextPier is visible and focused.
 
 The page has no permissions for Tauri core commands, plugins, files, the shell
 or events. Rust handles external links, Windows notifications, the About box
-and Start at login. The Messages capability grants only the two commands above.
+and Start at login. Rust also checks for and installs updates through a native
+dialog. The webview has no updater permission.
+
+## Updates
+
+TextPier checks the manifest at this project's GitHub Releases endpoint with
+one request on startup, at most every 24 hours, or when you choose
+**Check for updates**. GitHub receives your IP address and TextPier version.
+Turn off **Check for updates automatically** in the tray menu to use manual
+checks only.
+
+TextPier offers only newer versions. After you choose **Install**, it downloads
+the setup executable from the matching GitHub release. The updater refuses to
+run it unless its signature matches the public key built into TextPier and
+covers the announced version.
 
 ## Google sign-in
 
 WebView2 loads Google's sign-in page at `https://accounts.google.com`. The
 page script exits unless it's in the top-level `https://messages.google.com`
-page. Sign-in pages have no permission to call TextPier commands. TextPier's
-code runs no server and makes no network requests. WebView2 can contact
+page. Sign-in pages have no permission to call TextPier commands. TextPier
+runs no server. WebView2 can contact
 Microsoft for services such as SmartScreen and runtime updates. The installer
 can download the WebView2 bootstrapper from Microsoft.
 

@@ -10,6 +10,7 @@ mod placement;
 mod settings;
 mod shortcut;
 mod tray;
+mod update;
 
 use std::sync::{
     Arc, Mutex,
@@ -34,6 +35,7 @@ fn main() -> tauri::Result<()> {
             }
         }))
         .plugin(shortcut::plugin())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(placement::SAVED_STATE)
@@ -58,6 +60,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
     app.manage(Mutex::new(nav::SignInReturns::default()));
     app.manage(Mutex::new(nav::ExternalLinks::default()));
+    app.manage(update::CheckState::default());
     #[cfg(windows)]
     if autostart::quote_existing_entry().is_err() {
         log::warn!("Could not check the previous start at login entry.");
@@ -74,6 +77,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if !tray_ready || !std::env::args_os().skip(1).any(|arg| arg == START_HIDDEN) {
         focus_existing_window(app.handle());
     }
+    update::check(app.handle(), update::CheckMode::Automatic);
     Ok(())
 }
 
