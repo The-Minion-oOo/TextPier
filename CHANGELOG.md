@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Point the installer's homepage link to textpier.com.
+
 ## v0.1.1 — 2026-12-03
 
 - Return to Messages after Google sign-in instead of opening the browser.

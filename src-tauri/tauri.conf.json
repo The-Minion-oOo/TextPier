@@ -14,7 +14,7 @@
     "targets": ["msi", "nsis"],
     "useLocalToolsDir": true,
     "publisher": "TextPier contributors",
-    "homepage": "https://github.com/The-Minion-oOo/TextPier",
+    "homepage": "https://textpier.com",
     "licenseFile": "../LICENSE",
     "shortDescription": "An unofficial app for Google Messages for Web. Not affiliated with or endorsed by Google.",
     "longDescription": "TextPier opens Google Messages for Web in its own Windows window with a tray icon, an unread badge, and notifications. TextPier is not affiliated with or endorsed by Google.",

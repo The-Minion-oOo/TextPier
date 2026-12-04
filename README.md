@@ -4,6 +4,7 @@
 <h1 align="center">TextPier</h1>
 <p align="center"><strong>An unofficial Windows desktop app for Google Messages for Web.</strong></p>
 <p align="center">
+  <a href="https://textpier.com">textpier.com</a> ·
   <a href="docs/INSTALL.md">Install</a> ·
   <a href="docs/DEVELOPMENT.md">Development</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
@@ -72,7 +73,8 @@ The installer downloads WebView2 if it is missing.
 Download [TextPier v0.1.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.1).
 Choose the setup executable for a per-user install or the MSI for Windows
 Installer deployment. The [install guide](docs/INSTALL.md) covers SHA-256
-checksums, build provenance and phone pairing.
+checksums, build provenance and phone pairing. The website at
+[textpier.com](https://textpier.com) links to the same GitHub release.
 
 ## Building
 

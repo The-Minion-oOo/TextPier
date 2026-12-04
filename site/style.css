@@ -1,0 +1,179 @@
+:root {
+  --bg: #fbf8f3;
+  --surface: #ffffff;
+  --text: #15343c;
+  --muted: #4d6168;
+  --line: #e4ddd2;
+  --accent: #15343c;
+  --accent-text: #ffd096;
+  --sand: #ffd096;
+  --code-bg: #f1ece3;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e2328;
+    --surface: #15343c;
+    --text: #f3ede4;
+    --muted: #b4c3c6;
+    --line: #24474f;
+    --accent: #ffd096;
+    --accent-text: #15343c;
+    --code-bg: #0a1b1f;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+a { color: inherit; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+.top, main, footer {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+.top nav, footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.top nav a, footer nav a { text-decoration: none; color: var(--muted); }
+.top nav a:hover, footer nav a:hover { color: var(--text); text-decoration: underline; }
+
+section { padding: 56px 0; border-top: 1px solid var(--line); }
+section.hero { border-top: 0; }
+
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2rem, 5vw, 3.25rem); margin: 24px 0 16px; max-width: 16ch; }
+h2 { font-size: 1.75rem; margin: 0 0 24px; }
+h3 { font-size: 1.05rem; margin: 0 0 6px; }
+
+.hero { padding-top: 40px; padding-bottom: 64px; }
+.hero-icon { display: block; filter: drop-shadow(0 8px 24px rgb(21 52 60 / 0.25)); }
+.lede { font-size: 1.2rem; color: var(--muted); max-width: 60ch; margin: 0 0 28px; }
+.fine { font-size: 0.9rem; color: var(--muted); margin-top: 20px; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.button {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button.primary { background: var(--accent); color: var(--accent-text); }
+.button:hover { text-decoration: none; transform: translateY(-1px); }
+.button:focus-visible, a:focus-visible { outline: 3px solid var(--sand); outline-offset: 3px; }
+
+.grid, .steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.grid li, .steps li, .card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.grid p, .steps p, .card p { margin: 0; color: var(--muted); }
+
+.steps { counter-reset: step; }
+.steps li { counter-increment: step; }
+.steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+#install > p { margin: 20px 0 0; }
+
+.split {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+}
+
+.split p { color: var(--muted); }
+.card p + pre { margin-top: 14px; }
+
+code {
+  font-family: "Cascadia Code", Consolas, ui-monospace, monospace;
+  font-size: 0.88em;
+  background: var(--code-bg);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+pre {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--code-bg);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+pre code { padding: 0; background: none; font-size: 0.82rem; }
+
+footer {
+  padding-top: 32px;
+  padding-bottom: 48px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+footer p { max-width: 70ch; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .top, main, footer { padding-left: 16px; padding-right: 16px; }
+  .top nav a:first-child { display: none; }
+  section { padding: 40px 0; }
+  .button { width: 100%; text-align: center; }
+}

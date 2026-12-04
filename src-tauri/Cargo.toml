@@ -5,6 +5,7 @@ description = "An unofficial desktop window for Google Messages for Web"
 authors = ["TextPier contributors"]
 license = "MIT"
 repository = "https://github.com/The-Minion-oOo/TextPier"
+homepage = "https://textpier.com"
 edition = "2024"
 rust-version = "1.98"
 
