@@ -4,12 +4,11 @@ on:
   push:
     tags: ['v*.*.*']
 
-permissions:
-  contents: write
-
 jobs:
-  windows:
+  build:
     runs-on: windows-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -17,7 +16,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -51,7 +49,6 @@ jobs:
       # - name: Sign Windows installers
       # Sign both packages here before computing their checksums.
       - name: Write installer checksums
-        id: checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
@@ -61,21 +58,54 @@ jobs:
           $target = ($metadata | ConvertFrom-Json).target_directory
           $msi = Join-Path $target "release/bundle/msi/TextPier_${version}_x64_en-US.msi"
           $nsis = Join-Path $target "release/bundle/nsis/TextPier_${version}_x64-setup.exe"
+          New-Item -ItemType Directory -Path release-assets | Out-Null
           $hashes = foreach ($installer in @($msi, $nsis)) {
-            $digest = Get-FileHash -LiteralPath $installer -Algorithm SHA256
-            "{0}  {1}" -f $digest.Hash.ToLowerInvariant(), (Split-Path -Leaf $installer)
+            $filename = Split-Path -Leaf $installer
+            $asset = Join-Path release-assets $filename
+            Copy-Item -LiteralPath $installer -Destination $asset
+            $digest = Get-FileHash -LiteralPath $asset -Algorithm SHA256
+            "{0}  {1}" -f $digest.Hash.ToLowerInvariant(), $filename
           }
-          $hashes | Set-Content -LiteralPath SHA256SUMS.txt -Encoding ascii
-          "msi=$msi" >> $env:GITHUB_OUTPUT
-          "nsis=$nsis" >> $env:GITHUB_OUTPUT
+          $hashes | Set-Content -LiteralPath release-assets/SHA256SUMS.txt -Encoding ascii
+      - name: Upload release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textpier-windows-installers
+          path: release-assets/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: textpier-windows-installers
+          path: release-assets/
+      - name: Attest the installers
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release-assets/*.msi
+            release-assets/*.exe
+          create-storage-record: false
       - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
-          MSI_PATH: ${{ steps.checksums.outputs.msi }}
-          NSIS_PATH: ${{ steps.checksums.outputs.nsis }}
         run: |
-          gh release create $env:RELEASE_TAG $env:MSI_PATH $env:NSIS_PATH SHA256SUMS.txt `
+          $version = $env:RELEASE_TAG.Substring(1)
+          $msi = "release-assets/TextPier_${version}_x64_en-US.msi"
+          $nsis = "release-assets/TextPier_${version}_x64-setup.exe"
+          gh release create $env:RELEASE_TAG $msi $nsis release-assets/SHA256SUMS.txt `
             --repo $env:GITHUB_REPOSITORY --verify-tag --draft `
             --title "TextPier $env:RELEASE_TAG" --notes-file "docs/releases/$env:RELEASE_TAG.md"
           exit $LASTEXITCODE

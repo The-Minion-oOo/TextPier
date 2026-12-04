@@ -22,6 +22,17 @@ Open `SHA256SUMS.txt` and compare the hash next to your installer's file name
 with the `Hash` from PowerShell. Letter case can differ. If the hashes differ,
 download the installer again from GitHub Releases.
 
+The checksums detect corrupted downloads. A modified release could contain
+new installers and matching checksums. Starting with v0.1.1, verify the
+installer's build provenance with the [GitHub CLI](https://cli.github.com/).
+Use the path to the installer you downloaded.
+
+```powershell
+gh attestation verify .\TextPier_0.1.1_x64-setup.exe --repo The-Minion-oOo/TextPier
+```
+
+The attestation ties the file to the TextPier release workflow.
+
 ## Install
 
 Run the installer and open **TextPier** from the Start menu. If SmartScreen
@@ -62,6 +73,14 @@ across the update while the Google session is valid.
 
 Turn off **Start at login** if you enabled it, then quit from the tray.
 In Windows Settings, open **Apps**, find **TextPier**, and choose **Uninstall**.
+
+The setup executable removes the current user's **Start at login** entry on
+uninstall. Windows Installer can leave that entry behind. If it is still
+present after uninstalling the MSI, remove it in PowerShell.
+
+```powershell
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v TextPier /f
+```
 
 To clear the saved pairing and logs, delete
 `%LOCALAPPDATA%\io.github.theminionooo.textpier`. To clear settings and window

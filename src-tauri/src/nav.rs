@@ -6,6 +6,8 @@ use tauri::Url;
 const MESSAGES_HOST: &str = "messages.google.com";
 const SIGN_IN_RETURN_LIMIT: usize = 3;
 const SIGN_IN_RETURN_WINDOW: Duration = Duration::from_secs(60);
+const EXTERNAL_LINK_LIMIT: usize = 5;
+const EXTERNAL_LINK_WINDOW: Duration = Duration::from_secs(10);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum SignInFollowUp {
@@ -41,21 +43,65 @@ impl SignInReturns {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum ExternalLink {
+    Open,
+    DropAndLog,
+    Drop,
+}
+
+#[derive(Default)]
+pub struct ExternalLinks {
+    opened_at: VecDeque<Instant>,
+    reported: bool,
+}
+
+impl ExternalLinks {
+    pub fn next(&mut self, now: Instant) -> ExternalLink {
+        while self
+            .opened_at
+            .front()
+            .is_some_and(|&opened| now.saturating_duration_since(opened) >= EXTERNAL_LINK_WINDOW)
+        {
+            self.opened_at.pop_front();
+        }
+
+        if self.opened_at.len() < EXTERNAL_LINK_LIMIT {
+            self.opened_at.push_back(now);
+            self.reported = false;
+            ExternalLink::Open
+        } else if self.reported {
+            ExternalLink::Drop
+        } else {
+            self.reported = true;
+            ExternalLink::DropAndLog
+        }
+    }
+}
+
 pub fn is_messages_origin(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str() == Some(MESSAGES_HOST) && url.port().is_none()
 }
 
-pub fn is_allowed_in_app(url: &Url) -> bool {
+pub fn is_google_sign_in(url: &Url) -> bool {
     url.scheme() == "https"
+        && url.port().is_none()
         && url.host_str().is_some_and(|host| {
-            matches!(
-                host,
-                MESSAGES_HOST
-                    | "accounts.google.com"
-                    | "accounts.youtube.com"
-                    | "consent.google.com"
-            ) || host.ends_with(".accounts.google.com")
+            matches!(host, "accounts.google.com" | "accounts.youtube.com")
+                || host.ends_with(".accounts.google.com")
         })
+}
+
+pub fn is_allowed_in_app(url: &Url) -> bool {
+    is_messages_origin(url)
+        || is_google_sign_in(url)
+        || (url.scheme() == "https"
+            && url.port().is_none()
+            && url.host_str() == Some("consent.google.com"))
+}
+
+pub fn should_return_after_sign_in(url: &Url, from_google_sign_in: bool) -> bool {
+    from_google_sign_in && is_post_sign_in_page(url)
 }
 
 pub fn is_post_sign_in_page(url: &Url) -> bool {
@@ -128,6 +174,59 @@ mod tests {
     }
 
     #[test]
+    fn limits_browser_opens_to_five_per_ten_seconds() {
+        let start = Instant::now();
+        let mut links = ExternalLinks::default();
+        for _ in 0..5 {
+            assert_eq!(links.next(start), ExternalLink::Open);
+        }
+        assert_eq!(
+            links.next(start + Duration::from_secs(9)),
+            ExternalLink::DropAndLog
+        );
+        assert_eq!(
+            links.next(start + Duration::from_secs(9)),
+            ExternalLink::Drop
+        );
+        assert_eq!(
+            links.next(start + Duration::from_secs(10)),
+            ExternalLink::Open
+        );
+    }
+
+    #[test]
+    fn follows_up_only_from_google_sign_in() -> Result<(), Box<dyn std::error::Error>> {
+        let follow_up = Url::parse("https://myaccount.google.com/security")?;
+        for address in [
+            "https://accounts.google.com/",
+            "https://signin.accounts.google.com/",
+            "https://accounts.youtube.com/",
+        ] {
+            assert!(should_return_after_sign_in(
+                &follow_up,
+                is_google_sign_in(&Url::parse(address)?)
+            ));
+        }
+        for address in [
+            "https://messages.google.com/web",
+            "https://consent.google.com/",
+            "https://accounts.google.com:444/",
+            "https://accounts.google.com.evil.example/",
+            "http://accounts.google.com/",
+        ] {
+            assert!(!should_return_after_sign_in(
+                &follow_up,
+                is_google_sign_in(&Url::parse(address)?)
+            ));
+        }
+        assert!(!should_return_after_sign_in(
+            &Url::parse("https://support.google.com/")?,
+            true
+        ));
+        Ok(())
+    }
+
+    #[test]
     fn restricts_page_commands_to_the_messages_origin() -> Result<(), Box<dyn std::error::Error>> {
         assert!(is_messages_origin(&Url::parse(
             "https://messages.google.com/web"
@@ -185,6 +284,20 @@ mod tests {
             "about:blank",
             "mailto:example.invalid",
             "file:///example",
+        ] {
+            assert!(!is_allowed_in_app(&Url::parse(address)?), "{address}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_non_default_ports_on_in_app_hosts() -> Result<(), Box<dyn std::error::Error>> {
+        for address in [
+            "https://messages.google.com:444/web",
+            "https://accounts.google.com:444/",
+            "https://signin.accounts.google.com:444/",
+            "https://accounts.youtube.com:444/",
+            "https://consent.google.com:444/",
         ] {
             assert!(!is_allowed_in_app(&Url::parse(address)?), "{address}");
         }

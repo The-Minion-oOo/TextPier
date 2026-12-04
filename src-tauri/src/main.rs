@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autostart;
 #[cfg(any(windows, test))]
 mod badge;
 mod bridge;
@@ -10,7 +11,10 @@ mod settings;
 mod shortcut;
 mod tray;
 
-use std::sync::Mutex;
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 use std::time::Instant;
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
@@ -19,6 +23,7 @@ use tauri_plugin_log::{Target, TargetKind};
 
 const MAIN_WINDOW: &str = "main";
 const MESSAGES_URL: &str = "https://messages.google.com/web";
+const MY_ACCOUNT_URL: &str = "https://myaccount.google.com/";
 const START_HIDDEN: &str = "--minimized";
 
 fn main() -> tauri::Result<()> {
@@ -28,13 +33,6 @@ fn main() -> tauri::Result<()> {
                 focus_existing_window(app);
             }
         }))
-        .plugin(tauri_plugin_notification::init())
-        .plugin(
-            tauri_plugin_autostart::Builder::new()
-                .args([START_HIDDEN])
-                .build(),
-        )
-        .plugin(tauri_plugin_dialog::init())
         .plugin(shortcut::plugin())
         .plugin(
             tauri_plugin_window_state::Builder::new()
@@ -59,8 +57,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
     app.manage(Mutex::new(nav::SignInReturns::default()));
-    if notify::register_click_handler(app.handle()).is_err() {
-        log::warn!("Could not register the notification click handler.");
+    app.manage(Mutex::new(nav::ExternalLinks::default()));
+    #[cfg(windows)]
+    if autostart::quote_existing_entry().is_err() {
+        log::warn!("Could not check the previous start at login entry.");
     }
     shortcut::restore(app.handle());
     let tray_ready = tray::install(app.handle()).is_ok();
@@ -81,6 +81,8 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     let profile = app.path().app_local_data_dir()?;
     let handle = app.handle().clone();
     let navigation_handle = handle.clone();
+    let on_google_sign_in = Arc::new(AtomicBool::new(false));
+    let navigation_source = Arc::clone(&on_google_sign_in);
 
     let window = WebviewWindowBuilder::new(
         app,
@@ -95,14 +97,29 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     .theme(None)
     .data_directory(profile)
     .initialization_script(include_str!("../inject/bridge.js"))
-    .on_navigation(move |url| keep_in_app_or_dispatch(&navigation_handle, url))
-    .on_page_load(|window, payload| {
-        if payload.event() == PageLoadEvent::Started && !nav::is_messages_origin(payload.url()) {
+    .on_navigation(move |url| {
+        keep_in_app_or_dispatch(
+            &navigation_handle,
+            url,
+            navigation_source.load(Ordering::Relaxed),
+        )
+    })
+    .on_page_load(move |window, payload| {
+        if payload.event() != PageLoadEvent::Started {
+            return;
+        }
+        let url = payload.url();
+        on_google_sign_in.store(nav::is_google_sign_in(url), Ordering::Relaxed);
+        if !nav::is_messages_origin(url) {
             bridge::update_unread(&window, 0);
+        }
+        // Canceled follow-ups never start loading.
+        if !nav::is_allowed_in_app(url) {
+            return_to_messages(window.app_handle());
         }
     })
     .on_new_window(move |url, _| {
-        if keep_in_app_or_dispatch(&handle, &url) {
+        if keep_in_app_or_dispatch(&handle, &url, false) {
             navigate_main_window(&handle, url);
         }
         NewWindowResponse::Deny
@@ -112,21 +129,21 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     Ok(window)
 }
 
-fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url) -> bool {
+fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url, from_google_sign_in: bool) -> bool {
     if nav::is_allowed_in_app(url) {
         return true;
     }
 
-    if nav::is_post_sign_in_page(url) {
-        handle_sign_in_follow_up(app, url);
+    if nav::should_return_after_sign_in(url, from_google_sign_in) {
+        handle_sign_in_follow_up(app);
     } else {
-        open_in_browser(url);
+        open_in_browser(app, url);
     }
 
     false
 }
 
-fn handle_sign_in_follow_up(app: &AppHandle, url: &Url) {
+fn handle_sign_in_follow_up(app: &AppHandle) {
     let action = app
         .try_state::<Mutex<nav::SignInReturns>>()
         .and_then(|returns| {
@@ -136,23 +153,47 @@ fn handle_sign_in_follow_up(app: &AppHandle, url: &Url) {
                 .map(|mut window| window.next(Instant::now()))
         });
     match action {
-        Some(nav::SignInFollowUp::ReturnToMessages) => match Url::parse(MESSAGES_URL) {
-            Ok(messages_url) => navigate_main_window(app, messages_url),
-            Err(_) => log::warn!("Could not read the Messages address."),
-        },
+        Some(nav::SignInFollowUp::ReturnToMessages) => return_to_messages(app),
         Some(nav::SignInFollowUp::OpenInBrowser) => {
-            log::warn!("Google sign-in follow-ups repeated. Opening the next page in the browser.");
-            open_in_browser(url);
+            log::warn!("Google sign-in follow-ups repeated. Opening My Account in the browser.");
+            match Url::parse(MY_ACCOUNT_URL) {
+                Ok(url) => open_in_browser(app, &url),
+                Err(_) => log::warn!("Could not read the Google My Account address."),
+            }
         }
         Some(nav::SignInFollowUp::Ignore) => {}
         None => log::warn!("Could not check the sign-in return limit."),
     }
 }
 
-fn open_in_browser(url: &Url) {
-    if url.scheme() == "https" && tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err()
-    {
-        log::warn!("Could not open a link in the default browser.");
+fn open_in_browser(app: &AppHandle, url: &Url) {
+    if url.scheme() != "https" {
+        return;
+    }
+    let action = app
+        .try_state::<Mutex<nav::ExternalLinks>>()
+        .and_then(|links| {
+            links
+                .lock()
+                .ok()
+                .map(|mut links| links.next(Instant::now()))
+        });
+    match action {
+        Some(nav::ExternalLink::Open) => {
+            if tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err() {
+                log::warn!("Could not open a link in the default browser.");
+            }
+        }
+        Some(nav::ExternalLink::DropAndLog) => log::debug!("Dropped repeated browser links."),
+        Some(nav::ExternalLink::Drop) => {}
+        None => log::warn!("Could not check the browser link limit."),
+    }
+}
+
+fn return_to_messages(app: &AppHandle) {
+    match Url::parse(MESSAGES_URL) {
+        Ok(url) => navigate_main_window(app, url),
+        Err(_) => log::warn!("Could not read the Messages address."),
     }
 }
 
