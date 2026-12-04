@@ -19,18 +19,24 @@ the app.
   notifications. TextPier saves the preference in
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
 - External HTTPS links open in your default browser.
+- TextPier requests the latest update manifest from GitHub Releases on startup,
+  at most once every 24 hours, and when you choose **Check for updates**. GitHub
+  receives your IP address and TextPier version. Turn off **Check for updates
+  automatically** in the tray menu to check only on request. TextPier downloads
+  an installer after you choose **Install** and checks its signature against
+  the key built into the app before running it.
 
 To remove the local profile and logs, quit TextPier from the tray and delete
 its local app data folder. Delete the settings file separately to clear your
-notification preference. To revoke pairing, unpair the device from Google
-Messages.
+preferences and the last update check time. To revoke pairing, unpair the
+device from Google Messages.
 
 ## Google sign-in
 
 WebView2 opens Google's own sign-in page at `https://accounts.google.com`.
 TextPier's page script exits before it reads the sign-in page or changes
 notifications. Sign-in pages have no permission to call TextPier commands.
-TextPier's code runs no server and makes no network requests. WebView2 can
+TextPier runs no server. WebView2 can
 contact Microsoft for services such as SmartScreen and runtime updates. The
 installer can download the WebView2 bootstrapper from Microsoft.
 

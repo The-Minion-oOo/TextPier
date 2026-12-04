@@ -49,6 +49,8 @@ flowchart LR
 - Remembers the window size and position and follows the Windows theme.
 - Uses **Ctrl+Alt+Shift+M** to show or hide the window. Enable **Start at login** to
   launch it in the tray when you sign in.
+- Checks GitHub Releases for updates starting in v0.2.0. Choose **Install** to
+  apply a signed update or turn off automatic checks in the tray.
 
 Click the tray icon to show or hide the window. Right-click it to reload
 Messages, change the shortcut or startup preference, open **About TextPier**,
@@ -83,7 +85,7 @@ Install [Rust stable](https://rustup.rs/) and the
 
 ```powershell
 cargo install tauri-cli --version "^2" --locked
-cargo tauri build
+cargo tauri build --config src-tauri/tauri.unsigned.conf.json
 ```
 
 See [Development](docs/DEVELOPMENT.md) for the full checklist.

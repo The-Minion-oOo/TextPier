@@ -63,11 +63,21 @@ if you unpair the computer from your phone, delete the local app data folder,
 or Google unpairs the device. Google says it can unpair devices after a few
 weeks of inactivity.
 
-## Update
+## Updating
 
-Quit TextPier from the tray and install the newer version over your current
-copy. Use the same installer type. The WebView2 profile keeps your pairing
-across the update while the Google session is valid.
+TextPier v0.2.0 and later check GitHub Releases when the app starts, at most
+once every 24 hours. Right-click the tray icon and choose **Check for updates**
+to check manually. Turn off **Check for updates automatically** in the same menu
+to turn off the startup check.
+
+If an update is available, choose **What's new** to open the release notes,
+**Install** to download and verify the update, or **Later** to keep using the
+current version. The setup executable restarts TextPier after installation.
+
+If you have v0.1.x, install v0.2.0 manually once. Quit TextPier from the tray
+and install the newer version over your current copy using the same installer
+type. Use the MSI for managed Windows Installer deployments. The WebView2
+profile keeps your pairing across the update while the Google session is valid.
 
 ## Uninstall and remove local data
 

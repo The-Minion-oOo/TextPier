@@ -39,16 +39,16 @@ jobs:
         run: cargo install tauri-cli --version "=2.13.0" --locked
       - name: Build installers
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
-        # Future updater signing:
-        # env:
-        #   TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:
           tauriScript: cargo tauri
           uploadUpdaterJson: false
           args: --bundles msi,nsis
       # - name: Sign Windows installers
       # Sign both packages here before computing their checksums.
-      - name: Write installer checksums
+      - name: Stage installers and update signature
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
@@ -59,14 +59,7 @@ jobs:
           $msi = Join-Path $target "release/bundle/msi/TextPier_${version}_x64_en-US.msi"
           $nsis = Join-Path $target "release/bundle/nsis/TextPier_${version}_x64-setup.exe"
           New-Item -ItemType Directory -Path release-assets | Out-Null
-          $hashes = foreach ($installer in @($msi, $nsis)) {
-            $filename = Split-Path -Leaf $installer
-            $asset = Join-Path release-assets $filename
-            Copy-Item -LiteralPath $installer -Destination $asset
-            $digest = Get-FileHash -LiteralPath $asset -Algorithm SHA256
-            "{0}  {1}" -f $digest.Hash.ToLowerInvariant(), $filename
-          }
-          $hashes | Set-Content -LiteralPath release-assets/SHA256SUMS.txt -Encoding ascii
+          Copy-Item -LiteralPath $msi, $nsis, "$nsis.sig" -Destination release-assets
       - name: Upload release files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -90,12 +83,39 @@ jobs:
         with:
           name: textpier-windows-installers
           path: release-assets/
-      - name: Attest the installers
+      - name: Write update manifest and checksums
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          $nsis = "TextPier_${version}_x64-setup.exe"
+          $releases = "https://github.com/$env:GITHUB_REPOSITORY/releases"
+          $signature = Get-Content -LiteralPath "release-assets/$nsis.sig" -Raw
+          if ([string]::IsNullOrWhiteSpace($signature)) { throw 'The update signature is missing.' }
+          $manifest = @{
+            version = $version
+            notes = "$releases/tag/$env:RELEASE_TAG"
+            pub_date = [DateTimeOffset]::UtcNow.ToString('o')
+            platforms = @{
+              'windows-x86_64' = @{
+                signature = $signature
+                url = "$releases/download/$env:RELEASE_TAG/$nsis"
+              }
+            }
+          }
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath release-assets/latest.json -Encoding utf8
+          $hashes = Get-ChildItem -LiteralPath release-assets -File | Sort-Object Name | ForEach-Object {
+            $digest = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256
+            "{0}  {1}" -f $digest.Hash.ToLowerInvariant(), $_.Name
+          }
+          $hashes | Set-Content -LiteralPath release-assets/SHA256SUMS.txt -Encoding ascii
+      - name: Attest the installers and update manifest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release-assets/*.msi
             release-assets/*.exe
+            release-assets/latest.json
           create-storage-record: false
       - name: Create draft release
         env:
@@ -105,7 +125,7 @@ jobs:
           $version = $env:RELEASE_TAG.Substring(1)
           $msi = "release-assets/TextPier_${version}_x64_en-US.msi"
           $nsis = "release-assets/TextPier_${version}_x64-setup.exe"
-          gh release create $env:RELEASE_TAG $msi $nsis release-assets/SHA256SUMS.txt `
+          gh release create $env:RELEASE_TAG $msi $nsis "$nsis.sig" release-assets/latest.json release-assets/SHA256SUMS.txt `
             --repo $env:GITHUB_REPOSITORY --verify-tag --draft `
             --title "TextPier $env:RELEASE_TAG" --notes-file "docs/releases/$env:RELEASE_TAG.md"
           exit $LASTEXITCODE

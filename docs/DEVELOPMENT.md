@@ -23,8 +23,11 @@ cargo test --manifest-path src-tauri/Cargo.toml
 node tools/check-docs.mjs
 node tools/check-style.mjs
 cargo tauri dev
-cargo tauri build
+cargo tauri build --config src-tauri/tauri.unsigned.conf.json
 ```
+
+This build produces the MSI and setup executable without signing them for the
+updater. The [release workflow](RELEASING.md) signs the release artifacts.
 
 Regenerate icons from the [source SVG](../assets/icon.svg) with
 `cargo tauri icon assets/icon.svg`.
