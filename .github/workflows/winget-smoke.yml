@@ -20,22 +20,29 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $ProgressPreference = 'SilentlyContinue'
-          $command = Get-Command winget.exe -ErrorAction SilentlyContinue
-          if (!$command) {
-            Install-PackageProvider -Name NuGet -Force -Scope CurrentUser | Out-Null
-            Install-Module -Name Microsoft.WinGet.Client -Repository PSGallery -Scope CurrentUser -Force
-            Repair-WinGetPackageManager -AllUsers
+          $base = 'https://github.com/microsoft/winget-cli/releases/download/v1.29.380'
+          $bundle = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+          $dependencies = 'DesktopAppInstaller_Dependencies.zip'
+          $files = @{
+            $bundle = '65DEA9C01CE08EE7B763366B27C0E651F97DB857C11CA9B9C301826C10092F2E'
+            $dependencies = 'BA875AFE9D190F61218985AC0292A99D1DB710BF93E13C68944CA9D89F0D82D1'
           }
-          $appInstaller = Get-AppxPackage Microsoft.DesktopAppInstaller | Select-Object -First 1
-          if ($appInstaller) {
-            $client = Join-Path $appInstaller.InstallLocation 'winget.exe'
-          } elseif ($command) {
-            $client = $command.Source
-          } else {
-            throw 'WinGet could not be located.'
+          foreach ($name in $files.Keys) {
+            $file = Join-Path $env:RUNNER_TEMP $name
+            Invoke-WebRequest -UseBasicParsing -Uri "$base/$name" -OutFile $file
+            if ((Get-FileHash -LiteralPath $file).Hash -cne $files[$name]) {
+              throw 'WinGet release checksum did not match.'
+            }
           }
-          & $client --version
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $depsDir = Join-Path $env:RUNNER_TEMP 'winget-dependencies'
+          Expand-Archive -LiteralPath (Join-Path $env:RUNNER_TEMP $dependencies) -DestinationPath $depsDir
+          $deps = Get-ChildItem -LiteralPath (Join-Path $depsDir 'x64') -Filter '*.appx'
+          Add-AppxPackage -Path (Join-Path $env:RUNNER_TEMP $bundle) -DependencyPath @($deps.FullName)
+          $appInstaller = Get-AppxPackage Microsoft.DesktopAppInstaller
+          $client = Join-Path $appInstaller.InstallLocation 'winget.exe'
+          $version = & $client --version
+          if ($LASTEXITCODE -or $version -ne 'v1.29.380') { throw 'Unexpected WinGet version.' }
+          $version
           "WINGET_EXE=$client" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Validate the release manifest and install
         shell: pwsh
