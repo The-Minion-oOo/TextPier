@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>TextPier</title>
   <meta name="description" content="TextPier is an unofficial Windows desktop app for Google Messages for Web. Free, open source, no telemetry.">
+  <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://textpier.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
   <meta property="og:title" content="TextPier">
   <meta property="og:description" content="An unofficial Windows desktop app for Google Messages for Web.">
   <meta property="og:url" content="https://textpier.com/">
@@ -17,82 +19,207 @@
   <meta property="og:image" content="https://textpier.com/icon-512.png">
 </head>
 <body>
+  <div class="glow" aria-hidden="true"></div>
+
   <header class="top">
-    <a class="brand" href="/"><img src="icon.svg" alt="" width="28" height="28"> TextPier</a>
-    <nav aria-label="Main">
-      <a href="#install">Install</a>
-      <a href="#privacy">Privacy</a>
-      <a href="https://github.com/The-Minion-oOo/TextPier">GitHub</a>
-    </nav>
+    <div class="top-inner">
+      <a class="brand" href="/"><img src="icon.svg" alt="" width="24" height="24"> TextPier</a>
+      <nav aria-label="Main">
+        <a class="hide-sm" href="#features">Features</a>
+        <a class="hide-sm" href="#privacy">Privacy</a>
+        <a class="hide-sm" href="#install">Install</a>
+        <a class="gh" href="https://github.com/The-Minion-oOo/TextPier">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+          <span class="hide-sm">GitHub</span>
+        </a>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">
+          <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <a class="pill-btn small" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">Download</a>
+      </nav>
+    </div>
   </header>
 
   <main>
     <section class="hero">
-      <img class="hero-icon" src="icon.svg" alt="TextPier icon" width="112" height="112">
-      <h1>Your texts, in their own Windows window.</h1>
-      <p class="lede">TextPier opens Google Messages for Web in a dedicated desktop app with a tray icon, an unread badge and Windows notifications. It's free, open source and has no telemetry.</p>
-      <div class="actions">
-        <a class="button primary" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">Download for Windows</a>
-        <a class="button" href="https://github.com/The-Minion-oOo/TextPier">View source on GitHub</a>
+      <a class="badge" href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md"><span>Free and open source</span><span class="badge-sep"></span><span class="muted">See what's new</span> <span aria-hidden="true">›</span></a>
+      <h1>Your texts,<br><span class="grad">right on your desktop</span></h1>
+      <p class="lede">TextPier puts Google Messages for Web in its own Windows window, with a tray icon, an unread badge and native notifications.</p>
+      <div class="cta">
+        <a class="pill-btn" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Download for Windows
+        </a>
       </div>
-      <p class="fine">Windows 10 (1809 or later) or Windows 11, x64. MIT license. Not affiliated with Google.</p>
+      <p class="sub-links"><span>Windows 10 and 11</span><span aria-hidden="true">·</span><a href="https://github.com/The-Minion-oOo/TextPier">Source on GitHub</a><span aria-hidden="true">·</span><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a></p>
+
+      <div class="stage">
+        <div class="window" role="img" aria-label="Illustration of the TextPier window showing a conversation list and an open chat with made-up messages">
+          <div class="win-bar">
+            <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier</span>
+            <span class="win-ctrls"><i></i><i></i><i class="x"></i></span>
+          </div>
+          <div class="win-body">
+            <aside class="convos">
+              <div class="search"></div>
+              <div class="convo on"><span class="av a1">M</span><span class="c-txt"><b>Maya</b><small>See you at 7?</small></span><span class="dot"></span></div>
+              <div class="convo"><span class="av a2">D</span><span class="c-txt"><b>Dad</b><small>Photos from the trip</small></span><span class="dot"></span></div>
+              <div class="convo"><span class="av a3">B</span><span class="c-txt"><b>Book club</b><small>Sam: Chapter 9 is wild</small></span></div>
+              <div class="convo"><span class="av a4">R</span><span class="c-txt"><b>Riley</b><small>Thanks for the help</small></span></div>
+              <div class="convo"><span class="av a5">P</span><span class="c-txt"><b>Pharmacy</b><small>Your order is ready</small></span></div>
+            </aside>
+            <div class="thread">
+              <div class="t-head"><span class="av a1">M</span><b>Maya</b></div>
+              <div class="msgs">
+                <p class="in">Are we still on for dinner tonight?</p>
+                <p class="out">Yes. I'm wrapping up work now</p>
+                <p class="in">Great, I booked the place on 5th</p>
+                <p class="in">See you at 7?</p>
+                <p class="out">See you at 7</p>
+              </div>
+              <div class="compose"><span>Text message</span><i></i></div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="features" aria-labelledby="features-title">
-      <h2 id="features-title">What it does</h2>
-      <ul class="grid">
-        <li><h3>Its own window</h3><p>Messages for Web opens in a TextPier window and keeps your pairing between launches.</p></li>
-        <li><h3>Lives in the tray</h3><p>Closing the window keeps TextPier running. Click the tray icon to show or hide it.</p></li>
-        <li><h3>Unread badge</h3><p>The taskbar and the tray tooltip show how many conversations are unread.</p></li>
-        <li><h3>Windows notifications</h3><p>New messages show as toasts while the window is in the background. You can hide the sender and text.</p></li>
-        <li><h3>Global shortcut</h3><p>Press Ctrl+Alt+Shift+M to show or hide the window. Turn on Start at login to launch it in the tray.</p></li>
-        <li><h3>Light on resources</h3><p>TextPier uses the WebView2 runtime that Windows already has, so it doesn't bundle a browser.</p></li>
-      </ul>
+    <section class="block" aria-labelledby="desk-title">
+      <p class="eyebrow">Tray · Toasts · Shortcut</p>
+      <h2 id="desk-title">Close the window.<br><span class="grad">TextPier keeps listening.</span></h2>
+      <p class="lede left">Closing the window sends TextPier to the tray. New messages show as Windows toasts, and the badge counts what's unread. Press Ctrl+Alt+Shift+M to bring the window back.</p>
+
+      <div class="desktop" role="img" aria-label="Illustration of a Windows desktop with a TextPier notification and the TextPier tray icon showing two unread conversations">
+        <div class="toast">
+          <div class="toast-head"><img src="icon.svg" alt="" width="14" height="14"> TextPier <span>now</span></div>
+          <b>Maya</b>
+          <p>See you at 7?</p>
+        </div>
+        <div class="tray-menu">
+          <span>Show TextPier</span>
+          <span>Reload Messages</span>
+          <span class="sep"></span>
+          <span class="check">Show message previews</span>
+          <span class="check">Start at login</span>
+          <span class="sep"></span>
+          <span>About TextPier</span>
+          <span>Quit TextPier</span>
+        </div>
+        <div class="taskbar">
+          <span class="tb-start"></span>
+          <span class="tb-app"></span>
+          <span class="tb-app"></span>
+          <span class="tb-app me"><img src="icon.svg" alt="" width="22" height="22"><em>2</em></span>
+          <span class="tb-tray"><img src="icon.svg" alt="" width="14" height="14"><span>4:12 PM</span></span>
+        </div>
+      </div>
     </section>
 
-    <section id="privacy" class="split" aria-labelledby="privacy-title">
-      <div>
-        <h2 id="privacy-title">Private by design</h2>
-        <p>TextPier has no analytics, telemetry or backend. It talks only to Google's own Messages and sign-in pages. Other links open in your default browser.</p>
-        <p>Your pairing profile stays on your computer. This website doesn't use cookies, trackers or third-party scripts either.</p>
-        <p><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/PRIVACY.md">Read the privacy policy</a> · <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/SECURITY.md">Security notes</a></p>
-      </div>
-      <div class="card">
-        <h3>Verify what you install</h3>
-        <p>Each release ships a <code>SHA256SUMS.txt</code> file and GitHub build provenance, so you can check that the installer came from the TextPier release workflow.</p>
-        <pre><code>gh attestation verify .\TextPier_VERSION_x64-setup.exe --repo The-Minion-oOo/TextPier</code></pre>
+    <section id="features" class="block" aria-labelledby="features-title">
+      <p class="eyebrow">Everything it does</p>
+      <h2 id="features-title">Small app.<br><span class="grad">Desktop habits.</span></h2>
+
+      <div class="bento">
+        <article class="card wide">
+          <h3>Its own window</h3>
+          <p>Messages for Web opens in a TextPier window that remembers its size, position and your pairing between launches.</p>
+          <div class="chips"><span>Saved pairing</span><span>Window position</span><span>Follows Windows theme</span></div>
+        </article>
+        <article class="card">
+          <h3>Unread badge</h3>
+          <p>The taskbar icon and the tray tooltip show how many conversations are unread.</p>
+          <div class="badge-demo" aria-hidden="true"><img src="icon.svg" alt="" width="44" height="44"><em>3</em></div>
+        </article>
+        <article class="card">
+          <h3>Global shortcut</h3>
+          <p>Show or hide the window from anywhere. You can change the shortcut in the tray menu.</p>
+          <div class="keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Shift</kbd><kbd>M</kbd></div>
+        </article>
+        <article class="card">
+          <h3>Private notifications</h3>
+          <p>Turn off message previews to show only that something arrived, without the sender or text.</p>
+        </article>
+        <article class="card">
+          <h3>Start at login</h3>
+          <p>Launch TextPier quietly in the tray when you sign in to Windows.</p>
+        </article>
+        <article class="card">
+          <h3>Links open in your browser</h3>
+          <p>Messages and Google sign-in stay in TextPier. Any other link opens in your default browser.</p>
+        </article>
+        <article class="card wide">
+          <h3>No bundled browser</h3>
+          <p>TextPier uses the WebView2 runtime that Windows already has, so the download stays small and updates to the engine come from Microsoft.</p>
+          <div class="chips"><span>Rust</span><span>Tauri 2</span><span>WebView2</span></div>
+        </article>
       </div>
     </section>
 
-    <section id="install" aria-labelledby="install-title">
-      <h2 id="install-title">Install in three steps</h2>
+    <section id="privacy" class="block" aria-labelledby="privacy-title">
+      <p class="eyebrow">Privacy</p>
+      <h2 id="privacy-title">Nothing to collect.<br><span class="grad">Nowhere to send it.</span></h2>
+
+      <div class="stats">
+        <div><b>0</b><span>analytics</span></div>
+        <div><b>0</b><span>telemetry</span></div>
+        <div><b>0</b><span>servers</span></div>
+        <div><b>0</b><span>cookies on this site</span></div>
+      </div>
+
+      <div class="split">
+        <div class="card">
+          <h3>It talks only to Google</h3>
+          <p>TextPier loads Google's own Messages and sign-in pages. Other links open in your default browser. Your pairing profile stays on your computer.</p>
+          <p class="links"><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/PRIVACY.md">Privacy policy</a><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/SECURITY.md">Security notes</a></p>
+        </div>
+        <div class="card">
+          <h3>Verify what you install</h3>
+          <p>Each release ships <code>SHA256SUMS.txt</code> and GitHub build provenance that ties the installer to the TextPier release workflow.</p>
+          <pre><code>gh attestation verify .\TextPier_VERSION_x64-setup.exe --repo The-Minion-oOo/TextPier</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="block" aria-labelledby="install-title">
+      <p class="eyebrow">Install</p>
+      <h2 id="install-title">Three steps.<br><span class="grad">About a minute.</span></h2>
       <ol class="steps">
-        <li>
+        <li class="card">
           <h3>Download</h3>
           <p>Get the setup <code>.exe</code> for a per-user install, or the <code>.msi</code> for Windows Installer, from the <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest">latest release</a>.</p>
         </li>
-        <li>
+        <li class="card">
           <h3>Run the installer</h3>
           <p>TextPier isn't code-signed yet. If SmartScreen says <strong>Windows protected your PC</strong>, choose <strong>More info</strong>, then <strong>Run anyway</strong> once you've checked the download.</p>
         </li>
-        <li>
+        <li class="card">
           <h3>Pair your phone</h3>
-          <p>In Google Messages on your phone, tap your profile picture and choose <strong>Device pairing</strong>. Sign in to Google in TextPier, then tap the matching emoji on your phone.</p>
+          <p>In Google Messages on your phone, tap your profile picture and choose <strong>Device pairing</strong>. Sign in to Google in TextPier, then tap the matching emoji.</p>
         </li>
       </ol>
-      <p>The <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md">install guide</a> covers checksums, QR pairing, updates and uninstalling.</p>
+      <p class="after">The <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md">install guide</a> covers checksums, QR pairing, updates and uninstalling.</p>
+    </section>
+
+    <section class="final">
+      <img src="icon.svg" alt="" width="72" height="72">
+      <h2>Give your texts a window.</h2>
+      <a class="pill-btn" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">Download for Windows</a>
     </section>
   </main>
 
   <footer>
-    <nav aria-label="Project">
-      <a href="https://github.com/The-Minion-oOo/TextPier">Source</a>
-      <a href="https://github.com/The-Minion-oOo/TextPier/releases">Releases</a>
-      <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/ROADMAP.md">Roadmap</a>
-      <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose">Report an issue</a>
-    </nav>
-    <p>TextPier is not affiliated with, endorsed by or sponsored by Google LLC. Google and Google Messages are trademarks of Google LLC. TextPier is available under the <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a>.</p>
+    <div class="foot-inner">
+      <a class="brand" href="/"><img src="icon.svg" alt="" width="20" height="20"> TextPier</a>
+      <nav aria-label="Project">
+        <a href="https://github.com/The-Minion-oOo/TextPier">Source</a>
+        <a href="https://github.com/The-Minion-oOo/TextPier/releases">Releases</a>
+        <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md">Changelog</a>
+        <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/ROADMAP.md">Roadmap</a>
+        <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose">Report an issue</a>
+      </nav>
+      <p>TextPier is not affiliated with, endorsed by or sponsored by Google LLC. Google and Google Messages are trademarks of Google LLC. The window and desktop above are illustrations with made-up messages. Available under the <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a>.</p>
+    </div>
   </footer>
 </body>
 </html>
