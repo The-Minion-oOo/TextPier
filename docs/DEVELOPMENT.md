@@ -35,7 +35,9 @@ Regenerate icons from the [source SVG](../assets/icon.svg) with
 ## Website
 
 The [textpier.com](https://textpier.com) site is the static page in `site/`.
-It has no build step, scripts, cookies or third-party requests. The
+It has no build step, cookies or third-party requests. Its one script,
+`theme.js`, saves the visitor's light or dark choice in the browser's local
+storage. Without a saved choice, the page follows the system theme. The
 `Website` workflow publishes `site/` to GitHub Pages when a change to it
 reaches `main`. To preview it, run `python -m http.server 8765` from `site/`
 and open `http://127.0.0.1:8765/`.
