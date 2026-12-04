@@ -47,14 +47,15 @@ I install the release's installer on my PC and check:
 Screenshots for reports use the signed-out pairing screen with the QR code
 hidden, or made-up data.
 
-## v0.1.0
+## Current state
 
-- **Automated checks.** Rust, release metadata, and docs checks run before the
-  release workflow builds packages.
-- **Local build.** Built both x64 installers. Installed the NSIS setup for the
-  current user, opened the signed-out pairing page and uninstalled TextPier.
-- **Manual checks.** I still need to test the draft installers on a clean
-  Windows account, pair my phone, and check unread counts and toasts.
+I published [TextPier v0.1.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.0)
+on 2026-12-04 (UTC). Both public x64 installers match `SHA256SUMS.txt`.
+
+The local NSIS build installed for the current Windows user, opened the
+signed-out pairing page and uninstalled successfully. I haven't installed
+v0.1.0 with a paired phone yet. Pairing across restarts, unread counts and
+toasts still need a paired-phone check.
 
 ## Known limits
 
