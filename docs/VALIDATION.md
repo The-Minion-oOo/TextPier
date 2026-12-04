@@ -49,18 +49,19 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.1.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.0)
-on 2026-12-04 (UTC). Both public x64 installers match `SHA256SUMS.txt`.
+I published [TextPier v0.1.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.1)
+on 2026-12-04 (UTC). Both public x64 installers match `SHA256SUMS.txt` and
+have attestations from the
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47262447869).
 
-The local NSIS build installed for the current Windows user, opened the
-signed-out pairing page and uninstalled successfully. I haven't installed
-v0.1.0 with a paired phone yet. Pairing across restarts, unread counts and
-toasts still need a paired-phone check.
+The NSIS update from v0.1.0 opened the app and kept the existing WebView2
+profile. Returning to Messages after sign-in, pairing across restarts and
+updates, unread counts and toast activation still need a paired-phone check.
 
 ## Known limits
 
 - TextPier depends on Google's web page. If Google changes it, sign-in or
   pairing can break, or the unread badge and toasts can stop updating.
-- The notification plugin reports banner clicks on Windows. It does not
-  report clicks from Notification Center.
+- Windows reports clicks on visible toast banners to TextPier. Clicks from
+  Notification Center do not reach the app.
 - Early installers are unsigned, so Windows SmartScreen warns on first run.

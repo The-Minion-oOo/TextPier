@@ -69,11 +69,10 @@ The installer downloads WebView2 if it is missing.
 
 ### Install
 
-[TextPier v0.1.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.0)
-is the first public release. Download the setup executable for a per-user
-install or the MSI for Windows Installer deployment from the
-[latest release](https://github.com/The-Minion-oOo/TextPier/releases/latest).
-The [install guide](docs/INSTALL.md) covers SHA-256 checksums and phone pairing.
+Download [TextPier v0.1.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.1).
+Choose the setup executable for a per-user install or the MSI for Windows
+Installer deployment. The [install guide](docs/INSTALL.md) covers SHA-256
+checksums, build provenance and phone pairing.
 
 ## Building
 
