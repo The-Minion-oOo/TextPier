@@ -12,8 +12,8 @@ the app.
   and message contents.
 - Only the official Messages for Web origin can update the unread count or pass
   a notification to TextPier. The app sends notifications to Windows locally
-  and omits their contents from its logs. Windows may retain them in
-  Notification Center.
+  and omits their contents from its logs. Windows may show previews on the
+  lock screen or retain them in Notification Center.
 - Previews are on by default. Turn off **Show message previews** in the tray
   menu to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
@@ -30,7 +30,9 @@ Messages.
 WebView2 opens Google's own sign-in page at `https://accounts.google.com`.
 TextPier's page script exits before it reads the sign-in page or changes
 notifications. Sign-in pages have no permission to call TextPier commands.
-TextPier runs no server and makes no network requests of its own.
+TextPier's code runs no server and makes no network requests. WebView2 can
+contact Microsoft for services such as SmartScreen and runtime updates. The
+installer can download the WebView2 bootstrapper from Microsoft.
 
 An app that hosts a web page could read what you type, so sign in only if you
 trust the installed program. Install from

@@ -110,7 +110,20 @@ fn notification_text(title: &str, body: &str, show_previews: bool) -> (String, S
 }
 
 fn clean_text(input: &str, limit: usize, allow_newline: bool) -> String {
-    let allowed = |c: char| !c.is_control() || (allow_newline && c == '\n');
+    let allowed = |c: char| {
+        (!c.is_control() || (allow_newline && c == '\n'))
+            && !matches!(
+                c,
+                '\u{200b}'..='\u{200f}'
+                    | '\u{202a}'..='\u{202e}'
+                    | '\u{2028}'
+                    | '\u{2029}'
+                    | '\u{2060}'..='\u{2064}'
+                    | '\u{2066}'..='\u{2069}'
+                    | '\u{061c}'
+                    | '\u{feff}'
+            )
+    };
     let mut chars = input
         .trim_matches(|c: char| c.is_whitespace() || !allowed(c))
         .chars()
@@ -141,6 +154,16 @@ mod tests {
         let text = notification_text(" \u{0}Sam\nExample\t ", "\n First\r\nSecond\u{7f} \n", true);
         assert_eq!(text, ("SamExample".into(), "First\nSecond".into()));
         assert_eq!(notification_text("\r\n\t ", "", true).0, NEW_MESSAGE);
+    }
+
+    #[test]
+    fn strips_invisible_controls_from_a_spoofed_sender_and_preview() {
+        let title = "\u{feff} Example\u{202e}\u{2066} Sender\u{2069}\u{200f} ";
+        let body = " First\u{200b}\u{2028}\u{2029}\u{2060}\u{061c}\nSecond ";
+        assert_eq!(
+            notification_text(title, body, true),
+            ("Example Sender".into(), "First\nSecond".into())
+        );
     }
 
     #[test]

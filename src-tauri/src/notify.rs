@@ -1,32 +1,37 @@
 use tauri::AppHandle;
-use tauri_plugin_notification::NotificationExt;
 
+#[cfg(windows)]
 use crate::focus_existing_window;
 
-pub fn register_click_handler(app: &AppHandle) -> tauri_plugin_notification::Result<()> {
+#[cfg(windows)]
+pub fn show(app: &AppHandle, title: &str, body: &str) {
     let handle = app.clone();
-    app.notification().on_action(move |action| {
-        if action.action_id() == "tap" {
-            let app = handle.clone();
-            if handle
-                .run_on_main_thread(move || focus_existing_window(&app))
-                .is_err()
-            {
-                log::warn!("Could not schedule window focus after a notification click.");
-            }
+    let title = title.to_owned();
+    let body = body.to_owned();
+    tauri::async_runtime::spawn(async move {
+        // The installer registers this ID with the TextPier Start menu icon.
+        let notification = tauri_winrt_notification::Toast::new(&handle.config().identifier);
+        let callback_handle = handle.clone();
+        if notification
+            .title(&title)
+            .text1(&body)
+            .on_activated(move |_| {
+                let handle = callback_handle.clone();
+                if callback_handle
+                    .run_on_main_thread(move || focus_existing_window(&handle))
+                    .is_err()
+                {
+                    log::warn!("Could not schedule window focus after a notification click.");
+                }
+                Ok(())
+            })
+            .show()
+            .is_err()
+        {
+            log::warn!("Could not show a Windows notification.");
         }
-    })
+    });
 }
 
-pub fn show(app: &AppHandle, title: &str, body: &str) {
-    if app
-        .notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .is_err()
-    {
-        log::warn!("Could not show a Windows notification.");
-    }
-}
+#[cfg(not(windows))]
+pub fn show(_: &AppHandle, _: &str, _: &str) {}

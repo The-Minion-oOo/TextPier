@@ -53,6 +53,7 @@ A short log so later changes know why things are the way they are. Newest first.
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-03 | Keep the About box and Windows toasts outside the page | Google sign-in keeps the original browser dialogs and notifications |
 | 2026-12-03 | Return to Messages after Google sign-in | Known follow-up pages can leave the TextPier window on the sign-in page |
 | 2026-12-03 | Google sign-in stays in the app | Google is removing QR pairing, so users in regions without it need Google Account pairing |
 | 2026-12-03 | One issue and one pull request per step; CI and a review before each merge | I can see each change and its checks in one place |

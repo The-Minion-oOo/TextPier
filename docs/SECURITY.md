@@ -21,16 +21,17 @@ It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
 The page has no permissions for Tauri core commands, plugins, files, the shell
-or events. The Rust host handles external links and Windows notifications.
-The global shortcut, autostart, window-state and dialog plugins are Rust-only.
-The Messages capability stays limited to the same two commands.
+or events. Rust handles external links, Windows notifications, the About box
+and Start at login. The Messages capability grants only the two commands above.
 
 ## Google sign-in
 
 WebView2 loads Google's sign-in page at `https://accounts.google.com`. The
 page script exits unless it's in the top-level `https://messages.google.com`
-page. Sign-in pages have no permission to call TextPier commands. TextPier
-runs no server and makes no network requests of its own.
+page. Sign-in pages have no permission to call TextPier commands. TextPier's
+code runs no server and makes no network requests. WebView2 can contact
+Microsoft for services such as SmartScreen and runtime updates. The installer
+can download the WebView2 bootstrapper from Microsoft.
 
 An app that hosts a web page could read what you type into it. Signing in
 inside TextPier means you trust the installed program. Install from
@@ -48,17 +49,22 @@ without including account details.
 
 ## Navigation
 
-The main WebView2 window accepts HTTPS destinations on
+Top-level WebView2 navigations use HTTPS on the default port for
 `messages.google.com`, `accounts.google.com` and its subdomains,
-`accounts.youtube.com`, and `consent.google.com`. New-window requests follow
-the same rules and reuse the main window for allowed destinations.
+`accounts.youtube.com`, and `consent.google.com`. This rule applies to
+top-level navigation and new windows. Google controls frames inside its page.
+New-window requests reuse the main window for allowed destinations. If a
+disallowed top-level page starts loading, TextPier sends the window to Messages.
 
 For HTTPS follow-ups on `gds.google.com`, `myaccount.google.com`,
 `www.google.com/accounts/` paths, and country-specific `accounts.google`
 hosts such as `accounts.google.co.in` and `accounts.google.com.au`, TextPier
-cancels the request and returns the main window to Messages. After three
-returns within 60 seconds, TextPier opens the next follow-up in your default
-browser so you can finish a required Google step. Other HTTPS links open
-in the default browser. TextPier drops requests with other schemes.
+returns to Messages when a top-level request comes from a Google sign-in page.
+After three returns within 60 seconds, TextPier opens a fixed
+`https://myaccount.google.com/` URL once. The browser receives no parameters
+from the original link.
+
+Other external HTTPS links open in the default browser. TextPier opens up to
+five browser links in ten seconds and drops extra requests and other schemes.
 
 Report a problem through the [private security reporting instructions](../SECURITY.md).
