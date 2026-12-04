@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>TextPier</title>
+  <meta name="description" content="TextPier is an unofficial Windows desktop app for Google Messages for Web. Free, open source, no telemetry.">
+  <link rel="canonical" href="https://textpier.com/">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:title" content="TextPier">
+  <meta property="og:description" content="An unofficial Windows desktop app for Google Messages for Web.">
+  <meta property="og:url" content="https://textpier.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://textpier.com/icon-512.png">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><img src="icon.svg" alt="" width="28" height="28"> TextPier</a>
+    <nav aria-label="Main">
+      <a href="#install">Install</a>
+      <a href="#privacy">Privacy</a>
+      <a href="https://github.com/The-Minion-oOo/TextPier">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <img class="hero-icon" src="icon.svg" alt="TextPier icon" width="112" height="112">
+      <h1>Your texts, in their own Windows window.</h1>
+      <p class="lede">TextPier opens Google Messages for Web in a dedicated desktop app with a tray icon, an unread badge and Windows notifications. It's free, open source and has no telemetry.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">Download for Windows</a>
+        <a class="button" href="https://github.com/The-Minion-oOo/TextPier">View source on GitHub</a>
+      </div>
+      <p class="fine">Windows 10 (1809 or later) or Windows 11, x64. MIT license. Not affiliated with Google.</p>
+    </section>
+
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">What it does</h2>
+      <ul class="grid">
+        <li><h3>Its own window</h3><p>Messages for Web opens in a TextPier window and keeps your pairing between launches.</p></li>
+        <li><h3>Lives in the tray</h3><p>Closing the window keeps TextPier running. Click the tray icon to show or hide it.</p></li>
+        <li><h3>Unread badge</h3><p>The taskbar and the tray tooltip show how many conversations are unread.</p></li>
+        <li><h3>Windows notifications</h3><p>New messages show as toasts while the window is in the background. You can hide the sender and text.</p></li>
+        <li><h3>Global shortcut</h3><p>Press Ctrl+Alt+Shift+M to show or hide the window. Turn on Start at login to launch it in the tray.</p></li>
+        <li><h3>Light on resources</h3><p>TextPier uses the WebView2 runtime that Windows already has, so it doesn't bundle a browser.</p></li>
+      </ul>
+    </section>
+
+    <section id="privacy" class="split" aria-labelledby="privacy-title">
+      <div>
+        <h2 id="privacy-title">Private by design</h2>
+        <p>TextPier has no analytics, telemetry or backend. It talks only to Google's own Messages and sign-in pages. Other links open in your default browser.</p>
+        <p>Your pairing profile stays on your computer. This website doesn't use cookies, trackers or third-party scripts either.</p>
+        <p><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/PRIVACY.md">Read the privacy policy</a> · <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/SECURITY.md">Security notes</a></p>
+      </div>
+      <div class="card">
+        <h3>Verify what you install</h3>
+        <p>Each release ships a <code>SHA256SUMS.txt</code> file and GitHub build provenance, so you can check that the installer came from the TextPier release workflow.</p>
+        <pre><code>gh attestation verify .\TextPier_VERSION_x64-setup.exe --repo The-Minion-oOo/TextPier</code></pre>
+      </div>
+    </section>
+
+    <section id="install" aria-labelledby="install-title">
+      <h2 id="install-title">Install in three steps</h2>
+      <ol class="steps">
+        <li>
+          <h3>Download</h3>
+          <p>Get the setup <code>.exe</code> for a per-user install, or the <code>.msi</code> for Windows Installer, from the <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest">latest release</a>.</p>
+        </li>
+        <li>
+          <h3>Run the installer</h3>
+          <p>TextPier isn't code-signed yet. If SmartScreen says <strong>Windows protected your PC</strong>, choose <strong>More info</strong>, then <strong>Run anyway</strong> once you've checked the download.</p>
+        </li>
+        <li>
+          <h3>Pair your phone</h3>
+          <p>In Google Messages on your phone, tap your profile picture and choose <strong>Device pairing</strong>. Sign in to Google in TextPier, then tap the matching emoji on your phone.</p>
+        </li>
+      </ol>
+      <p>The <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md">install guide</a> covers checksums, QR pairing, updates and uninstalling.</p>
+    </section>
+  </main>
+
+  <footer>
+    <nav aria-label="Project">
+      <a href="https://github.com/The-Minion-oOo/TextPier">Source</a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/releases">Releases</a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/ROADMAP.md">Roadmap</a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose">Report an issue</a>
+    </nav>
+    <p>TextPier is not affiliated with, endorsed by or sponsored by Google LLC. Google and Google Messages are trademarks of Google LLC. TextPier is available under the <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a>.</p>
+  </footer>
+</body>
+</html>

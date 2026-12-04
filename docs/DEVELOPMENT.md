@@ -29,6 +29,18 @@ cargo tauri build
 Regenerate icons from the [source SVG](../assets/icon.svg) with
 `cargo tauri icon assets/icon.svg`.
 
+## Website
+
+The [textpier.com](https://textpier.com) site is the static page in `site/`.
+It has no build step, scripts, cookies or third-party requests. The
+`Website` workflow publishes `site/` to GitHub Pages when a change to it
+reaches `main`. To preview it, run `python -m http.server 8765` from `site/`
+and open `http://127.0.0.1:8765/`.
+
+The download button points to the latest GitHub release, so a release doesn't
+need a site change. Cloudflare hosts the DNS for `textpier.com`. The domain is
+verified for GitHub Pages on the maintainer's account.
+
 ## Making a change
 
 Keep each change to one scope. When behavior changes, update the matching docs
