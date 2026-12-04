@@ -49,15 +49,20 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.1.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.1.1)
-on 2026-12-04 (UTC). Both public x64 installers match `SHA256SUMS.txt` and
-have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47262447869).
+I published [TextPier v0.2.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.2.0)
+on 2026-12-04 (UTC). The public downloads match `SHA256SUMS.txt`. Both x64
+installers and `latest.json` have attestations from the
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47286716232).
+The live update endpoint serves the same manifest, and its setup signature
+matches the installer, the public key built into TextPier, and version 0.2.0.
 
 The NSIS update from v0.1.0 kept the existing WebView2 profile. When I opened
 v0.1.1, Messages loaded without asking me to sign in or pair again.
-Returning to Messages after a fresh sign-in, pairing across restarts, unread
-counts and toast activation still need a paired-phone check.
+
+I still need to test v0.2.0 with a paired phone and install an update to a later
+signed release. The paired-phone checks include returning to Messages after a
+fresh sign-in, pairing across restarts, unread counts and toast activation.
+These checks are tracked in [issue #34](https://github.com/The-Minion-oOo/TextPier/issues/34).
 
 ## Known limits
 
