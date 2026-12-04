@@ -2,6 +2,7 @@
 
 ## Next release
 
+- Return to Messages after Google sign-in instead of opening the browser.
 - Document Google sign-in, pairing and how the sign-in page is isolated.
 
 ## v0.1.0 — 2026-12-03

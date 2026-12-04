@@ -37,6 +37,9 @@ at `https://accounts.google.com`. Tap the emoji on your phone that matches
 the one in the TextPier window. See [Google’s pairing guide](https://support.google.com/messages/answer/7611075)
 and [how TextPier handles sign-in](SECURITY.md#google-sign-in).
 
+If the window doesn't show Messages after you sign in, use **Reload** in the
+tray menu.
+
 If Messages for Web still offers QR pairing in your region, choose it in
 TextPier. On your phone, open Messages, tap your profile picture, choose
 **Device pairing**, switch to QR pairing and open **QR code scanner**. Scan the

@@ -11,6 +11,7 @@ mod shortcut;
 mod tray;
 
 use std::sync::Mutex;
+use std::time::Instant;
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{App, AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
@@ -57,6 +58,7 @@ fn main() -> tauri::Result<()> {
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
+    app.manage(Mutex::new(nav::SignInReturns::default()));
     if notify::register_click_handler(app.handle()).is_err() {
         log::warn!("Could not register the notification click handler.");
     }
@@ -78,6 +80,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::error::Error>> {
     let profile = app.path().app_local_data_dir()?;
     let handle = app.handle().clone();
+    let navigation_handle = handle.clone();
 
     let window = WebviewWindowBuilder::new(
         app,
@@ -92,28 +95,15 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     .theme(None)
     .data_directory(profile)
     .initialization_script(include_str!("../inject/bridge.js"))
-    .on_navigation(keep_in_app_or_dispatch)
+    .on_navigation(move |url| keep_in_app_or_dispatch(&navigation_handle, url))
     .on_page_load(|window, payload| {
         if payload.event() == PageLoadEvent::Started && !nav::is_messages_origin(payload.url()) {
             bridge::update_unread(&window, 0);
         }
     })
     .on_new_window(move |url, _| {
-        if keep_in_app_or_dispatch(&url) {
-            let app = handle.clone();
-            // Reuse the guarded main webview after WebView2 finishes the popup request.
-            if handle
-                .run_on_main_thread(move || {
-                    if let Some(window) = app.get_webview_window(MAIN_WINDOW)
-                        && window.navigate(url).is_err()
-                    {
-                        log::warn!("Could not navigate the main window.");
-                    }
-                })
-                .is_err()
-            {
-                log::warn!("Could not schedule navigation in the main window.");
-            }
+        if keep_in_app_or_dispatch(&handle, &url) {
+            navigate_main_window(&handle, url);
         }
         NewWindowResponse::Deny
     })
@@ -122,17 +112,68 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     Ok(window)
 }
 
-fn keep_in_app_or_dispatch(url: &Url) -> bool {
+fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url) -> bool {
     if nav::is_allowed_in_app(url) {
         return true;
     }
 
+    if nav::is_post_sign_in_page(url) {
+        handle_sign_in_follow_up(app, url);
+    } else {
+        open_in_browser(url);
+    }
+
+    false
+}
+
+fn handle_sign_in_follow_up(app: &AppHandle, url: &Url) {
+    let action = app
+        .try_state::<Mutex<nav::SignInReturns>>()
+        .and_then(|returns| {
+            returns
+                .lock()
+                .ok()
+                .map(|mut window| window.next(Instant::now()))
+        });
+    match action {
+        Some(nav::SignInFollowUp::ReturnToMessages) => match Url::parse(MESSAGES_URL) {
+            Ok(messages_url) => navigate_main_window(app, messages_url),
+            Err(_) => log::warn!("Could not read the Messages address."),
+        },
+        Some(nav::SignInFollowUp::OpenInBrowser) => {
+            log::warn!("Google sign-in follow-ups repeated. Opening the next page in the browser.");
+            open_in_browser(url);
+        }
+        Some(nav::SignInFollowUp::Ignore) => {}
+        None => log::warn!("Could not check the sign-in return limit."),
+    }
+}
+
+fn open_in_browser(url: &Url) {
     if url.scheme() == "https" && tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err()
     {
         log::warn!("Could not open a link in the default browser.");
     }
+}
 
-    false
+fn navigate_main_window(app: &AppHandle, url: Url) {
+    let app = app.clone();
+    // Queue navigation after WebView2 finishes the current navigation or popup callback.
+    tauri::async_runtime::spawn(async move {
+        let handle = app.clone();
+        if app
+            .run_on_main_thread(move || {
+                if let Some(window) = handle.get_webview_window(MAIN_WINDOW)
+                    && window.navigate(url).is_err()
+                {
+                    log::warn!("Could not navigate the main window.");
+                }
+            })
+            .is_err()
+        {
+            log::warn!("Could not schedule navigation in the main window.");
+        }
+    });
 }
 
 fn focus_existing_window(app: &AppHandle) {
