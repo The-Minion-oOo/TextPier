@@ -1,6 +1,45 @@
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
 use tauri::Url;
 
 const MESSAGES_HOST: &str = "messages.google.com";
+const SIGN_IN_RETURN_LIMIT: usize = 3;
+const SIGN_IN_RETURN_WINDOW: Duration = Duration::from_secs(60);
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum SignInFollowUp {
+    ReturnToMessages,
+    OpenInBrowser,
+    Ignore,
+}
+
+#[derive(Default)]
+pub struct SignInReturns {
+    returned_at: VecDeque<Instant>,
+    opened_browser: bool,
+}
+
+impl SignInReturns {
+    pub fn next(&mut self, now: Instant) -> SignInFollowUp {
+        while self.returned_at.front().is_some_and(|&returned| {
+            now.saturating_duration_since(returned) >= SIGN_IN_RETURN_WINDOW
+        }) {
+            self.returned_at.pop_front();
+        }
+
+        if self.returned_at.len() < SIGN_IN_RETURN_LIMIT {
+            self.returned_at.push_back(now);
+            self.opened_browser = false;
+            SignInFollowUp::ReturnToMessages
+        } else if self.opened_browser {
+            SignInFollowUp::Ignore
+        } else {
+            self.opened_browser = true;
+            SignInFollowUp::OpenInBrowser
+        }
+    }
+}
 
 pub fn is_messages_origin(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str() == Some(MESSAGES_HOST) && url.port().is_none()
@@ -47,6 +86,46 @@ pub fn is_post_sign_in_page(url: &Url) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn returns_to_messages_three_times_before_opening_the_browser_once() {
+        let start = Instant::now();
+        let mut returns = SignInReturns::default();
+        for seconds in [0, 10, 20] {
+            assert_eq!(
+                returns.next(start + Duration::from_secs(seconds)),
+                SignInFollowUp::ReturnToMessages
+            );
+        }
+        assert_eq!(
+            returns.next(start + Duration::from_secs(30)),
+            SignInFollowUp::OpenInBrowser
+        );
+        assert_eq!(
+            returns.next(start + Duration::from_secs(40)),
+            SignInFollowUp::Ignore
+        );
+    }
+
+    #[test]
+    fn resumes_returning_when_the_oldest_return_reaches_sixty_seconds() {
+        let start = Instant::now();
+        let mut returns = SignInReturns::default();
+        for seconds in [0, 20, 40] {
+            assert_eq!(
+                returns.next(start + Duration::from_secs(seconds)),
+                SignInFollowUp::ReturnToMessages
+            );
+        }
+        assert_eq!(
+            returns.next(start + Duration::from_secs(59)),
+            SignInFollowUp::OpenInBrowser
+        );
+        assert_eq!(
+            returns.next(start + Duration::from_secs(60)),
+            SignInFollowUp::ReturnToMessages
+        );
+    }
 
     #[test]
     fn restricts_page_commands_to_the_messages_origin() -> Result<(), Box<dyn std::error::Error>> {

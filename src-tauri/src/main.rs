@@ -11,6 +11,7 @@ mod shortcut;
 mod tray;
 
 use std::sync::Mutex;
+use std::time::Instant;
 
 use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{App, AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
@@ -57,6 +58,7 @@ fn main() -> tauri::Result<()> {
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
+    app.manage(Mutex::new(nav::SignInReturns::default()));
     if notify::register_click_handler(app.handle()).is_err() {
         log::warn!("Could not register the notification click handler.");
     }
@@ -116,17 +118,42 @@ fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url) -> bool {
     }
 
     if nav::is_post_sign_in_page(url) {
-        match Url::parse(MESSAGES_URL) {
-            Ok(messages_url) => navigate_main_window(app, messages_url),
-            Err(_) => log::warn!("Could not read the Messages address."),
-        }
-    } else if url.scheme() == "https"
-        && tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err()
-    {
-        log::warn!("Could not open a link in the default browser.");
+        handle_sign_in_follow_up(app, url);
+    } else {
+        open_in_browser(url);
     }
 
     false
+}
+
+fn handle_sign_in_follow_up(app: &AppHandle, url: &Url) {
+    let action = app
+        .try_state::<Mutex<nav::SignInReturns>>()
+        .and_then(|returns| {
+            returns
+                .lock()
+                .ok()
+                .map(|mut window| window.next(Instant::now()))
+        });
+    match action {
+        Some(nav::SignInFollowUp::ReturnToMessages) => match Url::parse(MESSAGES_URL) {
+            Ok(messages_url) => navigate_main_window(app, messages_url),
+            Err(_) => log::warn!("Could not read the Messages address."),
+        },
+        Some(nav::SignInFollowUp::OpenInBrowser) => {
+            log::warn!("Google sign-in follow-ups repeated. Opening the next page in the browser.");
+            open_in_browser(url);
+        }
+        Some(nav::SignInFollowUp::Ignore) => {}
+        None => log::warn!("Could not check the sign-in return limit."),
+    }
+}
+
+fn open_in_browser(url: &Url) {
+    if url.scheme() == "https" && tauri_plugin_opener::open_url(url.as_str(), None::<&str>).is_err()
+    {
+        log::warn!("Could not open a link in the default browser.");
+    }
 }
 
 fn navigate_main_window(app: &AppHandle, url: Url) {

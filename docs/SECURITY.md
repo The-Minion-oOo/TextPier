@@ -56,7 +56,9 @@ the same rules and reuse the main window for allowed destinations.
 For HTTPS follow-ups on `gds.google.com`, `myaccount.google.com`,
 `www.google.com/accounts/` paths, and country-specific `accounts.google`
 hosts such as `accounts.google.co.in` and `accounts.google.com.au`, TextPier
-cancels the request and returns the main window to Messages. Other HTTPS
-links open in the default browser. TextPier drops requests with other schemes.
+cancels the request and returns the main window to Messages. After three
+returns within 60 seconds, TextPier opens the next follow-up in your default
+browser so you can finish a required Google step. Other HTTPS links open
+in the default browser. TextPier drops requests with other schemes.
 
 Report a problem through the [private security reporting instructions](../SECURITY.md).
