@@ -25,6 +25,27 @@ or events. The Rust host handles external links and Windows notifications.
 The global shortcut, autostart, window-state and dialog plugins are Rust-only.
 The Messages capability stays limited to the same two commands.
 
+## Google sign-in
+
+WebView2 loads Google's sign-in page at `https://accounts.google.com`. The
+page script exits unless it's in the top-level `https://messages.google.com`
+page. Sign-in pages have no permission to call TextPier commands. TextPier
+runs no server and makes no network requests of its own.
+
+An app that hosts a web page could read what you type into it. Signing in
+inside TextPier means you trust the installed program. Install from
+[GitHub Releases](https://github.com/The-Minion-oOo/TextPier/releases) and
+compare the installer's SHA-256 with `SHA256SUMS.txt` using the
+[install guide](INSTALL.md#download-and-check). Copies from other sources
+could be modified. Use [2-Step Verification](https://support.google.com/accounts/answer/185839)
+or a [passkey](https://support.google.com/accounts/answer/13548313) on your
+Google Account.
+
+Google can [refuse sign-in in an embedded browser](https://support.google.com/accounts/answer/7675428).
+If you see **This browser or app may not be secure**, open a
+[bug report](https://github.com/The-Minion-oOo/TextPier/issues/new/choose)
+without including account details.
+
 ## Navigation
 
 The main WebView2 window accepts HTTPS destinations on
