@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Install newer versions in place without offering to uninstall first.
+
 ## v0.2.0 — 2026-12-04
 
 - Offer signed updates from GitHub Releases and install them after you choose Install.

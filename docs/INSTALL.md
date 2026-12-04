@@ -72,17 +72,23 @@ to turn off the startup check.
 
 If an update is available, choose **What's new** to open the release notes,
 **Install** to download and verify the update, or **Later** to keep using the
-current version. The setup executable restarts TextPier after installation.
+current version. **Install** updates TextPier in place, shows installation
+progress and restarts the app without asking for setup choices.
 
-If you have v0.1.x, install v0.2.0 manually once. Quit TextPier from the tray
-and install the newer version over your current copy using the same installer
-type. Use the MSI for managed Windows Installer deployments. The WebView2
-profile keeps your pairing across the update while the Google session is valid.
+If you have v0.1.x, download and run the latest installer manually. For a
+manual update, quit TextPier from the tray first. The v0.2.1 and later setup
+executables update an older setup installation in the same folder without
+offering to uninstall it. Use the MSI for managed Windows Installer
+deployments. Your WebView2 profile and pairing stay in place while the Google
+session is valid.
 
 ## Uninstall and remove local data
 
 Turn off **Start at login** if you enabled it, then quit from the tray.
 In Windows Settings, open **Apps**, find **TextPier**, and choose **Uninstall**.
+
+The setup uninstaller keeps your pairing by default. Select **Delete app
+data** to remove it.
 
 The setup executable removes the current user's **Start at login** entry on
 uninstall. Windows Installer can leave that entry behind. If it is still

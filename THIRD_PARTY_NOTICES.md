@@ -20,5 +20,8 @@ license terms and notices.
 | [winreg](https://crates.io/crates/winreg) | MIT |
 | [log](https://crates.io/crates/log) | Apache-2.0 or MIT |
 
+The Windows setup template comes from tauri-bundler 2.11.0 under its
+[MIT license](src-tauri/windows/TAURI-LICENSE.md).
+
 On Windows, the app uses the installed
 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
