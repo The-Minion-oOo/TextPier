@@ -8,7 +8,7 @@ use tauri::{
 };
 
 use crate::{
-    MAIN_WINDOW, autostart, focus_existing_window, notify, open_in_browser,
+    MAIN_WINDOW, autostart, focus_existing_window, notify, open_in_browser, placement,
     quiet::{self, Pause, QuietUntil},
     settings::{QuietPreferences, SettingsStore},
     shortcut::{self, HotkeyPreset},
@@ -20,6 +20,8 @@ const TRAY_ID: &str = "textpier";
 const OPEN: &str = "open";
 const RELOAD: &str = "reload";
 const PREVIEWS: &str = "message-previews";
+const COMPACT: &str = "compact-window";
+const KEEP_ON_TOP: &str = "keep-on-top";
 const START_AT_LOGIN: &str = "start-at-login";
 const CHECK_UPDATES: &str = "check-updates";
 const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
@@ -38,10 +40,40 @@ const QUIET_PRESETS: [(&str, &str, Option<quiet::Hours>); 5] = [
 
 struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
+    window: WindowMenu,
     hotkey: ShortcutMenu,
     start_at_login: CheckMenuItem<tauri::Wry>,
     automatic_updates: CheckMenuItem<tauri::Wry>,
     quiet: QuietMenu,
+}
+
+struct WindowMenu {
+    compact: CheckMenuItem<tauri::Wry>,
+    keep_on_top: CheckMenuItem<tauri::Wry>,
+}
+
+impl WindowMenu {
+    fn select(&self, app: &AppHandle, id: &str) {
+        if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+            let result = if id == COMPACT {
+                placement::toggle_compact(&window)
+            } else {
+                placement::toggle_on_top(&window)
+            };
+            if let Err(error) = result {
+                log::warn!("Could not change the window mode: {error}");
+            }
+        }
+        let preferences = app.state::<SettingsStore>().window_preferences();
+        if let Err(error) = self
+            .compact
+            .set_checked(preferences.compact)
+            .and_then(|()| self.keep_on_top.set_checked(preferences.is_on_top()))
+            .and_then(|()| self.keep_on_top.set_enabled(!preferences.compact))
+        {
+            log::warn!("Could not update the window mode menu: {error}");
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -201,6 +233,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                     log::warn!("Could not reload the main window.");
                 }
             }
+            COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
             PREVIEWS => {
                 if let (Some(settings), Ok(enabled)) = (
                     app.try_state::<SettingsStore>(),
@@ -259,6 +292,23 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> {
     let open = MenuItem::with_id(app, OPEN, "Open TextPier", true, None::<&str>)?;
     let reload = MenuItem::with_id(app, RELOAD, "Reload", true, None::<&str>)?;
+    let preferences = app.state::<SettingsStore>().window_preferences();
+    let compact = CheckMenuItem::with_id(
+        app,
+        COMPACT,
+        "Compact window",
+        true,
+        preferences.compact,
+        None::<&str>,
+    )?;
+    let keep_on_top = CheckMenuItem::with_id(
+        app,
+        KEEP_ON_TOP,
+        "Keep on top",
+        !preferences.compact,
+        preferences.is_on_top(),
+        None::<&str>,
+    )?;
     let enabled = app
         .try_state::<SettingsStore>()
         .is_some_and(|settings| settings.show_message_previews());
@@ -298,6 +348,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         &[
             &open,
             &reload,
+            &compact,
+            &keep_on_top,
             &PredefinedMenuItem::separator(app)?,
             &previews,
             &quiet_hours,
@@ -315,6 +367,10 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         menu,
         MenuChecks {
             previews,
+            window: WindowMenu {
+                compact,
+                keep_on_top,
+            },
             hotkey,
             start_at_login,
             automatic_updates,

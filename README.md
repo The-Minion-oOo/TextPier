@@ -65,6 +65,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Launch TextPier again to focus the existing window.
 - Choose a global shortcut to show or hide TextPier from any app.
 - See a tray icon that matches the light or dark Windows taskbar.
+- Use a resizable compact window that stays above other apps, or keep the full-size window on top.
 - Keep your window position and size between launches and follow the Windows theme.
 
 ### Notifications
@@ -124,6 +125,8 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | --- | --- |
 | Left-click the tray icon | Show or hide the window. Right-click to open the menu. |
 | **Open TextPier** or **Reload** | Open the window or reload Messages for Web. |
+| **Compact window** | Move a smaller window to the bottom-right of the current display and keep it on top. Turn this off to restore the previous layout. |
+| **Keep on top** | Keep the window above other apps at its current size. Compact mode always stays on top. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
 | **Show or hide shortcut** | Choose the keys that show or hide TextPier, or choose **Off**. The default is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |

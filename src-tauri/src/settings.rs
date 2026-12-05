@@ -8,6 +8,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    placement::WindowPreferences,
     quiet::{self, Pause},
     shortcut::HotkeyPreset,
 };
@@ -30,6 +31,8 @@ pub struct Settings {
     pub last_update_check: Option<u64>,
     #[serde(flatten)]
     pub quiet: QuietPreferences,
+    #[serde(flatten)]
+    pub window: WindowPreferences,
 }
 
 impl Default for Settings {
@@ -41,6 +44,7 @@ impl Default for Settings {
             automatic_update_checks: true,
             last_update_check: None,
             quiet: QuietPreferences::default(),
+            window: WindowPreferences::default(),
         }
     }
 }
@@ -134,6 +138,20 @@ impl SettingsStore {
             .lock()
             .map(|settings| settings.quiet)
             .unwrap_or_default()
+    }
+
+    pub fn window_preferences(&self) -> WindowPreferences {
+        self.current
+            .lock()
+            .map(|settings| settings.window)
+            .unwrap_or_default()
+    }
+
+    pub fn set_window_preferences(&self, preferences: WindowPreferences) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.window = preferences;
+            self.persist(&settings);
+        }
     }
 
     pub fn set_quiet_hours(&self, quiet_hours: Option<quiet::Hours>) {

@@ -50,6 +50,6 @@ are dropped. The unread badge and tray tooltip keep updating during quiet time.
 The global shortcut, autostart, window-state and dialog plugins run from Rust.
 The tray reads start-at-login status from the autostart plugin each time the
 menu opens. A startup launch passes `--minimized` so WebView2 loads with the
-window hidden. The window-state plugin saves size, position and maximized
-state. I center the window on the primary display if its saved position is
-off-screen.
+window hidden. Settings keep the normal and compact layouts separately.
+TextPier reads the previous window-state file when no normal layout has been
+saved in settings. An off-screen normal window moves to the primary display.

@@ -5,6 +5,7 @@
 - Schedule quiet hours or temporarily mute Windows notifications.
 - Choose the global shortcut from the tray.
 - Match the tray icon to the Windows taskbar theme.
+- Add a resizable compact window and a separate Keep on top setting.
 
 ## v0.2.2 — 2026-12-04
 
