@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
-const { readFileSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { before, test } = require('node:test');
 const { runInNewContext } = require('node:vm');
@@ -70,17 +72,48 @@ test('requires the published version in each winget manifest when preparing a ne
 
 test('reads the latest stable public release from this GitHub repository', async () => {
   const response = { tag_name: 'v0.0.9', draft: false, prerelease: false };
-  assert.equal(await latestPublishedVersion(async (url) => {
+  assert.equal(await latestPublishedVersion(async (url, options) => {
     assert.equal(url, 'https://api.github.com/repos/The-Minion-oOo/TextPier/releases/latest');
+    assert.deepEqual(options.headers, { Accept: 'application/vnd.github+json' });
     return Response.json(response);
-  }), '0.0.9');
+  }, ''), '0.0.9');
+  assert.equal(await latestPublishedVersion(async (_url, options) => {
+    assert.equal(options.headers.Authorization, 'Bearer sample-token');
+    return Response.json(response);
+  }, 'sample-token'), '0.0.9');
   for (const invalid of [{ draft: true }, { prerelease: true }, { tag_name: 'v0.1.0-beta' }]) {
     await assert.rejects(
-      latestPublishedVersion(async () => Response.json({ ...response, ...invalid })),
+      latestPublishedVersion(async () => Response.json({ ...response, ...invalid }), ''),
       /must be public and have a stable version tag/,
     );
   }
-  await assert.rejects(latestPublishedVersion(async () => new Response(null, { status: 503 })), /HTTP 503/);
+  await assert.rejects(latestPublishedVersion(async () => new Response(null, { status: 503 }), ''), /HTTP 503/);
+});
+
+test('writes an LF-terminated checksum list for release asset fixtures', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'textpier-checksums-'));
+  const setup = join(directory, 'setup.exe');
+  const msi = join(directory, 'installer.msi');
+  const sums = join(directory, 'SHA256SUMS.txt');
+  try {
+    writeFileSync(setup, 'abc');
+    writeFileSync(msi, 'hello');
+    writeFileSync(sums, 'old checksums\r\n');
+    execFileSync(process.execPath, [join(__dirname, '../write-checksums.mjs'), directory]);
+    assert.deepEqual(readFileSync(sums), Buffer.from(
+      '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824  installer.msi\n' +
+      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  setup.exe\n',
+    ));
+  } finally {
+    for (const file of [setup, msi, sums]) {
+      try {
+        unlinkSync(file);
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+      }
+    }
+    rmdirSync(directory);
+  }
 });
 
 test('requires the updater public key', () => {

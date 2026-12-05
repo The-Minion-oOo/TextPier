@@ -21,6 +21,7 @@ jobs:
           node-version: 24
       - name: Check release metadata
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: node tools/check-release.mjs $env:RELEASE_TAG
       - name: Check formatting
@@ -110,11 +111,8 @@ jobs:
             }
           }
           $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath release-assets/latest.json -Encoding utf8
-          $hashes = Get-ChildItem -LiteralPath release-assets -File | Sort-Object Name | ForEach-Object {
-            $digest = Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256
-            "{0}  {1}" -f $digest.Hash.ToLowerInvariant(), $_.Name
-          }
-          $hashes | Set-Content -LiteralPath release-assets/SHA256SUMS.txt -Encoding ascii
+          node tools/write-checksums.mjs release-assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Attest the installers and update manifest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
