@@ -66,6 +66,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Choose a global shortcut to show or hide TextPier from any app.
 - See a tray icon that matches the light or dark Windows taskbar.
 - Use a resizable compact window that stays above other apps, or keep the full-size window on top.
+- TextPier menus and dialogs follow your Windows display language. English, Spanish, French, German, Brazilian Portuguese, Italian, Japanese, Simplified Chinese and Hindi are available.
 - Keep your window position and size between launches and follow the Windows theme.
 
 ### Notifications

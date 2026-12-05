@@ -4,7 +4,12 @@ use tauri_plugin_global_shortcut::{
     Code, Error, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
 };
 
-use crate::{notify, settings::SettingsStore, tray};
+use crate::{
+    locale::{APP_NAME, Locale},
+    notify,
+    settings::SettingsStore,
+    tray,
+};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -34,6 +39,19 @@ impl HotkeyPreset {
             Self::AltShiftM => "Alt+Shift+M",
             Self::CtrlAltT => "Ctrl+Alt+T",
         }
+    }
+
+    pub fn display(self, locale: Locale) -> String {
+        self.label()
+            .split('+')
+            .map(|key| match key {
+                "Ctrl" => locale.text("key_ctrl"),
+                "Shift" => locale.text("key_shift"),
+                "Space" => locale.text("key_space"),
+                _ => key,
+            })
+            .collect::<Vec<_>>()
+            .join("+")
     }
 
     fn shortcut(self) -> Shortcut {
@@ -81,7 +99,7 @@ pub fn restore(app: &AppHandle) {
         && let Err(error) = app.global_shortcut().register(preset.shortcut())
     {
         let message = registration_failure(preset, &error, None);
-        notify::show(app, "TextPier", &message);
+        notify::show(app, APP_NAME, &message);
     }
 }
 
@@ -106,7 +124,7 @@ pub fn select(app: &AppHandle, next: Option<HotkeyPreset>) {
         Ok(()) => settings.set_hotkey(next),
         Err(ChangeFailure::Remove(error)) => {
             log::warn!("Could not remove the previous global shortcut: {error}");
-            show_change_failure("Could not change the global shortcut.".into());
+            show_change_failure(Locale::current().text("shortcut_change_failed").into());
         }
         Err(ChangeFailure::Add {
             preset,
@@ -162,25 +180,29 @@ fn registration_failure(
 ) -> String {
     let label = preset.label();
     log::warn!("Could not register the {label} global shortcut: {error}");
-    let reason = if matches!(error, Error::GlobalHotkey(reason) if reason.starts_with("HotKey already registered:"))
+    let locale = Locale::current();
+    let key = if matches!(error, Error::GlobalHotkey(reason) if reason.starts_with("HotKey already registered:"))
     {
-        format!("{label} is used by another app.")
+        "shortcut_in_use"
     } else {
-        format!("Could not register {label}.")
+        "shortcut_register_failed"
     };
+    let reason = locale.format(key, &[("shortcut", &preset.display(locale))]);
     let result = match current {
-        Some(current) => format!("TextPier kept {}.", current.label()),
-        None => "The TextPier shortcut is off.".into(),
+        Some(current) => locale.format("shortcut_kept", &[("shortcut", &current.display(locale))]),
+        None => locale.text("shortcut_now_off").into(),
     };
     format!("{reason} {result}")
 }
 
 fn show_change_failure(message: String) {
     tauri::async_runtime::spawn(async move {
+        let locale = Locale::current();
         rfd::AsyncMessageDialog::new()
-            .set_title("TextPier shortcut")
+            .set_title(locale.text("shortcut_title"))
             .set_level(rfd::MessageLevel::Warning)
             .set_description(message)
+            .set_buttons(rfd::MessageButtons::OkCustom(locale.text("close").into()))
             .show()
             .await;
     });

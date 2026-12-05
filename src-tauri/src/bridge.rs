@@ -6,14 +6,19 @@ use std::{
 
 use tauri::{Manager, State, WebviewWindow};
 
-use crate::{MAIN_WINDOW, nav, notify, settings::SettingsStore, tray};
+use crate::{
+    MAIN_WINDOW,
+    locale::{APP_NAME, Locale},
+    nav, notify,
+    settings::SettingsStore,
+    tray,
+};
 
 const MAX_COUNT: u32 = 999;
 const MAX_TITLE: usize = 120;
 const MAX_BODY: usize = 400;
 const BURST: usize = 10;
 const REFILL_DELAY: Duration = Duration::from_secs(10);
-const NEW_MESSAGE: &str = "New message";
 
 #[derive(Default)]
 pub struct NotificationBucket {
@@ -93,19 +98,30 @@ pub fn notify(
         .lock()
         .is_ok_and(|mut bucket| bucket.take(Instant::now()));
     if allowed {
-        let (title, body) = notification_text(&title, &body, settings.show_message_previews());
+        let (title, body) = notification_text(
+            Locale::current(),
+            &title,
+            &body,
+            settings.show_message_previews(),
+        );
         notify::show(window.app_handle(), &title, &body);
     }
 }
 
-fn notification_text(title: &str, body: &str, show_previews: bool) -> (String, String) {
+fn notification_text(
+    locale: Locale,
+    title: &str,
+    body: &str,
+    show_previews: bool,
+) -> (String, String) {
+    let new_message = locale.text("new_message");
     if !show_previews {
-        return ("TextPier".into(), NEW_MESSAGE.into());
+        return (APP_NAME.into(), new_message.into());
     }
 
     let title = clean_text(title, MAX_TITLE, false);
     let title = if title.is_empty() {
-        NEW_MESSAGE.into()
+        new_message.into()
     } else {
         title
     };
@@ -154,9 +170,17 @@ mod tests {
 
     #[test]
     fn strips_controls_except_body_newlines_and_trims_whitespace() {
-        let text = notification_text(" \u{0}Sam\nExample\t ", "\n First\r\nSecond\u{7f} \n", true);
+        let text = notification_text(
+            Locale::English,
+            " \u{0}Sam\nExample\t ",
+            "\n First\r\nSecond\u{7f} \n",
+            true,
+        );
         assert_eq!(text, ("SamExample".into(), "First\nSecond".into()));
-        assert_eq!(notification_text("\r\n\t ", "", true).0, NEW_MESSAGE);
+        assert_eq!(
+            notification_text(Locale::English, "\r\n\t ", "", true).0,
+            "New message"
+        );
     }
 
     #[test]
@@ -164,14 +188,15 @@ mod tests {
         let title = "\u{feff} Example\u{202e}\u{2066} Sender\u{2069}\u{200f} ";
         let body = " First\u{200b}\u{2028}\u{2029}\u{2060}\u{061c}\nSecond ";
         assert_eq!(
-            notification_text(title, body, true),
+            notification_text(Locale::English, title, body, true),
             ("Example Sender".into(), "First\nSecond".into())
         );
     }
 
     #[test]
     fn truncates_at_character_boundaries_within_the_limits() {
-        let (title, body) = notification_text(&"é".repeat(121), &"界".repeat(401), true);
+        let (title, body) =
+            notification_text(Locale::English, &"é".repeat(121), &"界".repeat(401), true);
         assert_eq!(title, format!("{}…", "é".repeat(119)));
         assert_eq!(body, format!("{}…", "界".repeat(399)));
         assert_eq!(
@@ -183,8 +208,8 @@ mod tests {
     #[test]
     fn hides_both_preview_fields() {
         assert_eq!(
-            notification_text("Sender", "Sample", false),
-            ("TextPier".into(), NEW_MESSAGE.into())
+            notification_text(Locale::French, "Sender", "Sample", false),
+            (APP_NAME.into(), "Nouveau message".into())
         );
     }
 

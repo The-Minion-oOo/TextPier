@@ -24,3 +24,19 @@ README feature list. `node tools/check-style.mjs` flags the common filler
 words.
 
 Use short actions or check names in issue and PR checklists.
+
+## Translations
+
+To correct a translation, edit its JSON file in [src-tauri/locales](src-tauri/locales)
+and open a PR. For a new language, copy [the English catalog](src-tauri/locales/en.json)
+and register the Windows language tag in [locale.rs](src-tauri/src/locale.rs).
+Keep the keys and placeholders such as `{version}` and `{shortcut}`. Keep
+product names unchanged, and use the labels Windows uses in that language.
+
+```powershell
+cargo test --manifest-path src-tauri/Cargo.toml locale::tests
+```
+
+To preview a translation in a development build, set `TEXTPIER_TEST_LOCALE`
+to its language tag before `cargo tauri dev`. Release builds follow the
+Windows display language.

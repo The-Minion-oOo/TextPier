@@ -4,6 +4,7 @@ mod autostart;
 #[cfg(any(windows, test))]
 mod badge;
 mod bridge;
+mod locale;
 mod nav;
 mod notify;
 mod placement;
@@ -104,7 +105,7 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
         MAIN_WINDOW,
         WebviewUrl::External(Url::parse(MESSAGES_URL)?),
     )
-    .title("TextPier")
+    .title(locale::APP_NAME)
     .inner_size(1100.0, 780.0)
     .min_inner_size(placement::MIN_WIDTH, placement::MIN_HEIGHT)
     .center()
