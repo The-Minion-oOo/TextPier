@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>TextPier README illustrations</title>
+<link rel="stylesheet" href="../site/style.css">
+<style>
+  #hero { width: 800px; }
+  #hero .desktop { height: 496px; margin: 0; border-radius: 0; }
+  #hero .stage {
+    position: absolute;
+    top: 26px;
+    left: 24px;
+    width: 552px;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+  #hero .stage::before { display: none; }
+  #hero .win-body { grid-template-columns: 172px minmax(0, 1fr); height: 352px; }
+  #hero .convos { padding-inline: 5px; }
+  #hero .convo { gap: 7px; padding: 7px 6px; }
+  #hero .convo .av { width: 27px; height: 27px; }
+  #hero .thread, #hero .msgs { min-height: 0; }
+  #hero .msgs { padding: 12px; }
+  #hero .msgs p { max-width: 86%; }
+  #hero .compose { flex: none; }
+  #hero .tray-menu { left: auto; right: 20px; top: 61px; width: 195px; }
+  #hero .toast { right: 20px; width: 195px; bottom: 74px; }
+
+  .panel {
+    display: grid;
+    place-items: center;
+    width: 384px;
+    height: 272px;
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+  }
+  .panel .tray-menu, .panel .toast { position: static; }
+  .panel .tray-menu { width: 263px; }
+  .panel .tray-menu span { padding-block: 2px; font-size: 13px; }
+  .panel .tray-menu .sep { padding: 0; margin-block: 3px; }
+  .panel .tray-menu .check::before { color: var(--text); }
+  .panel .toast { width: 292px; }
+
+  .dialog {
+    width: 324px;
+    font-size: 13px;
+    line-height: 1.4;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 16px 32px rgb(0 0 0 / 0.19);
+  }
+  .dialog-title, .dialog-buttons { display: flex; align-items: center; gap: 7px; }
+  .dialog-title {
+    justify-content: space-between;
+    padding: 7px 13px;
+    background: var(--win-side);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+  .dialog-title span { color: var(--muted); font-weight: 400; }
+  .dialog-copy { padding: 13px 14px; }
+  .dialog-copy :first-child { margin-top: 0; }
+  .dialog-copy :last-child { margin-bottom: 0; }
+  .dialog-copy ul { margin: 5px 0; padding-left: 19px; }
+  .dialog-buttons {
+    justify-content: flex-end;
+    padding: 8px;
+    background: var(--win-side);
+    border-top: 1px solid var(--border);
+  }
+  .dialog-buttons span {
+    min-width: 58px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--surface-solid);
+    text-align: center;
+  }
+  .dialog-buttons .primary { background: var(--btn-bg); color: var(--btn-text); }
+
+  #social {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 640px;
+    height: 320px;
+    padding: 38px;
+    background: radial-gradient(ellipse at 0% 80%, var(--desk-a), transparent 77%), var(--bg);
+    border: 1px solid var(--border-strong);
+  }
+  #social h1 { font-size: 59px; }
+  #social p { margin: 13px 0 0; line-height: 1.25; }
+  #social .social-tagline { max-width: 355px; font-size: 26px; color: var(--text); }
+  #social .social-disclaimer { margin-top: 17px; color: var(--muted); }
+</style>
+
+<div id="hero"></div>
+
+<div id="tray" class="panel">
+  <div class="tray-menu">
+    <span>Open TextPier</span>
+    <span>Reload</span>
+    <span class="sep"></span>
+    <span class="check">Show message previews</span>
+    <span class="check">Global shortcut (Ctrl+Alt+Shift+M)</span>
+    <span>Start at login</span>
+    <span class="sep"></span>
+    <span>Check for updates</span>
+    <span class="check">Check for updates automatically</span>
+    <span>About TextPier</span>
+    <span>Quit TextPier</span>
+  </div>
+</div>
+
+<div id="update" class="panel">
+  <div class="dialog">
+    <div class="dialog-title">TextPier update <span aria-hidden="true">×</span></div>
+    <div class="dialog-copy">
+      <p>TextPier x.y.z is available. You have an earlier version.</p>
+      <strong>What's new</strong>
+      <ul>
+        <li>Show update notes before installing.</li>
+        <li>Keep the tray tooltip in sync.</li>
+      </ul>
+      <p>Install it now? TextPier will restart.</p>
+    </div>
+    <div class="dialog-buttons"><span>Later</span><span class="primary">Install</span><span>Release notes</span></div>
+  </div>
+</div>
+
+<div id="about" class="panel">
+  <div class="dialog">
+    <div class="dialog-title">TextPier x.y.z <span aria-hidden="true">×</span></div>
+    <div class="dialog-copy">
+      <p>An unofficial desktop app for Google Messages for Web.</p>
+      <p>Not affiliated with or endorsed by Google.</p>
+      <p>MIT License</p>
+    </div>
+    <div class="dialog-buttons"><span>Project page</span><span class="primary">Close</span></div>
+  </div>
+</div>
+
+<div id="toast" class="panel"></div>
+
+<div id="social">
+  <img src="../site/icon.svg" alt="" width="136" height="136">
+  <div>
+    <h1>TextPier</h1>
+    <p class="social-tagline">Google Messages for Web,<br>at home on Windows</p>
+    <p class="social-disclaimer">Unofficial · Not affiliated with Google</p>
+  </div>
+</div>

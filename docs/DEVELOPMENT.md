@@ -46,6 +46,22 @@ The download button points to the latest GitHub release, so a release doesn't
 need a site change. Cloudflare hosts the DNS for `textpier.com`. The domain is
 verified for GitHub Pages on the maintainer's account.
 
+## README illustrations
+
+Use Chrome and the pinned Playwright renderer from the repository root.
+The renderer combines the window and desktop illustrations from `site/` and
+renders the gallery from the [sample panels](../tools/readme-preview.html).
+All messages and version labels in the images are examples.
+
+```powershell
+$renderTools = Join-Path $env:TEMP 'textpier-readme-render'
+npm install --prefix $renderTools --no-audit --no-fund --package-lock=false playwright-core@1.65.2
+node tools/render-readme.mjs $renderTools
+```
+
+The PNGs go to `docs/images/`. Upload [the social preview](images/social-preview.png)
+under **Settings → General → Social preview** in the GitHub repository.
+
 ## Making a change
 
 Keep each change to one scope. When behavior changes, update the matching docs
