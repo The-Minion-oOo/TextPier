@@ -192,6 +192,43 @@ test('ignores links shown as examples inside code fences', () => {
   );
 });
 
+test('the illustrated tray menu follows the app menu and English labels', () => {
+  const tray = readFileSync(join(__dirname, '../../src-tauri/src/tray.rs'), 'utf8');
+  const english = JSON.parse(readFileSync(join(__dirname, '../../src-tauri/locales/en.json'), 'utf8'));
+  const site = readFileSync(join(__dirname, '../../site/index.html'), 'utf8');
+  const builder = tray.match(/^fn build_menu\([\s\S]*?^}/m);
+  assert.ok(builder, 'Could not find the Rust tray menu builder');
+
+  const keys = new Map();
+  for (const [, item, key] of builder[0].matchAll(
+    /let (\w+) = (?:Check)?MenuItem::with_id\(\s*app,\s*\w+,\s*locale\.text\("(\w+)"\)/g,
+  )) {
+    keys.set(item, key);
+  }
+  for (const [, item, submenu] of builder[0].matchAll(/let \((\w+), \w+\) = (\w+)::build\(app\)\?;/g)) {
+    const definition = tray.match(new RegExp('^impl ' + submenu + ' \\{[\\s\\S]*?^}', 'm'));
+    const label = definition?.[0].match(/Submenu::new\(app,\s*locale\.text\("(\w+)"\)/);
+    assert.ok(label, 'Could not find the label for ' + submenu);
+    keys.set(item, label[1]);
+  }
+
+  const order = builder[0].match(/let menu = Menu::with_items\(\s*app,\s*&\[([\s\S]*?)\]/);
+  assert.ok(order, 'Could not find the tray menu item order');
+  const expected = order[1].split(',').map((item) => item.trim()).filter(Boolean).map((item) => {
+    if (item === '&PredefinedMenuItem::separator(app)?') return '';
+    const key = keys.get(item.slice(1));
+    assert.ok(key && english[key], 'Could not find the English label for ' + item);
+    return english[key];
+  });
+  const illustration = site.match(/<div class="tray-menu">([\s\S]*?)<\/div>/);
+  assert.ok(illustration, 'Could not find the website tray menu');
+  const rows = [...illustration[1].matchAll(/<span(?: class="[^"]+")?>([^<]*)<\/span>/g)];
+  assert.deepEqual(
+    rows.map(([, label]) => label.trim()),
+    expected,
+  );
+});
+
 test('the Messages bridge leaves the Google sign-in page alone', () => {
   const script = readFileSync(join(__dirname, '../../src-tauri/inject/bridge.js'), 'utf8');
   class Notification {}

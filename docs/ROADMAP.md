@@ -29,6 +29,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 11 | Tray icon variants for light and dark taskbars | [#64](https://github.com/The-Minion-oOo/TextPier/issues/64) | Done |
 | 12 | Compact window and always-on-top option | [#66](https://github.com/The-Minion-oOo/TextPier/issues/66) | Done |
 | 13 | Translations of TextPier menus and messages | [#68](https://github.com/The-Minion-oOo/TextPier/issues/68) | Done |
+| 14 | README and site illustrations match Windows 11 and the current app | [#74](https://github.com/The-Minion-oOo/TextPier/issues/74) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
