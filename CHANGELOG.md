@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.3.1 — 2026-12-05
+
 - Return to Messages after signing in through a country Google address.
 
 ## v0.3.0 — 2026-12-05
