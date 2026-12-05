@@ -5,6 +5,7 @@ import { relativeReleaseLinks } from './check-docs.mjs';
 
 const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const updateEndpoint = 'https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json';
+const releaseEndpoint = 'https://api.github.com/repos/The-Minion-oOo/TextPier/releases/latest';
 const releaseHeading = /^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*$/;
 const root = fileURLToPath(new URL('..', import.meta.url));
 const wingetDirectory = 'packaging/winget';
@@ -49,7 +50,7 @@ export function updateNotes(changelog, tag) {
   return bullets.join('\n');
 }
 
-export function checkRelease({ manifest, config, changelog, readNotes, readWinget, tag }) {
+export function checkRelease({ manifest, config, changelog, readNotes, readWinget, publishedVersion, tag }) {
   const version = cargoVersion(manifest);
   if (Object.hasOwn(config, 'version') && config.version !== version) {
     throw new Error('The Tauri version must match the Cargo package version.');
@@ -70,13 +71,16 @@ export function checkRelease({ manifest, config, changelog, readNotes, readWinge
   }
 
   if (readWinget) {
+    if (!stableVersion.test(publishedVersion)) {
+      throw new Error('Supply the latest published TextPier version before checking the winget manifests.');
+    }
     for (const file of wingetFiles) {
       const relative = wingetDirectory + '/' + file;
       const versions = [...readWinget(relative).matchAll(
         /^PackageVersion:[ \t]+(["']?)(\d+\.\d+\.\d+)\1[ \t]*(?:#.*)?\r?$/gm,
       )];
-      if (versions.length !== 1 || versions[0][2] !== version) {
-        throw new Error('Set PackageVersion to ' + version + ' in ' + relative + '.');
+      if (versions.length !== 1 || versions[0][2] !== publishedVersion) {
+        throw new Error('Set PackageVersion to ' + publishedVersion + ' in ' + relative + '.');
       }
     }
   }
@@ -102,19 +106,39 @@ function read(relative, optional = false) {
   }
 }
 
-function run(tag) {
+export async function latestPublishedVersion(request = fetch) {
+  const response = await request(releaseEndpoint, {
+    headers: { Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error('Could not check the latest published TextPier release. HTTP ' + response.status + '.');
+  }
+  const release = await response.json();
+  const version = typeof release?.tag_name === 'string' && release.tag_name.startsWith('v')
+    ? release.tag_name.slice(1)
+    : '';
+  if (release?.draft !== false || release.prerelease !== false || !stableVersion.test(version)) {
+    throw new Error('The latest TextPier release must be public and have a stable version tag.');
+  }
+  return version;
+}
+
+async function run(tag) {
   let config;
   try {
     config = JSON.parse(read('src-tauri/tauri.conf.json'));
   } catch {
     throw new Error('Set valid JSON in src-tauri/tauri.conf.json.');
   }
+  const readWinget = existsSync(path.join(root, wingetDirectory)) ? read : undefined;
   return checkRelease({
     manifest: read('src-tauri/Cargo.toml'),
     config,
     changelog: read('CHANGELOG.md'),
     readNotes: (relative) => read(relative, true),
-    readWinget: existsSync(path.join(root, wingetDirectory)) ? read : undefined,
+    readWinget,
+    publishedVersion: readWinget ? await latestPublishedVersion() : undefined,
     tag,
   });
 }
@@ -126,7 +150,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       if (!tag) throw new Error('Supply a release tag to print update notes.');
       console.log(updateNotes(read('CHANGELOG.md'), tag));
     } else {
-      console.log('Release checks pass for v' + run(argument) + '.');
+      console.log('Release checks pass for v' + await run(argument) + '.');
     }
   } catch (error) {
     console.error(error.message);
