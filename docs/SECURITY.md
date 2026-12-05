@@ -74,10 +74,14 @@ top-level navigation and new windows. Google controls frames inside its page.
 New-window requests reuse the main window for allowed destinations. If a
 disallowed top-level page starts loading, TextPier sends the window to Messages.
 
-For HTTPS follow-ups on `gds.google.com`, `myaccount.google.com`,
-`www.google.com/accounts/` paths, and country-specific `accounts.google`
-hosts such as `accounts.google.co.in` and `accounts.google.com.au`, TextPier
-returns to Messages when a top-level request comes from a Google sign-in page.
+When a top-level request comes from a Google sign-in page, TextPier returns
+to Messages for these HTTPS destinations on the default port:
+
+- `gds.google.com` and `myaccount.google.com`.
+- `accounts.google` hosts with a country suffix, such as `accounts.google.co.in`.
+- Paths starting with `/accounts/` on `www.google.com` and on country domains
+  such as `www.google.co.uk` and `www.google.com.au`.
+
 After three returns within 60 seconds, TextPier opens a fixed
 `https://myaccount.google.com/` URL once. The browser receives no parameters
 from the original link.
