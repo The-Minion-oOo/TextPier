@@ -1,5 +1,4 @@
-use std::sync::atomic::{AtomicBool, Ordering};
-
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{
     Code, Error, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
@@ -7,77 +6,245 @@ use tauri_plugin_global_shortcut::{
 
 use crate::{notify, settings::SettingsStore, tray};
 
-static CONFLICT_SHOWN: AtomicBool = AtomicBool::new(false);
-pub const LABEL: &str = "Ctrl+Alt+Shift+M";
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HotkeyPreset {
+    #[default]
+    CtrlAltShiftM,
+    CtrlAltM,
+    CtrlShiftSpace,
+    AltShiftM,
+    CtrlAltT,
+}
 
-fn hotkey() -> Shortcut {
-    Shortcut::new(
-        Some(Modifiers::CONTROL | Modifiers::ALT | Modifiers::SHIFT),
-        Code::KeyM,
-    )
+impl HotkeyPreset {
+    pub const ALL: [Self; 5] = [
+        Self::CtrlAltShiftM,
+        Self::CtrlAltM,
+        Self::CtrlShiftSpace,
+        Self::AltShiftM,
+        Self::CtrlAltT,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::CtrlAltShiftM => "Ctrl+Alt+Shift+M",
+            Self::CtrlAltM => "Ctrl+Alt+M",
+            Self::CtrlShiftSpace => "Ctrl+Shift+Space",
+            Self::AltShiftM => "Alt+Shift+M",
+            Self::CtrlAltT => "Ctrl+Alt+T",
+        }
+    }
+
+    fn shortcut(self) -> Shortcut {
+        use Modifiers as Key;
+
+        let (modifiers, code) = match self {
+            Self::CtrlAltShiftM => (Key::CONTROL | Key::ALT | Key::SHIFT, Code::KeyM),
+            Self::CtrlAltM => (Key::CONTROL | Key::ALT, Code::KeyM),
+            Self::CtrlShiftSpace => (Key::CONTROL | Key::SHIFT, Code::Space),
+            Self::AltShiftM => (Key::ALT | Key::SHIFT, Code::KeyM),
+            Self::CtrlAltT => (Key::CONTROL | Key::ALT, Code::KeyT),
+        };
+        Shortcut::new(Some(modifiers), code)
+    }
 }
 
 pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_global_shortcut::Builder::new()
         .with_handler(|app, shortcut, event| {
-            if *shortcut == hotkey() && event.state == ShortcutState::Pressed {
-                let handle = app.clone();
-                if app
-                    .run_on_main_thread(move || tray::toggle_main_window(&handle))
-                    .is_err()
-                {
-                    log::warn!("Could not schedule the global shortcut action.");
-                }
+            if event.state != ShortcutState::Pressed {
+                return;
+            }
+            let handle = app.clone();
+            let shortcut = *shortcut;
+            if app
+                .run_on_main_thread(move || handle_press(&handle, shortcut))
+                .is_err()
+            {
+                log::warn!("Could not schedule the global shortcut action.");
             }
         })
         .build()
 }
 
+fn handle_press(app: &AppHandle, shortcut: Shortcut) {
+    if active(app).is_some_and(|preset| preset.shortcut() == shortcut) {
+        tray::toggle_main_window(app);
+    }
+}
+
 pub fn restore(app: &AppHandle) {
-    if app
+    if let Some(preset) = app
         .try_state::<SettingsStore>()
-        .is_some_and(|settings| settings.hotkey_enabled())
+        .and_then(|settings| settings.hotkey())
+        && let Err(error) = app.global_shortcut().register(preset.shortcut())
     {
-        set_registration(app, true);
+        let message = registration_failure(preset, &error, None);
+        notify::show(app, "TextPier", &message);
     }
 }
 
-pub fn is_registered(app: &AppHandle) -> bool {
-    app.global_shortcut().is_registered(hotkey())
+pub fn active(app: &AppHandle) -> Option<HotkeyPreset> {
+    app.try_state::<SettingsStore>()
+        .and_then(|settings| settings.hotkey())
+        .filter(|preset| app.global_shortcut().is_registered(preset.shortcut()))
 }
 
-pub fn set_enabled(app: &AppHandle, enabled: bool) {
-    if set_registration(app, enabled)
-        && let Some(settings) = app.try_state::<SettingsStore>()
-    {
-        settings.set_hotkey_enabled(enabled);
-    }
-}
-
-fn set_registration(app: &AppHandle, enabled: bool) -> bool {
-    let global = app.global_shortcut();
-    if enabled == global.is_registered(hotkey()) {
-        return true;
-    }
-
-    if enabled {
-        if let Err(error) = global.register(hotkey()) {
-            log::warn!("Could not register the {LABEL} global shortcut: {error}");
-            // The plugin reports a registration collision as text.
-            if matches!(&error, Error::GlobalHotkey(reason) if reason.starts_with("HotKey already registered:"))
-                && !CONFLICT_SHOWN.swap(true, Ordering::Relaxed)
-            {
-                notify::show(
-                    app,
-                    "TextPier",
-                    &format!("{LABEL} is used by another app, so the TextPier shortcut is off."),
-                );
-            }
-            return false;
+pub fn select(app: &AppHandle, next: Option<HotkeyPreset>) {
+    let Some(settings) = app.try_state::<SettingsStore>() else {
+        return;
+    };
+    let manager = app.global_shortcut();
+    match change_registration(active(app), next, |preset, register| {
+        if register {
+            manager.register(preset.shortcut())
+        } else {
+            manager.unregister(preset.shortcut())
         }
-    } else if global.unregister(hotkey()).is_err() {
-        log::warn!("Could not unregister the {LABEL} global shortcut.");
-        return false;
+    }) {
+        Ok(()) => settings.set_hotkey(next),
+        Err(ChangeFailure::Remove(error)) => {
+            log::warn!("Could not remove the previous global shortcut: {error}");
+            show_change_failure("Could not change the global shortcut.".into());
+        }
+        Err(ChangeFailure::Add {
+            preset,
+            error,
+            recovery,
+        }) => {
+            if let Some(error) = recovery {
+                log::warn!("Could not restore the previous global shortcut: {error}");
+            }
+            show_change_failure(registration_failure(preset, &error, active(app)));
+        }
     }
-    true
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum ChangeFailure<E> {
+    Remove(E),
+    Add {
+        preset: HotkeyPreset,
+        error: E,
+        recovery: Option<E>,
+    },
+}
+
+fn change_registration<E>(
+    current: Option<HotkeyPreset>,
+    next: Option<HotkeyPreset>,
+    mut apply: impl FnMut(HotkeyPreset, bool) -> Result<(), E>,
+) -> Result<(), ChangeFailure<E>> {
+    if current == next {
+        return Ok(());
+    }
+    if let Some(current) = current {
+        apply(current, false).map_err(ChangeFailure::Remove)?;
+    }
+    if let Some(preset) = next
+        && let Err(error) = apply(preset, true)
+    {
+        let recovery = current.and_then(|old| apply(old, true).err());
+        return Err(ChangeFailure::Add {
+            preset,
+            error,
+            recovery,
+        });
+    }
+    Ok(())
+}
+
+fn registration_failure(
+    preset: HotkeyPreset,
+    error: &Error,
+    current: Option<HotkeyPreset>,
+) -> String {
+    let label = preset.label();
+    log::warn!("Could not register the {label} global shortcut: {error}");
+    let reason = if matches!(error, Error::GlobalHotkey(reason) if reason.starts_with("HotKey already registered:"))
+    {
+        format!("{label} is used by another app.")
+    } else {
+        format!("Could not register {label}.")
+    };
+    let result = match current {
+        Some(current) => format!("TextPier kept {}.", current.label()),
+        None => "The TextPier shortcut is off.".into(),
+    };
+    format!("{reason} {result}")
+}
+
+fn show_change_failure(message: String) {
+    tauri::async_runtime::spawn(async move {
+        rfd::AsyncMessageDialog::new()
+            .set_title("TextPier shortcut")
+            .set_level(rfd::MessageLevel::Warning)
+            .set_description(message)
+            .show()
+            .await;
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_each_preset_to_the_labelled_key_combination() -> Result<(), Box<dyn std::error::Error>>
+    {
+        for preset in HotkeyPreset::ALL {
+            assert_eq!(preset.shortcut(), preset.label().parse::<Shortcut>()?);
+        }
+        assert_eq!(HotkeyPreset::default().label(), "Ctrl+Alt+Shift+M");
+        Ok(())
+    }
+
+    #[test]
+    fn rolls_back_to_the_previous_registration_on_a_collision() {
+        let old = HotkeyPreset::CtrlAltShiftM;
+        let new = HotkeyPreset::CtrlAltM;
+        let mut commands = Vec::new();
+        let result = change_registration(Some(old), Some(new), |preset, register| {
+            commands.push((preset, register));
+            if preset == new { Err("in use") } else { Ok(()) }
+        });
+        assert_eq!(commands, [(old, false), (new, true), (old, true)]);
+        assert_eq!(
+            result,
+            Err(ChangeFailure::Add {
+                preset: new,
+                error: "in use",
+                recovery: None
+            })
+        );
+    }
+
+    #[test]
+    fn leaves_the_old_registration_alone_when_removal_fails() {
+        let old = HotkeyPreset::CtrlShiftSpace;
+        let mut commands = Vec::new();
+        let result = change_registration(
+            Some(old),
+            Some(HotkeyPreset::AltShiftM),
+            |preset, register| {
+                commands.push((preset, register));
+                Err("could not remove")
+            },
+        );
+        assert_eq!(commands, [(old, false)]);
+        assert_eq!(result, Err(ChangeFailure::Remove("could not remove")));
+    }
+
+    #[test]
+    fn turns_off_by_unregistering_without_replacing_the_shortcut() {
+        let old = HotkeyPreset::CtrlAltT;
+        let mut commands = Vec::new();
+        let result = change_registration(Some(old), None, |preset, register| {
+            commands.push((preset, register));
+            Ok::<_, ()>(())
+        });
+        assert_eq!(commands, [(old, false)]);
+        assert_eq!(result, Ok(()));
+    }
 }

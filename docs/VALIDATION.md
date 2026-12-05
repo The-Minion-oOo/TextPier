@@ -32,8 +32,8 @@ I install the release's installer on my PC and check:
 - clicking an on-screen toast restores and focuses the window;
 - turning off **Show message previews** hides the sender and text in the next
   toast and stays off after restarting TextPier;
-- **Ctrl+Alt+Shift+M** restores TextPier when another app is active and hides it
-  when it is focused, and the tray switch disables the shortcut;
+- the shortcut chosen in **Show or hide shortcut** restores TextPier when
+  another app is active and hides it when focused. **Off** disables the shortcut;
 - **Start at login** starts off, and after I enable it and sign out and sign
   in again, TextPier loads in the tray without showing its window;
 - TextPier restores size and maximized state, centers on the primary
