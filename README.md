@@ -26,6 +26,7 @@
     <img src="docs/images/hero-light.png" alt="TextPier illustration with a sample conversation, tray menu, notification and taskbar badge" width="980">
   </picture>
 </p>
+<p align="center"><sub>Illustration with made-up messages. TextPier displays Google's own Messages for Web page, which looks different.</sub></p>
 
 TextPier adds a tray icon, an unread badge and Windows notifications for your texts.
 It displays the official Google Messages for Web page in its own window.
@@ -112,6 +113,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     </td>
   </tr>
 </table>
+<p align="center"><sub>Illustrations of TextPier's controls and a Windows notification with a made-up message.</sub></p>
 
 ## Tray menu and shortcuts
 
