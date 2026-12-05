@@ -28,6 +28,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 10 | Choice of global shortcut | [#62](https://github.com/The-Minion-oOo/TextPier/issues/62) | Done |
 | 11 | Tray icon variants for light and dark taskbars | [#64](https://github.com/The-Minion-oOo/TextPier/issues/64) | Done |
 | 12 | Compact window and always-on-top option | [#66](https://github.com/The-Minion-oOo/TextPier/issues/66) | Done |
+| 13 | Translations of TextPier menus and messages | [#68](https://github.com/The-Minion-oOo/TextPier/issues/68) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
@@ -41,12 +42,6 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   verifies the update signature before installing after you choose **Install**.
 - **Later on Windows.** Authenticode signing and a winget package.
 - **Later.** Other platforms and ideas from the backlog, if people ask for them.
-
-## Backlog and ideas
-
-Not committed to. I move an item into the status table once it is agreed.
-
-- Translations of the app's own menus.
 
 ## Decisions
 

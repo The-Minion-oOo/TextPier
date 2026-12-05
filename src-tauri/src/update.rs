@@ -6,13 +6,10 @@ use tauri::http::header::USER_AGENT;
 use tauri::{AppHandle, Manager, Url, async_runtime::Mutex};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-use crate::{bridge::clean_text, open_in_browser, settings::SettingsStore};
+use crate::{bridge::clean_text, locale::Locale, open_in_browser, settings::SettingsStore};
 
 const CHECK_INTERVAL: u64 = 24 * 60 * 60;
 const RELEASES: &str = "https://github.com/The-Minion-oOo/TextPier/releases";
-const INSTALL: &str = "Install";
-const LATER: &str = "Later";
-const RELEASE_NOTES: &str = "Release notes";
 const MAX_NOTE_LINES: usize = 8;
 const MAX_NOTE_CHARS: usize = 600;
 
@@ -119,6 +116,7 @@ pub fn check(app: &AppHandle, mode: CheckMode) {
 
 async fn check_release(app: &AppHandle, mode: CheckMode) {
     let current = &app.package_info().version;
+    let locale = Locale::current();
     let result = async {
         app.updater_builder()
             .header(USER_AGENT, format!("TextPier/{current}"))?
@@ -136,7 +134,7 @@ async fn check_release(app: &AppHandle, mode: CheckMode) {
         Ok(None) if mode == CheckMode::Manual => {
             show_message(
                 MessageLevel::Info,
-                format!("TextPier {current} is up to date."),
+                locale.format("up_to_date", &[("version", &current.to_string())]),
             )
             .await;
         }
@@ -144,45 +142,50 @@ async fn check_release(app: &AppHandle, mode: CheckMode) {
         _ => {
             log::warn!("Could not check GitHub for TextPier updates.");
             if mode == CheckMode::Manual {
-                show_message(
-                    MessageLevel::Warning,
-                    "Could not check for TextPier updates. Try again later.",
-                )
-                .await;
+                show_message(MessageLevel::Warning, locale.text("update_check_failed")).await;
             }
         }
     }
 }
 
 async fn offer_install(app: &AppHandle, update: Update) {
-    let mut description = format!(
-        "TextPier {} is available. You have {}.",
-        update.version, update.current_version
+    let locale = Locale::current();
+    let install = locale.text("install");
+    let release_notes = locale.text("release_notes");
+    let mut description = locale.format(
+        "version_available",
+        &[
+            ("version", &update.version),
+            ("current", &update.current_version.to_string()),
+        ],
     );
     if let Some(notes) = dialog_notes(update.body.as_deref()) {
-        description.push_str("\n\nWhat's new:\n");
+        description.push_str("\n\n");
+        description.push_str(locale.text("whats_new"));
+        description.push('\n');
         description.push_str(&notes);
     }
-    description.push_str("\n\nInstall it now? TextPier will restart.");
+    description.push_str("\n\n");
+    description.push_str(locale.text("update_question"));
 
     loop {
         let choice = AsyncMessageDialog::new()
-            .set_title("TextPier update")
+            .set_title(locale.text("update_title"))
             .set_description(&description)
             .set_buttons(MessageButtons::YesNoCancelCustom(
-                LATER.into(),
-                INSTALL.into(),
-                RELEASE_NOTES.into(),
+                locale.text("later").into(),
+                install.into(),
+                release_notes.into(),
             ))
             .show()
             .await;
         match choice {
-            MessageDialogResult::Custom(ref label) if label == RELEASE_NOTES => {
+            MessageDialogResult::Custom(ref label) if label == release_notes => {
                 if let Ok(url) = Url::parse(&format!("{RELEASES}/tag/v{}", update.version)) {
                     open_in_browser(app, &url);
                 }
             }
-            MessageDialogResult::Custom(ref label) if label == INSTALL => break,
+            MessageDialogResult::Custom(ref label) if label == install => break,
             _ => return,
         }
     }
@@ -192,20 +195,18 @@ async fn offer_install(app: &AppHandle, update: Update) {
         Ok(()) => app.restart(),
         Err(_) => {
             log::warn!("Could not install the TextPier update.");
-            show_message(
-                MessageLevel::Error,
-                "Could not install the TextPier update. Try again later.",
-            )
-            .await;
+            show_message(MessageLevel::Error, locale.text("update_install_failed")).await;
         }
     }
 }
 
 async fn show_message(level: MessageLevel, description: impl Into<String>) {
+    let locale = Locale::current();
     AsyncMessageDialog::new()
-        .set_title("TextPier update")
+        .set_title(locale.text("update_title"))
         .set_level(level)
         .set_description(description)
+        .set_buttons(MessageButtons::OkCustom(locale.text("close").into()))
         .show()
         .await;
 }

@@ -6,6 +6,7 @@
 - Choose the global shortcut from the tray.
 - Match the tray icon to the Windows taskbar theme.
 - Add a resizable compact window and a separate Keep on top setting.
+- Translate TextPier menus, dialogs and notifications into eight more languages.
 
 ## v0.2.2 — 2026-12-04
 

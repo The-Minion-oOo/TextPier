@@ -8,7 +8,9 @@ use tauri::{
 };
 
 use crate::{
-    MAIN_WINDOW, autostart, focus_existing_window, notify, open_in_browser, placement,
+    MAIN_WINDOW, autostart, focus_existing_window,
+    locale::{APP_NAME, Locale},
+    notify, open_in_browser, placement,
     quiet::{self, Pause, QuietUntil},
     settings::{QuietPreferences, SettingsStore},
     shortcut::{self, HotkeyPreset},
@@ -30,12 +32,12 @@ const QUIT: &str = "quit";
 const PROJECT_URL: &str = "https://github.com/The-Minion-oOo/TextPier";
 const PAUSE_HOUR: &str = "pause-hour";
 const PAUSE_TOMORROW: &str = "pause-tomorrow";
-const QUIET_PRESETS: [(&str, &str, Option<quiet::Hours>); 5] = [
-    ("quiet-off", "Off", None),
-    ("quiet-22-07", "22:00–07:00", Some((22, 7))),
-    ("quiet-23-07", "23:00–07:00", Some((23, 7))),
-    ("quiet-21-08", "21:00–08:00", Some((21, 8))),
-    ("quiet-00-08", "00:00–08:00", Some((0, 8))),
+const QUIET_PRESETS: [(&str, Option<quiet::Hours>); 5] = [
+    ("quiet-off", None),
+    ("quiet-22-07", Some((22, 7))),
+    ("quiet-23-07", Some((23, 7))),
+    ("quiet-21-08", Some((21, 8))),
+    ("quiet-00-08", Some((0, 8))),
 ];
 
 struct MenuChecks {
@@ -92,14 +94,19 @@ struct TrayUnread(AtomicU32);
 
 impl ShortcutMenu {
     fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
-        let menu = Submenu::new(app, "Show or hide shortcut", true)?;
+        let locale = Locale::current();
+        let menu = Submenu::new(app, locale.text("shortcut_menu"), true)?;
         let current = shortcut::active(app);
         let mut choices = Vec::new();
         for preset in HotkeyPreset::ALL.into_iter().map(Some).chain([None]) {
-            let label = preset.map_or("Off", HotkeyPreset::label);
+            let id = preset.map_or("off", HotkeyPreset::label);
+            let label = preset.map_or_else(
+                || locale.text("off").into(),
+                |preset| preset.display(locale),
+            );
             let item = CheckMenuItem::with_id(
                 app,
-                format!("shortcut-{label}"),
+                format!("shortcut-{id}"),
                 label,
                 true,
                 preset == current,
@@ -131,9 +138,14 @@ impl ShortcutMenu {
 
 impl QuietMenu {
     fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
-        let menu = Submenu::new(app, "Quiet hours", true)?;
+        let locale = Locale::current();
+        let menu = Submenu::new(app, locale.text("quiet_hours"), true)?;
         let mut presets = Vec::new();
-        for (id, label, _) in QUIET_PRESETS {
+        for (id, range) in QUIET_PRESETS {
+            let label = range.map_or_else(
+                || locale.text("off").into(),
+                |(start, end)| format!("{start:02}:00–{end:02}:00"),
+            );
             let item = CheckMenuItem::with_id(app, id, label, true, false, None::<&str>)?;
             menu.append(&item)?;
             presets.push(item);
@@ -141,7 +153,7 @@ impl QuietMenu {
         let hour = CheckMenuItem::with_id(
             app,
             PAUSE_HOUR,
-            "Pause notifications for 1 hour",
+            locale.text("pause_hour"),
             true,
             false,
             None::<&str>,
@@ -149,7 +161,7 @@ impl QuietMenu {
         let tomorrow = CheckMenuItem::with_id(
             app,
             PAUSE_TOMORROW,
-            "Pause until tomorrow 08:00",
+            locale.text("pause_tomorrow"),
             true,
             false,
             None::<&str>,
@@ -172,7 +184,7 @@ impl QuietMenu {
             .presets
             .iter()
             .zip(QUIET_PRESETS)
-            .map(|(item, (_, _, range))| (item, preferences.quiet_hours == range));
+            .map(|(item, (_, range))| (item, preferences.quiet_hours == range));
         for (item, selected) in choices.chain([
             (&self.hour, pause == Some(Pause::Hour)),
             (&self.tomorrow, pause == Some(Pause::Tomorrow)),
@@ -187,7 +199,7 @@ impl QuietMenu {
         let Some(settings) = app.try_state::<SettingsStore>() else {
             return;
         };
-        if let Some((_, _, range)) = QUIET_PRESETS.iter().find(|preset| preset.0 == id) {
+        if let Some((_, range)) = QUIET_PRESETS.iter().find(|preset| preset.0 == id) {
             settings.set_quiet_hours(*range);
         } else {
             let pause = match id {
@@ -216,6 +228,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .tooltip(tooltip(
+            Locale::current(),
             0,
             &Local::now(),
             quiet_preferences(app),
@@ -290,13 +303,14 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> {
-    let open = MenuItem::with_id(app, OPEN, "Open TextPier", true, None::<&str>)?;
-    let reload = MenuItem::with_id(app, RELOAD, "Reload", true, None::<&str>)?;
+    let locale = Locale::current();
+    let open = MenuItem::with_id(app, OPEN, locale.text("open"), true, None::<&str>)?;
+    let reload = MenuItem::with_id(app, RELOAD, locale.text("reload"), true, None::<&str>)?;
     let preferences = app.state::<SettingsStore>().window_preferences();
     let compact = CheckMenuItem::with_id(
         app,
         COMPACT,
-        "Compact window",
+        locale.text("compact"),
         true,
         preferences.compact,
         None::<&str>,
@@ -304,7 +318,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let keep_on_top = CheckMenuItem::with_id(
         app,
         KEEP_ON_TOP,
-        "Keep on top",
+        locale.text("keep_on_top"),
         !preferences.compact,
         preferences.is_on_top(),
         None::<&str>,
@@ -315,7 +329,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let previews = CheckMenuItem::with_id(
         app,
         PREVIEWS,
-        "Show message previews",
+        locale.text("previews"),
         true,
         enabled,
         None::<&str>,
@@ -324,24 +338,29 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let start_at_login = CheckMenuItem::with_id(
         app,
         START_AT_LOGIN,
-        "Start at login",
+        locale.text("start_at_login"),
         true,
         false,
         None::<&str>,
     )?;
-    let about = MenuItem::with_id(app, ABOUT, "About TextPier", true, None::<&str>)?;
-    let check_updates =
-        MenuItem::with_id(app, CHECK_UPDATES, "Check for updates", true, None::<&str>)?;
+    let about = MenuItem::with_id(app, ABOUT, locale.text("about"), true, None::<&str>)?;
+    let check_updates = MenuItem::with_id(
+        app,
+        CHECK_UPDATES,
+        locale.text("check_updates"),
+        true,
+        None::<&str>,
+    )?;
     let automatic_updates = CheckMenuItem::with_id(
         app,
         AUTOMATIC_UPDATES,
-        "Check for updates automatically",
+        locale.text("automatic_updates"),
         true,
         app.try_state::<SettingsStore>()
             .is_some_and(|settings| settings.update_preferences().0),
         None::<&str>,
     )?;
-    let quit = MenuItem::with_id(app, QUIT, "Quit TextPier", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT, locale.text("quit"), true, None::<&str>)?;
     let (quiet_hours, quiet) = QuietMenu::build(app)?;
     let menu = Menu::with_items(
         app,
@@ -404,18 +423,24 @@ fn refresh_start_at_login(item: &CheckMenuItem<tauri::Wry>) {
 
 fn show_about(app: &AppHandle) {
     let app = app.clone();
-    let hotkey = shortcut::active(&app).map_or("Off", HotkeyPreset::label);
+    let locale = Locale::current();
+    let hotkey = shortcut::active(&app).map_or_else(
+        || locale.text("off").into(),
+        |preset| preset.display(locale),
+    );
     tauri::async_runtime::spawn(async move {
+        let project_page = locale.text("project_page");
+        let version = app.package_info().version.to_string();
         let choice = rfd::AsyncMessageDialog::new()
-            .set_title(format!("TextPier {}", app.package_info().version))
-            .set_description(format!(
-                "An unofficial desktop app for Google Messages for Web.\n\nNot affiliated with or endorsed by Google.\n\nShow or hide shortcut: {hotkey}\n\nMIT License"
+            .set_title(locale.format("about_version", &[("version", &version)]))
+            .set_description(locale.format("about_description", &[("shortcut", &hotkey)]))
+            .set_buttons(rfd::MessageButtons::OkCancelCustom(
+                project_page.into(),
+                locale.text("close").into(),
             ))
-            .set_buttons(rfd::MessageButtons::OkCancelCustom("Project page".into(), "Close".into()))
             .show()
             .await;
-        if matches!(choice, rfd::MessageDialogResult::Custom(ref label) if label == "Project page")
-        {
+        if matches!(choice, rfd::MessageDialogResult::Custom(ref label) if label == project_page) {
             match Url::parse(PROJECT_URL) {
                 Ok(url) => open_in_browser(&app, &url),
                 Err(_) => log::warn!("Could not read the project address."),
@@ -462,11 +487,7 @@ fn hide_window(window: &WebviewWindow) -> bool {
         .try_state::<SettingsStore>()
         .is_some_and(|settings| settings.take_tray_hint())
     {
-        notify::show(
-            app,
-            "TextPier",
-            "TextPier is still running. Use the tray icon to open it or quit.",
-        );
+        notify::show(app, APP_NAME, Locale::current().text("tray_hint"));
     }
     true
 }
@@ -488,6 +509,7 @@ fn refresh_tooltip(app: &AppHandle) {
     if let (Some(tray), Some(unread)) = (app.tray_by_id(TRAY_ID), app.try_state::<TrayUnread>()) {
         let count = unread.0.load(Ordering::Relaxed);
         let tooltip = tooltip(
+            Locale::current(),
             count,
             &Local::now(),
             quiet_preferences(app),
@@ -500,33 +522,41 @@ fn refresh_tooltip(app: &AppHandle) {
 }
 
 fn tooltip<Tz: TimeZone>(
+    locale: Locale,
     count: u32,
     now: &DateTime<Tz>,
     preferences: QuietPreferences,
     hotkey: Option<HotkeyPreset>,
 ) -> String {
     let mut text = if count == 0 {
-        "TextPier".into()
+        APP_NAME.into()
     } else {
-        format!("TextPier: {count} unread")
+        locale.format("tray_unread", &[("count", &count.to_string())])
     };
     match quiet::quiet_until(now, preferences.quiet_hours, preferences.paused_until) {
         Some(QuietUntil::Scheduled(hour)) => {
-            text.push_str(&format!(" · Quiet hours until {hour:02}:00"))
+            text.push_str(" · ");
+            text.push_str(&locale.format("quiet_until", &[("time", &format!("{hour:02}:00"))]));
         }
         Some(QuietUntil::Paused(end)) => {
             let end = end.with_timezone(&now.timezone()).naive_local();
-            let time = end.format("%H:%M");
-            if end.date() == now.date_naive() {
-                text.push_str(&format!(" · Paused until {time}"));
+            let format = if end.date() == now.date_naive() {
+                "%H:%M"
             } else {
-                text.push_str(&format!(" · Paused until {} {time}", end.format("%b %d")));
-            }
+                locale.text("pause_date_format")
+            };
+            text.push_str(" · ");
+            text.push_str(
+                &locale.format("paused_until", &[("time", &end.format(format).to_string())]),
+            );
         }
         None => {}
     }
     text.push_str(" · ");
-    text.push_str(hotkey.map_or("Shortcut off", HotkeyPreset::label));
+    match hotkey {
+        Some(preset) => text.push_str(&preset.display(locale)),
+        None => text.push_str(locale.text("shortcut_off")),
+    }
     text
 }
 
@@ -542,7 +572,13 @@ mod tests {
             ..QuietPreferences::default()
         };
         assert_eq!(
-            tooltip(3, &now, preferences, Some(HotkeyPreset::CtrlAltM)),
+            tooltip(
+                Locale::English,
+                3,
+                &now,
+                preferences,
+                Some(HotkeyPreset::CtrlAltM)
+            ),
             "TextPier: 3 unread · Quiet hours until 07:00 · Ctrl+Alt+M"
         );
         let paused = QuietPreferences {
@@ -550,7 +586,7 @@ mod tests {
             ..preferences
         };
         assert_eq!(
-            tooltip(3, &now, paused, None),
+            tooltip(Locale::English, 3, &now, paused, None),
             "TextPier: 3 unread · Paused until 02:00 · Shortcut off"
         );
         Ok(())
