@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Return to Messages after signing in through a country Google address.
+
 ## v0.3.0 — 2026-12-05
 
 - Schedule quiet hours or pause Windows notifications.

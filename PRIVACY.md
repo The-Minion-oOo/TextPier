@@ -21,7 +21,9 @@ the app.
 - **Quiet hours** also saves the selected schedule and the end of any one-off
   pause in the local settings file. These settings stay on your PC. TextPier
   skips toasts during quiet time and keeps the unread count up to date.
-- External HTTPS links open in your default browser.
+- External HTTPS links open in your default browser. Recognized Google
+  sign-in follow-ups return the window to Messages. See the
+  [navigation rules](docs/SECURITY.md#navigation).
 - TextPier requests the latest update manifest from GitHub Releases on startup,
   at most once every 24 hours, and when you choose **Check for updates**. GitHub
   receives your IP address and TextPier version. Turn off **Check for updates

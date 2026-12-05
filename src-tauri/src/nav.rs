@@ -105,27 +105,36 @@ pub fn should_return_after_sign_in(url: &Url, from_google_sign_in: bool) -> bool
 }
 
 pub fn is_post_sign_in_page(url: &Url) -> bool {
-    if url.scheme() != "https" {
+    if url.scheme() != "https" || url.port().is_some() {
         return false;
     }
 
     match url.host_str() {
         Some("gds.google.com" | "myaccount.google.com") => true,
         Some("www.google.com") => url.path().starts_with("/accounts/"),
-        Some(host) => host.strip_prefix("accounts.google.").is_some_and(|suffix| {
-            match suffix.split_once('.') {
-                Some(("co" | "com", country)) => {
-                    country.len() == 2 && country.bytes().all(|byte| byte.is_ascii_alphabetic())
-                }
-                Some(_) => false,
-                None => {
-                    suffix != "com"
-                        && (2..=3).contains(&suffix.len())
-                        && suffix.bytes().all(|byte| byte.is_ascii_alphabetic())
-                }
-            }
-        }),
+        Some(host) => {
+            host.strip_prefix("accounts.google.")
+                .is_some_and(is_country_suffix)
+                || (url.path().starts_with("/accounts/")
+                    && host
+                        .strip_prefix("www.google.")
+                        .is_some_and(is_country_suffix))
+        }
         None => false,
+    }
+}
+
+fn is_country_suffix(suffix: &str) -> bool {
+    match suffix.split_once('.') {
+        Some(("co" | "com", country)) => {
+            country.len() == 2 && country.bytes().all(|byte| byte.is_ascii_alphabetic())
+        }
+        Some(_) => false,
+        None => {
+            suffix != "com"
+                && (2..=3).contains(&suffix.len())
+                && suffix.bytes().all(|byte| byte.is_ascii_alphabetic())
+        }
     }
 }
 
@@ -310,6 +319,9 @@ mod tests {
             "https://gds.google.com/",
             "https://myaccount.google.com/security",
             "https://www.google.com/accounts/SetSID",
+            "https://www.google.co.uk/accounts/SetSID",
+            "https://www.google.de/accounts/x",
+            "https://www.google.com.au/accounts/x",
             "https://accounts.google.de/",
             "https://accounts.google.cat/",
             "https://accounts.google.co.in/",
@@ -317,7 +329,8 @@ mod tests {
             "https://ACCOUNTS.GOOGLE.CO.UK/",
         ] {
             let url = Url::parse(address)?;
-            assert!(is_post_sign_in_page(&url), "{address}");
+            assert!(should_return_after_sign_in(&url, true), "{address}");
+            assert!(!should_return_after_sign_in(&url, false), "{address}");
             assert!(!is_allowed_in_app(&url), "{address}");
         }
         Ok(())
@@ -337,6 +350,14 @@ mod tests {
             "https://www.google.com/search",
             "https://www.google.com/accounts",
             "https://www.google.com/accounts-other/",
+            "https://www.google.co.uk/search",
+            "https://www.google.co.uk/accounts",
+            "https://www.google.co.uk.evil.example/accounts/x",
+            "https://www.google-co.uk/accounts/x",
+            "https://www.google.com.a1/accounts/x",
+            "https://www.google.de:444/accounts/x",
+            "https://accounts.google.co.in:444/",
+            "https://myaccount.google.com:444/",
             "https://accounts.google.co.evil.example/",
             "https://accounts.google.co.uk.evil.example/",
             "https://accounts-google.com/",
@@ -349,6 +370,7 @@ mod tests {
             "http://gds.google.com/",
             "http://myaccount.google.com/",
             "http://www.google.com/accounts/SetSID",
+            "http://www.google.de/accounts/x",
             "http://accounts.google.co.in/",
         ] {
             assert!(!is_post_sign_in_page(&Url::parse(address)?), "{address}");

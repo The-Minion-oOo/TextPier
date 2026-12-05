@@ -179,6 +179,21 @@ Verify your installer before entering your credentials. See [how TextPier handle
 Google has removed QR pairing in the US. Where QR pairing is unavailable, pair with your Google Account and match the emoji.
 See the [pairing guide](docs/INSTALL.md#pair-your-phone).
 
+### Does TextPier work when I travel?
+
+Yes, where Google Messages is reachable. TextPier uses no location checks.
+Your existing pairing can keep working as long as your phone and PC are online.
+Messages won't load where access to Google is blocked.
+
+Google decides whether to offer account sign-in or QR pairing in your region
+and may finish sign-in on a country-specific Google address. If a **Verify
+it's you** check leads to repeated returns to Messages, TextPier opens
+Google My Account in your browser on the next follow-up after three returns
+within a minute.
+
+Quiet hours follow your PC's time zone. TextPier's menus and dialogs follow
+the Windows display language. Updates come from GitHub Releases.
+
 ### Will I lose my login when updating?
 
 The setup keeps your WebView2 profile during an in-place update.
