@@ -57,7 +57,7 @@ ${StrLoc}
 !define VERSIONWITHBUILD "{{version_with_build}}"
 !define HOMEPAGE "{{homepage}}"
 !define INSTALLMODE "{{install_mode}}"
-!define LICENSE "{{license}}"
+!define LICENSE "${TAURIDIR}\..\LICENSE"
 !define INSTALLERICON "{{installer_icon}}"
 !define SIDEBARIMAGE "{{sidebar_image}}"
 !define HEADERIMAGE "{{header_image}}"
@@ -228,6 +228,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 
 ; Installer pages, must be ordered as they appear
 ; 1. Welcome Page
+!define MUI_WELCOMEPAGE_TEXT "$(setupWelcomeText)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_WELCOME
 
@@ -350,6 +351,16 @@ LangString choowHowToInstall 0 "$(chooseHowToInstall)"
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
+
+LangString setupWelcomeText ${LANG_ENGLISH} "Setup installs TextPier for your Windows account. If TextPier is running, quit it from the tray first."
+LangString setupWelcomeText ${LANG_SPANISH} "El instalador añade TextPier a tu cuenta de Windows. Si TextPier está abierto, ciérralo primero desde la bandeja del sistema."
+LangString setupWelcomeText ${LANG_FRENCH} "Le programme d’installation ajoute TextPier à votre compte Windows. Si TextPier est ouvert, quittez-le d’abord depuis la zone de notification."
+LangString setupWelcomeText ${LANG_GERMAN} "Das Setup installiert TextPier für Ihr Windows-Konto. Wenn TextPier läuft, beenden Sie es zuerst über den Infobereich."
+LangString setupWelcomeText ${LANG_PORTUGUESEBR} "O instalador adiciona o TextPier à sua conta do Windows. Se o TextPier estiver aberto, feche-o primeiro pelo ícone da área de notificação."
+LangString setupWelcomeText ${LANG_ITALIAN} "Il programma aggiunge TextPier al tuo account Windows. Se TextPier è in esecuzione, chiudilo prima dall’area di notifica."
+LangString setupWelcomeText ${LANG_JAPANESE} "セットアップはお使いの Windows アカウントに TextPier をインストールします。TextPier が起動している場合は、先にタスクトレイから終了してください。"
+LangString setupWelcomeText ${LANG_SIMPCHINESE} "安装程序会为你的 Windows 帐户安装 TextPier。如果 TextPier 正在运行，请先从系统托盘退出。"
+LangString setupWelcomeText ${LANG_HINDI} "सेटअप आपके Windows खाते के लिए TextPier इंस्टॉल करता है। अगर TextPier चल रहा है, तो पहले उसे सिस्टम ट्रे से बंद करें।"
 
 LangString setupFinishTitle ${LANG_ENGLISH} "TextPier is ready"
 LangString setupFinishText ${LANG_ENGLISH} "Choose Finish to close setup."
