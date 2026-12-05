@@ -40,7 +40,8 @@ fn main() -> tauri::Result<()> {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::new()
-                .with_state_flags(placement::SAVED_STATE)
+                // Read the previous layout without replacing it with compact bounds.
+                .with_state_flags(tauri_plugin_window_state::StateFlags::empty())
                 .skip_initial_state(MAIN_WINDOW)
                 .build(),
         )
@@ -54,7 +55,15 @@ fn main() -> tauri::Result<()> {
         )
         .invoke_handler(tauri::generate_handler![bridge::set_unread, bridge::notify])
         .setup(setup)
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { .. } = event
+                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+            {
+                placement::save(&window);
+            }
+        });
+    Ok(())
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
@@ -97,7 +106,7 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     )
     .title("TextPier")
     .inner_size(1100.0, 780.0)
-    .min_inner_size(480.0, 600.0)
+    .min_inner_size(placement::MIN_WIDTH, placement::MIN_HEIGHT)
     .center()
     .visible(false)
     .theme(None)

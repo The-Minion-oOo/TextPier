@@ -27,6 +27,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 9 | Quiet hours and one-off notification pauses | [#60](https://github.com/The-Minion-oOo/TextPier/issues/60) | Done |
 | 10 | Choice of global shortcut | [#62](https://github.com/The-Minion-oOo/TextPier/issues/62) | Done |
 | 11 | Tray icon variants for light and dark taskbars | [#64](https://github.com/The-Minion-oOo/TextPier/issues/64) | Done |
+| 12 | Compact window and always-on-top option | [#66](https://github.com/The-Minion-oOo/TextPier/issues/66) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
@@ -45,7 +46,6 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
 
 Not committed to. I move an item into the status table once it is agreed.
 
-- A compact "mini window" mode that stays on top.
 - Translations of the app's own menus.
 
 ## Decisions
