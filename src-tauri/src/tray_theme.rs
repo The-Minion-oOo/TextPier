@@ -1,6 +1,9 @@
 use std::sync::Mutex;
 
-use tauri::{AppHandle, Manager, image::Image};
+use tauri::{AppHandle, Manager, WebviewWindow, image::Image};
+
+#[cfg(windows)]
+pub use windows::uninstall;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TrayTheme {
@@ -41,20 +44,22 @@ impl TrayTheme {
     }
 }
 
-pub fn install(app: &AppHandle, id: &'static str, theme: TrayTheme) {
+pub fn install(window: &WebviewWindow, id: &'static str, theme: TrayTheme) {
+    let app = window.app_handle();
     app.manage(Mutex::new(theme));
+    #[cfg(windows)]
+    if !windows::install(window, id) {
+        log::warn!("Could not listen for taskbar theme changes.");
+    }
+
     let handle = app.clone();
     if cfg!(windows)
         && std::thread::Builder::new()
             .name("tray-theme".into())
             .spawn(move || {
                 loop {
-                    std::thread::sleep(std::time::Duration::from_secs(120));
-                    let app = handle.clone();
-                    if handle
-                        .run_on_main_thread(move || refresh(&app, id))
-                        .is_err()
-                    {
+                    std::thread::sleep(std::time::Duration::from_secs(30));
+                    if queue_refresh(&handle, id).is_err() {
                         break;
                     }
                 }
@@ -63,6 +68,11 @@ pub fn install(app: &AppHandle, id: &'static str, theme: TrayTheme) {
     {
         log::warn!("Could not check for taskbar theme changes in the background.");
     }
+}
+
+pub fn queue_refresh(app: &AppHandle, id: &'static str) -> tauri::Result<()> {
+    let handle = app.clone();
+    app.run_on_main_thread(move || refresh(&handle, id))
 }
 
 pub fn refresh(app: &AppHandle, id: &str) {
@@ -79,6 +89,112 @@ pub fn refresh(app: &AppHandle, id: &str) {
         match current.icon().and_then(|icon| tray.set_icon(Some(icon))) {
             Ok(()) => *applied = current,
             Err(error) => log::warn!("Could not update the tray icon: {error}"),
+        }
+    }
+}
+
+#[cfg(windows)]
+mod windows {
+    use tauri::{AppHandle, Manager, WebviewWindow};
+    use windows_sys::Win32::{
+        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        UI::{
+            Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass},
+            WindowsAndMessaging::{WM_NCDESTROY, WM_SETTINGCHANGE},
+        },
+    };
+
+    const SUBCLASS_ID: usize = 1;
+
+    struct Listener {
+        app: AppHandle,
+        tray_id: &'static str,
+    }
+
+    pub fn install(window: &WebviewWindow, tray_id: &'static str) -> bool {
+        let Ok(hwnd) = window.hwnd() else {
+            return false;
+        };
+        let listener = Box::into_raw(Box::new(Listener {
+            app: window.app_handle().clone(),
+            tray_id,
+        }));
+        // Setup runs on the window's thread. The subclass owns this pointer on success.
+        if unsafe { SetWindowSubclass(hwnd.0, Some(on_message), SUBCLASS_ID, listener as usize) }
+            == 0
+        {
+            // The subclass did not take ownership.
+            drop(unsafe { Box::from_raw(listener) });
+            return false;
+        }
+        true
+    }
+
+    pub fn uninstall(window: &WebviewWindow) {
+        let Ok(hwnd) = window.hwnd() else { return };
+        let mut data = 0;
+        // The exit event runs on the same thread that installed the subclass.
+        if unsafe { GetWindowSubclass(hwnd.0, Some(on_message), SUBCLASS_ID, &mut data) } != 0 {
+            remove(hwnd.0, SUBCLASS_ID, data);
+        }
+    }
+
+    fn remove(hwnd: HWND, id: usize, data: usize) {
+        // After successful removal, the subclass can no longer use its reference data.
+        if unsafe { RemoveWindowSubclass(hwnd, Some(on_message), id) } != 0 {
+            drop(unsafe { Box::from_raw(data as *mut Listener) });
+        }
+    }
+
+    unsafe extern "system" fn on_message(
+        hwnd: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+        id: usize,
+        data: usize,
+    ) -> LRESULT {
+        if message == WM_NCDESTROY {
+            remove(hwnd, id, data);
+        } else if message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) } {
+            // The subclass keeps this data valid until removal on the window thread.
+            let listener = unsafe { &*(data as *const Listener) };
+            let _ = super::queue_refresh(&listener.app, listener.tray_id);
+        }
+        // Forward the message so Windows and the webview can also handle it.
+        unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
+    }
+
+    unsafe fn is_color_change(lparam: LPARAM) -> bool {
+        let name = lparam as *const u16;
+        !name.is_null()
+            && "ImmersiveColorSet\0"
+                .encode_utf16()
+                .enumerate()
+                // WM_SETTINGCHANGE supplies a null-terminated string. Stop at the first mismatch.
+                .all(|(index, unit)| unsafe { name.add(index).read() == unit })
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::is_color_change;
+
+        #[test]
+        fn recognizes_only_the_color_setting() {
+            assert!(!unsafe { is_color_change(0) });
+            for name in [
+                "ImmersiveColorSet",
+                "ImmersiveColorSetExtra",
+                "Immersive",
+                "Policy",
+                "",
+            ] {
+                let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+                assert_eq!(
+                    unsafe { is_color_change(wide.as_ptr() as isize) },
+                    name == "ImmersiveColorSet"
+                );
+            }
         }
     }
 }

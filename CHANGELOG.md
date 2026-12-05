@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Switch the tray icon as soon as the Windows theme changes.
+
 ## v0.3.1 — 2026-12-05
 
 - Return to Messages after signing in through a country Google address.
