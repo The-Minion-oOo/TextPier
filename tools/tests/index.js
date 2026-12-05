@@ -5,6 +5,7 @@ const { before, test } = require('node:test');
 const { runInNewContext } = require('node:vm');
 
 let checkRelease;
+let latestPublishedVersion;
 let updateNotes;
 const updaterConfig = {
   pubkey: 'sample-public-key',
@@ -12,7 +13,7 @@ const updaterConfig = {
 };
 
 before(async () => {
-  ({ checkRelease, updateNotes } = await import('../check-release.mjs'));
+  ({ checkRelease, latestPublishedVersion, updateNotes } = await import('../check-release.mjs'));
 });
 
 function check(overrides = {}) {
@@ -48,21 +49,38 @@ test('rejects a mismatched Tauri version and release tag', () => {
   assert.throws(() => check({ tag: 'v0.1.1' }), /tag must be v0\.1\.0/);
 });
 
-test('requires the app version in each winget manifest', () => {
+test('requires the published version in each winget manifest when preparing a newer release', () => {
   const readWinget = (file) => {
     assert.match(file, /^packaging\/winget\/TextPier\.TextPier/);
-    return "PackageVersion: '0.1.0'\r\nManifestVersion: 1.28.0\r\n";
+    return "PackageVersion: '0.0.9'\r\nManifestVersion: 1.28.0\r\n";
   };
-  assert.equal(check({ readWinget }), '0.1.0');
+  assert.equal(check({ readWinget, publishedVersion: '0.0.9' }), '0.1.0');
+  assert.equal(check({ readWinget: () => 'PackageVersion: 0.1.0\n', publishedVersion: '0.1.0' }), '0.1.0');
+  assert.throws(() => check({ readWinget }), /Supply the latest published TextPier version/);
 
   for (const suffix of ['TextPier.yaml', 'installer.yaml', 'locale.en-US.yaml']) {
-    for (const contents of ['PackageVersion: 0.1.1\n', 'ManifestVersion: 1.28.0\n']) {
+    for (const contents of ['PackageVersion: 0.1.0\n', 'PackageVersion: 0.0.8\n', 'ManifestVersion: 1.28.0\n']) {
       assert.throws(
-        () => check({ readWinget: (file) => file.endsWith(suffix) ? contents : readWinget(file) }),
-        /Set PackageVersion to 0\.1\.0 in packaging\/winget\//,
+        () => check({ publishedVersion: '0.0.9', readWinget: (file) => file.endsWith(suffix) ? contents : readWinget(file) }),
+        /Set PackageVersion to 0\.0\.9 in packaging\/winget\//,
       );
     }
   }
+});
+
+test('reads the latest stable public release from this GitHub repository', async () => {
+  const response = { tag_name: 'v0.0.9', draft: false, prerelease: false };
+  assert.equal(await latestPublishedVersion(async (url) => {
+    assert.equal(url, 'https://api.github.com/repos/The-Minion-oOo/TextPier/releases/latest');
+    return Response.json(response);
+  }), '0.0.9');
+  for (const invalid of [{ draft: true }, { prerelease: true }, { tag_name: 'v0.1.0-beta' }]) {
+    await assert.rejects(
+      latestPublishedVersion(async () => Response.json({ ...response, ...invalid })),
+      /must be public and have a stable version tag/,
+    );
+  }
+  await assert.rejects(latestPublishedVersion(async () => new Response(null, { status: 503 })), /HTTP 503/);
 });
 
 test('requires the updater public key', () => {

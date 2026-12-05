@@ -2,11 +2,13 @@
 
 ## Next release
 
-- Schedule quiet hours or temporarily mute Windows notifications.
-- Choose the global shortcut from the tray.
+## v0.3.0 — 2026-12-05
+
+- Schedule quiet hours or pause Windows notifications.
+- Choose a global shortcut to show or hide TextPier.
 - Match the tray icon to the Windows taskbar theme.
-- Add a resizable compact window and a separate Keep on top setting.
-- Translate TextPier menus, dialogs and notifications into eight more languages.
+- Keep a compact, resizable window on top.
+- Show TextPier menus, dialogs and notifications in nine languages.
 
 ## v0.2.2 — 2026-12-04
 
