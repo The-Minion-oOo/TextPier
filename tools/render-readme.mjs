@@ -32,7 +32,7 @@ try {
   await page.goto(pathToFileURL(path.join(root, 'site/index.html')).href);
   const illustrations = await page.evaluate(() => {
     const art = {};
-    for (const name of ['stage', 'desktop', 'toast']) {
+    for (const name of ['desktop', 'toast']) {
       const original = document.querySelector('.' + name);
       const clone = original.cloneNode(true);
       for (const image of clone.querySelectorAll('img')) image.src = '../site/icon.svg';
@@ -41,10 +41,9 @@ try {
     return art;
   });
   await page.goto(pathToFileURL(path.join(root, 'tools/readme-preview.html')).href);
-  await page.evaluate(({ art: { stage, desktop, toast }, strings, values, notes }) => {
+  await page.evaluate(({ art: { desktop, toast }, strings, values, notes }) => {
     const hero = document.querySelector('#hero');
     hero.innerHTML = desktop;
-    hero.firstElementChild.insertAdjacentHTML('afterbegin', stage);
     document.querySelector('#tray').append(hero.querySelector('.tray-menu').cloneNode(true));
     document.querySelector('#toast').innerHTML = toast;
 
@@ -75,6 +74,13 @@ try {
 
   for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const aligned = await page.locator('#hero').evaluate((hero) => {
+      const appWindow = hero.querySelector('.window').getBoundingClientRect();
+      const tray = hero.querySelector('.tray-menu').getBoundingClientRect();
+      const toast = hero.querySelector('.toast').getBoundingClientRect();
+      return Math.abs(appWindow.top - tray.top) < 1 && Math.abs(appWindow.bottom - toast.bottom) < 1;
+    });
+    if (!aligned) throw new Error('The hero window does not align with the tray menu and toast.');
     for (const panel of ['hero', 'tray', 'update', 'about', 'toast']) {
       await capture('#' + panel, panel + '-' + theme);
     }

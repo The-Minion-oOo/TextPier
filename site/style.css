@@ -16,7 +16,6 @@
   --btn-text: #fdf6ea;
   --glow-a: rgb(255 208 150 / 0.55);
   --glow-b: rgb(64 140 156 / 0.22);
-  --frame-glow: rgb(255 190 120 / 0.35);
   --code-bg: rgb(21 52 60 / 0.06);
   --header-bg: rgb(247 245 241 / 0.72);
   --win-bg: #ffffff;
@@ -52,7 +51,6 @@
     --btn-text: #0b1214;
     --glow-a: rgb(80 170 190 / 0.32);
     --glow-b: rgb(255 208 150 / 0.12);
-    --frame-glow: rgb(80 170 190 / 0.35);
     --code-bg: rgb(255 255 255 / 0.05);
     --header-bg: rgb(7 11 12 / 0.7);
     --win-bg: #11191b;
@@ -86,7 +84,6 @@
   --btn-text: #0b1214;
   --glow-a: rgb(80 170 190 / 0.32);
   --glow-b: rgb(255 208 150 / 0.12);
-  --frame-glow: rgb(80 170 190 / 0.35);
   --code-bg: rgb(255 255 255 / 0.05);
   --header-bg: rgb(7 11 12 / 0.7);
   --win-bg: #11191b;
@@ -291,25 +288,11 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .sub-links a:hover { color: var(--text); }
 
 /* App window mockup */
-.stage {
-  position: relative;
-  margin: 64px auto 0;
-  max-width: 940px;
-  padding: 10px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, var(--border-strong), transparent 70%);
-}
-.stage::before {
-  content: "";
-  position: absolute;
-  inset: 10% 8% -4%;
-  background: var(--frame-glow);
-  filter: blur(70px);
-  z-index: -1;
-  border-radius: 50%;
-}
-
 .window {
+  grid-area: window;
+  display: grid;
+  grid-template-rows: 36px minmax(0, 1fr);
+  min-width: 0;
   text-align: left;
   border-radius: 9px;
   overflow: hidden;
@@ -341,7 +324,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   stroke-linecap: round;
 }
 
-.win-body { display: grid; grid-template-columns: 280px 1fr; height: 400px; }
+.win-body { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
 
 .convos {
   background: var(--win-side);
@@ -414,12 +397,17 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .desktop {
   --desktop-inset: 24px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: 1fr 50px;
+  grid-template-columns: minmax(0, 1fr) minmax(244px, 28%);
+  grid-template-rows: 1fr auto 50px;
+  grid-template-areas:
+    "window tray"
+    "window toast"
+    "taskbar taskbar";
   gap: 16px;
   padding: 24px var(--desktop-inset) 0;
-  margin-top: 48px;
-  height: 440px;
+  margin: 64px auto 0;
+  height: 548px;
+  text-align: left;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--border-strong);
@@ -443,7 +431,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .toast-actions svg { width: 16px; height: 16px; fill: currentColor; }
 .toast-actions path { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
 .toast p { margin: 2px 0 0; color: var(--muted); }
-.desktop > .toast { grid-area: 1 / 2; align-self: end; justify-self: end; }
+.desktop > .toast { grid-area: toast; width: 100%; }
 
 .tray-menu {
   width: min(100%, 252px);
@@ -457,7 +445,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   display: flex;
   flex-direction: column;
 }
-.desktop > .tray-menu { grid-area: 1 / 1; align-self: end; }
+.desktop > .tray-menu { grid-area: tray; align-self: start; width: 100%; }
 .tray-menu > span { padding: 3px 22px 3px 25px; border-radius: 5px; position: relative; white-space: nowrap; }
 .tray-menu > span:first-child { background: var(--code-bg); }
 .tray-menu .sep { padding: 0; height: 1px; margin: 4px 6px; background: var(--border); }
@@ -476,7 +464,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 
 .taskbar {
   position: relative;
-  grid-column: 1 / -1;
+  grid-area: taskbar;
   margin-inline: calc(-1 * var(--desktop-inset));
   display: flex;
   align-items: center;
@@ -651,7 +639,22 @@ footer p { max-width: 78ch; margin: 0; }
   .bento { grid-template-columns: 1fr 1fr; }
   .card.wide { grid-column: span 2; }
   .steps, .split { grid-template-columns: 1fr; }
-  .win-body { grid-template-columns: 220px 1fr; }
+  .win-body { grid-template-columns: 220px minmax(0, 1fr); }
+}
+
+@media (max-width: 860px) {
+  .desktop {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 50px;
+    grid-template-areas:
+      "window"
+      "tray"
+      "toast"
+      "taskbar";
+  }
+  .desktop > .window { min-height: 400px; }
+  .desktop > .tray-menu, .desktop > .toast { justify-self: end; width: min(100%, 300px); }
 }
 
 @media (max-width: 640px) {
@@ -660,8 +663,7 @@ footer p { max-width: 78ch; margin: 0; }
   .top nav { gap: 10px; }
   .hero { padding-top: 48px; }
   .block { padding-top: 88px; }
-  .stage { padding: 6px; margin-top: 44px; }
-  .win-body { grid-template-columns: 1fr; height: 340px; }
+  .win-body { grid-template-columns: minmax(0, 1fr); }
   .convos { display: none; }
   .bento { grid-template-columns: 1fr; }
   .card.wide { grid-column: auto; }
@@ -671,13 +673,9 @@ footer p { max-width: 78ch; margin: 0; }
   .win-ctrls > span { width: 37px; }
   .desktop {
     --desktop-inset: 16px;
-    height: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 50px;
+    margin-top: 44px;
     padding-top: 16px;
   }
-  .desktop > .tray-menu { justify-self: end; width: min(100%, 300px); }
-  .desktop > .toast { grid-area: 2 / 1; }
   .taskbar > .tb-app:not(.me) { display: none; }
 }
 
