@@ -1,12 +1,17 @@
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use chrono::{DateTime, Local, TimeZone};
 use tauri::{
     AppHandle, Manager, Url, WebviewWindow, WindowEvent,
-    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
+    menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
 use crate::{
     MAIN_WINDOW, autostart, focus_existing_window, notify, open_in_browser,
-    settings::SettingsStore, shortcut, update,
+    quiet::{self, Pause, QuietUntil},
+    settings::{QuietPreferences, SettingsStore},
+    shortcut, update,
 };
 
 const TRAY_ID: &str = "textpier";
@@ -20,12 +25,108 @@ const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
 const ABOUT: &str = "about";
 const QUIT: &str = "quit";
 const PROJECT_URL: &str = "https://github.com/The-Minion-oOo/TextPier";
+const PAUSE_HOUR: &str = "pause-hour";
+const PAUSE_TOMORROW: &str = "pause-tomorrow";
+const QUIET_PRESETS: [(&str, &str, Option<quiet::Hours>); 5] = [
+    ("quiet-off", "Off", None),
+    ("quiet-22-07", "22:00–07:00", Some((22, 7))),
+    ("quiet-23-07", "23:00–07:00", Some((23, 7))),
+    ("quiet-21-08", "21:00–08:00", Some((21, 8))),
+    ("quiet-00-08", "00:00–08:00", Some((0, 8))),
+];
 
 struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
     hotkey: CheckMenuItem<tauri::Wry>,
     start_at_login: CheckMenuItem<tauri::Wry>,
     automatic_updates: CheckMenuItem<tauri::Wry>,
+    quiet: QuietMenu,
+}
+
+#[derive(Clone)]
+struct QuietMenu {
+    presets: Vec<CheckMenuItem<tauri::Wry>>,
+    hour: CheckMenuItem<tauri::Wry>,
+    tomorrow: CheckMenuItem<tauri::Wry>,
+}
+
+#[derive(Default)]
+struct TrayUnread(AtomicU32);
+
+impl QuietMenu {
+    fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
+        let menu = Submenu::new(app, "Quiet hours", true)?;
+        let mut presets = Vec::new();
+        for (id, label, _) in QUIET_PRESETS {
+            let item = CheckMenuItem::with_id(app, id, label, true, false, None::<&str>)?;
+            menu.append(&item)?;
+            presets.push(item);
+        }
+        let hour = CheckMenuItem::with_id(
+            app,
+            PAUSE_HOUR,
+            "Pause notifications for 1 hour",
+            true,
+            false,
+            None::<&str>,
+        )?;
+        let tomorrow = CheckMenuItem::with_id(
+            app,
+            PAUSE_TOMORROW,
+            "Pause until tomorrow 08:00",
+            true,
+            false,
+            None::<&str>,
+        )?;
+        menu.append_items(&[&PredefinedMenuItem::separator(app)?, &hour, &tomorrow])?;
+        let checks = Self {
+            presets,
+            hour,
+            tomorrow,
+        };
+        checks.refresh(app);
+        Ok((menu, checks))
+    }
+
+    fn refresh(&self, app: &AppHandle) {
+        let preferences = quiet_preferences(app);
+        let pause = quiet::active_pause(Local::now().timestamp(), preferences.paused_until)
+            .and(preferences.pause_kind);
+        let choices = self
+            .presets
+            .iter()
+            .zip(QUIET_PRESETS)
+            .map(|(item, (_, _, range))| (item, preferences.quiet_hours == range));
+        for (item, selected) in choices.chain([
+            (&self.hour, pause == Some(Pause::Hour)),
+            (&self.tomorrow, pause == Some(Pause::Tomorrow)),
+        ]) {
+            if item.set_checked(selected).is_err() {
+                log::warn!("Could not update the quiet hours menu.");
+            }
+        }
+    }
+
+    fn select(&self, app: &AppHandle, id: &str) {
+        let Some(settings) = app.try_state::<SettingsStore>() else {
+            return;
+        };
+        if let Some((_, _, range)) = QUIET_PRESETS.iter().find(|preset| preset.0 == id) {
+            settings.set_quiet_hours(*range);
+        } else {
+            let pause = match id {
+                PAUSE_HOUR => Pause::Hour,
+                PAUSE_TOMORROW => Pause::Tomorrow,
+                _ => return,
+            };
+            let now = Local::now();
+            if let Some(end) = quiet::pause_end(&now, pause) {
+                settings.toggle_pause(now.timestamp(), pause, end);
+            }
+        }
+        self.refresh(app);
+        refresh_tooltip(app);
+    }
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
@@ -35,10 +136,12 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
         .ok_or_else(|| std::io::Error::other("The tray icon is missing."))?;
     let (menu, checks) = build_menu(app)?;
     let login_check = checks.start_at_login.clone();
+    let quiet_check = checks.quiet.clone();
+    app.manage(TrayUnread::default());
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
-        .tooltip("TextPier")
+        .tooltip(tooltip(0, &Local::now(), quiet_preferences(app)))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .show_menu_on_right_click(false)
@@ -86,25 +189,29 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             }
             ABOUT => show_about(app),
             QUIT => app.exit(0),
-            _ => {}
+            id => checks.quiet.select(app, id),
         })
         .on_tray_icon_event(move |tray, event| {
-            if let TrayIconEvent::Click {
-                button,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                match button {
-                    MouseButton::Left => toggle_main_window(tray.app_handle()),
+            let app = tray.app_handle();
+            match event {
+                TrayIconEvent::Enter { .. } => refresh_tooltip(app),
+                TrayIconEvent::Click {
+                    button,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => match button {
+                    MouseButton::Left => toggle_main_window(app),
                     MouseButton::Right => {
                         refresh_start_at_login(&login_check);
+                        quiet_check.refresh(app);
+                        refresh_tooltip(app);
                         if tray.show_menu().is_err() {
                             log::warn!("Could not open the tray menu.");
                         }
                     }
                     _ => {}
-                }
+                },
+                _ => {}
             }
         })
         .build(app)?;
@@ -154,6 +261,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, QUIT, "Quit TextPier", true, None::<&str>)?;
+    let (quiet_hours, quiet) = QuietMenu::build(app)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -161,6 +269,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &reload,
             &PredefinedMenuItem::separator(app)?,
             &previews,
+            &quiet_hours,
             &hotkey,
             &start_at_login,
             &PredefinedMenuItem::separator(app)?,
@@ -178,6 +287,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             hotkey,
             start_at_login,
             automatic_updates,
+            quiet,
         },
     ))
 }
@@ -272,14 +382,75 @@ fn hide_window(window: &WebviewWindow) -> bool {
 }
 
 pub fn set_unread(app: &AppHandle, count: u32) {
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let tooltip = if count == 0 {
-            "TextPier".into()
-        } else {
-            format!("TextPier: {count} unread")
-        };
+    if let Some(unread) = app.try_state::<TrayUnread>() {
+        unread.0.store(count, Ordering::Relaxed);
+        refresh_tooltip(app);
+    }
+}
+
+fn quiet_preferences(app: &AppHandle) -> QuietPreferences {
+    app.try_state::<SettingsStore>()
+        .map(|settings| settings.quiet_preferences())
+        .unwrap_or_default()
+}
+
+fn refresh_tooltip(app: &AppHandle) {
+    if let (Some(tray), Some(unread)) = (app.tray_by_id(TRAY_ID), app.try_state::<TrayUnread>()) {
+        let count = unread.0.load(Ordering::Relaxed);
+        let tooltip = tooltip(count, &Local::now(), quiet_preferences(app));
         if tray.set_tooltip(Some(tooltip)).is_err() {
             log::warn!("Could not update the tray tooltip.");
         }
+    }
+}
+
+fn tooltip<Tz: TimeZone>(count: u32, now: &DateTime<Tz>, preferences: QuietPreferences) -> String {
+    let mut text = if count == 0 {
+        "TextPier".into()
+    } else {
+        format!("TextPier: {count} unread")
+    };
+    match quiet::quiet_until(now, preferences.quiet_hours, preferences.paused_until) {
+        Some(QuietUntil::Scheduled(hour)) => {
+            text.push_str(&format!(" · Quiet hours until {hour:02}:00"))
+        }
+        Some(QuietUntil::Paused(end)) => {
+            let end = end.with_timezone(&now.timezone()).naive_local();
+            let time = end.format("%H:%M");
+            if end.date() == now.date_naive() {
+                text.push_str(&format!(" · Paused until {time}"));
+            } else {
+                text.push_str(&format!(" · Paused until {} {time}", end.format("%b %d")));
+            }
+        }
+        None => {}
+    }
+    text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tooltip_keeps_the_unread_count_during_quiet_time() -> chrono::ParseResult<()> {
+        let now = DateTime::parse_from_rfc3339("2026-01-02T01:00:00+00:00")?;
+        let preferences = QuietPreferences {
+            quiet_hours: Some((22, 7)),
+            ..QuietPreferences::default()
+        };
+        assert_eq!(
+            tooltip(3, &now, preferences),
+            "TextPier: 3 unread · Quiet hours until 07:00"
+        );
+        let paused = QuietPreferences {
+            paused_until: Some(now.timestamp() + 3_600),
+            ..preferences
+        };
+        assert_eq!(
+            tooltip(3, &now, paused),
+            "TextPier: 3 unread · Paused until 02:00"
+        );
+        Ok(())
     }
 }

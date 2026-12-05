@@ -24,6 +24,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 6 | Code signing (for example SignPath for open source) | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
 | 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | In progress |
 | 8 | macOS and Linux builds | — | Idea |
+| 9 | Quiet hours and one-off notification pauses | [#60](https://github.com/The-Minion-oOo/TextPier/issues/60) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
@@ -42,7 +43,6 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
 
 Not committed to. I move an item into the status table once it is agreed.
 
-- Do-not-disturb hours that pause toasts.
 - A setting to change the global shortcut.
 - A compact "mini window" mode that stays on top.
 - Tray icon variants that match a light or dark taskbar.

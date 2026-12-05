@@ -26,7 +26,7 @@ flowchart LR
     A[Messages for Web] -->|Page title| B[Unread command]
     A -->|Web notification| C[Notification command]
     B --> D[Taskbar badge and tray tooltip]
-    C --> E[Windows toast]
+    C -->|Outside quiet time| E[Windows toast]
     E -->|Banner click| F[Restore and focus TextPier]
 ```
 
@@ -34,15 +34,18 @@ flowchart LR
 | --- | --- |
 | `bridge` | Check the caller, validate the unread count and preview text, and rate-limit toasts |
 | `badge` | Draw the Windows taskbar overlay |
-| `tray` | Manage the menu, window visibility, startup option and unread tooltip |
-| `settings` | Save the preview and shortcut preferences and whether the tray hint has shown |
-| `notify` | Send native toasts and restore the window on a banner click |
+| `tray` | Manage the menu, window visibility, startup option and unread and quiet time tooltip |
+| `settings` | Save preview, quiet hours and shortcut preferences and whether the tray hint has shown |
+| `quiet` | Compare daily ranges with the local clock and one-off pauses with their saved end time |
+| `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
 | `shortcut` | Register Ctrl+Alt+Shift+M and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
 
 I use the Tauri notification plugin from Rust. The Windows installer registers
 the TextPier name and icon for notifications. The plugin reports clicks while
 the toast banner is on screen. It does not report clicks in Notification Center.
+The bridge checks quiet time before spending a rate-limit token. Missed toasts
+are dropped. The unread badge and tray tooltip keep updating during quiet time.
 
 The global shortcut, autostart, window-state and dialog plugins run from Rust.
 The tray reads start-at-login status from the autostart plugin each time the
