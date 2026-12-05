@@ -12,6 +12,7 @@ use crate::{
     quiet::{self, Pause, QuietUntil},
     settings::{QuietPreferences, SettingsStore},
     shortcut::{self, HotkeyPreset},
+    tray_theme::{self, TrayTheme},
     update,
 };
 
@@ -173,10 +174,8 @@ impl QuietMenu {
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .ok_or_else(|| std::io::Error::other("The tray icon is missing."))?;
+    let theme = TrayTheme::current();
+    let icon = theme.icon()?;
     let (menu, checks) = build_menu(app)?;
     let login_check = checks.start_at_login.clone();
     let quiet_check = checks.quiet.clone();
@@ -239,6 +238,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                 } => match button {
                     MouseButton::Left => toggle_main_window(app),
                     MouseButton::Right => {
+                        tray_theme::refresh(app, TRAY_ID);
                         refresh_start_at_login(&login_check);
                         quiet_check.refresh(app);
                         refresh_tooltip(app);
@@ -252,6 +252,7 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build(app)?;
+    tray_theme::install(app, TRAY_ID, theme);
     Ok(())
 }
 

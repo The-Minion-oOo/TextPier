@@ -64,6 +64,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Close the window to keep TextPier in the tray. Select **Quit TextPier** to exit.
 - Launch TextPier again to focus the existing window.
 - Choose a global shortcut to show or hide TextPier from any app.
+- See a tray icon that matches the light or dark Windows taskbar.
 - Keep your window position and size between launches and follow the Windows theme.
 
 ### Notifications
