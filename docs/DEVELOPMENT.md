@@ -71,6 +71,21 @@ node tools/render-readme.mjs $renderTools
 The PNGs go to `docs/images/`. Upload [the social preview](images/social-preview.png)
 under **Settings → General → Social preview** in the GitHub repository.
 
+## Installer artwork
+
+Edit the [installer SVGs](../assets/installer/) and use the same Chrome and
+Playwright setup as the README illustrations.
+
+```powershell
+node tools/render-installer-art.mjs $renderTools
+```
+
+The script embeds the [app icon](../assets/icon.svg) and writes 24-bit BMPs
+beside the SVGs. The NSIS header is 150 × 57 and its sidebar is 164 × 314.
+The WiX banner is 493 × 58 and its dialog background is 493 × 312.
+Keep the text area of each image light. Windows scales the bitmaps with
+the installer dialogs.
+
 ## Making a change
 
 Keep each change to one scope. When behavior changes, update the matching docs

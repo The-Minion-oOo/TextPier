@@ -134,7 +134,7 @@ Var InPlaceUpgrade
 !include "shortcuts.nsh"
 
 Name "${PRODUCTNAME}"
-BrandingText "${COPYRIGHT}"
+BrandingText "TextPier"
 OutFile "${OUTFILE}"
 
 ; We don't actually use this value as default install path,
@@ -191,6 +191,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 ; Installer sidebar image
 !if "${SIDEBARIMAGE}" != ""
   !define MUI_WELCOMEFINISHPAGE_BITMAP "${SIDEBARIMAGE}"
+  !define MUI_UNWELCOMEFINISHPAGE_BITMAP "${SIDEBARIMAGE}"
 !endif
 
 ; Enable header images for installer and uninstaller pages when either image is configured.
@@ -198,6 +199,9 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
   !define MUI_HEADERIMAGE
 !else if "${UNINSTALLERHEADERIMAGE}" != ""
   !define MUI_HEADERIMAGE
+!endif
+!ifdef MUI_HEADERIMAGE
+  !define MUI_HEADERIMAGE_RIGHT
 !endif
 
 ; Installer header image
@@ -265,6 +269,8 @@ Page custom PageReinstallOrUpdate PageLeaveReinstall
 ; Don't auto jump to finish page after installation page,
 ; because the installation page has useful info that can be used debug any issues with the installer.
 !define MUI_FINISHPAGE_NOAUTOCLOSE
+!define MUI_FINISHPAGE_TITLE "$(setupFinishTitle)"
+!define MUI_FINISHPAGE_TEXT "$(setupFinishText)"
 ; Use show readme button in the finish page as a button create a desktop shortcut
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(createDesktop)"
@@ -325,21 +331,44 @@ FunctionEnd
 ; 2. Uninstalling Page
 !insertmacro MUI_UNPAGE_INSTFILES
 
+; 3. Finish Page
+!define MUI_PAGE_CUSTOMFUNCTION_PRE un.SkipIfPassive
+!insertmacro MUI_UNPAGE_FINISH
+
 ;Languages
 ; PageReinstall reads the misspelled `choowHowToInstall` as a fallback, and makensis warns
-; about a language string that is read but never set, so default it to an empty string for
-; every language. This runs before the language files are included, so a custom language
+; about a language string that is read but never set, so make it an alias for
+; the current string. This runs before the language files are included, so a custom language
 ; file that only defines the old spelling overrides the default and the fallback shows its
 ; text. `0` as the language id means the language inserted right above.
 ; TODO: remove the `choowHowToInstall` fallback in a future major version
 {{#each languages}}
 !insertmacro MUI_LANGUAGE "{{this}}"
-LangString choowHowToInstall 0 ""
+LangString choowHowToInstall 0 "$(chooseHowToInstall)"
 {{/each}}
 !insertmacro MUI_RESERVEFILE_LANGDLL
 {{#each language_files}}
   !include "{{this}}"
 {{/each}}
+
+LangString setupFinishTitle ${LANG_ENGLISH} "TextPier is ready"
+LangString setupFinishText ${LANG_ENGLISH} "Choose Finish to close setup."
+LangString setupFinishTitle ${LANG_SPANISH} "TextPier está listo"
+LangString setupFinishText ${LANG_SPANISH} "Selecciona Finalizar para cerrar el instalador."
+LangString setupFinishTitle ${LANG_FRENCH} "TextPier est prêt"
+LangString setupFinishText ${LANG_FRENCH} "Sélectionnez Terminer pour fermer le programme d’installation."
+LangString setupFinishTitle ${LANG_GERMAN} "TextPier ist bereit"
+LangString setupFinishText ${LANG_GERMAN} "Wählen Sie Fertig stellen, um das Setup zu schließen."
+LangString setupFinishTitle ${LANG_PORTUGUESEBR} "O TextPier está pronto"
+LangString setupFinishText ${LANG_PORTUGUESEBR} "Selecione Concluir para fechar o instalador."
+LangString setupFinishTitle ${LANG_ITALIAN} "TextPier è pronto"
+LangString setupFinishText ${LANG_ITALIAN} "Seleziona Fine per chiudere il programma di installazione."
+LangString setupFinishTitle ${LANG_JAPANESE} "TextPier の準備ができました"
+LangString setupFinishText ${LANG_JAPANESE} "完了を選んでセットアップを閉じます。"
+LangString setupFinishTitle ${LANG_SIMPCHINESE} "TextPier 已准备就绪"
+LangString setupFinishText ${LANG_SIMPCHINESE} "选择“完成”关闭安装程序。"
+LangString setupFinishTitle ${LANG_HINDI} "TextPier तैयार है"
+LangString setupFinishText ${LANG_HINDI} "सेटअप बंद करने के लिए समाप्त करें चुनें।"
 
 Function .onInit
   ${GetOptions} $CMDLINE "/P" $PassiveMode

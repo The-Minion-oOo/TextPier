@@ -36,7 +36,21 @@
       },
       "nsis": {
         "installMode": "currentUser",
-        "template": "windows/installer.nsi"
+        "template": "windows/installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "../assets/installer/nsis-header.bmp",
+        "uninstallerHeaderImage": "../assets/installer/nsis-header.bmp",
+        "sidebarImage": "../assets/installer/nsis-sidebar.bmp",
+        "languages": ["English", "Spanish", "French", "German", "PortugueseBR", "Italian", "Japanese", "SimpChinese", "Hindi"],
+        "customLanguageFiles": {
+          "Hindi": "windows/Hindi.nsh"
+        },
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "bannerPath": "../assets/installer/wix-banner.bmp",
+        "dialogImagePath": "../assets/installer/wix-dialog.bmp"
       }
     },
     "icon": [
