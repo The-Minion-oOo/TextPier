@@ -7,6 +7,16 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
+use crate::quiet::{self, Pause};
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(default)]
+pub struct QuietPreferences {
+    pub quiet_hours: Option<quiet::Hours>,
+    pub paused_until: Option<i64>,
+    pub pause_kind: Option<Pause>,
+}
+
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(default)]
 pub struct Settings {
@@ -15,6 +25,8 @@ pub struct Settings {
     pub hotkey_enabled: bool,
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
+    #[serde(flatten)]
+    pub quiet: QuietPreferences,
 }
 
 impl Default for Settings {
@@ -25,6 +37,7 @@ impl Default for Settings {
             hotkey_enabled: true,
             automatic_update_checks: true,
             last_update_check: None,
+            quiet: QuietPreferences::default(),
         }
     }
 }
@@ -99,6 +112,36 @@ impl SettingsStore {
             .lock()
             .map(|settings| (settings.automatic_update_checks, settings.last_update_check))
             .unwrap_or_default()
+    }
+
+    pub fn quiet_preferences(&self) -> QuietPreferences {
+        self.current
+            .lock()
+            .map(|settings| settings.quiet)
+            .unwrap_or_default()
+    }
+
+    pub fn set_quiet_hours(&self, quiet_hours: Option<quiet::Hours>) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.quiet.quiet_hours = quiet_hours;
+            self.persist(&settings);
+        }
+    }
+
+    pub fn toggle_pause(&self, now: i64, kind: Pause, end: i64) {
+        if let Ok(mut settings) = self.current.lock() {
+            let pause = &mut settings.quiet;
+            if pause.pause_kind == Some(kind)
+                && quiet::active_pause(now, pause.paused_until).is_some()
+            {
+                pause.paused_until = None;
+                pause.pause_kind = None;
+            } else {
+                pause.paused_until = Some(end);
+                pause.pause_kind = Some(kind);
+            }
+            self.persist(&settings);
+        }
     }
 
     pub fn set_automatic_update_checks(&self, enabled: bool) {
@@ -177,6 +220,29 @@ mod tests {
         let path = directory.path().join("settings.json");
         fs::write(&path, "{")?;
         assert_eq!(Settings::load(&path), Settings::default());
+        Ok(())
+    }
+
+    #[test]
+    fn keeps_quiet_hours_and_toggles_the_saved_pause_after_relaunch() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let store = SettingsStore::open(directory.path().to_path_buf());
+        store.set_quiet_hours(Some((22, 7)));
+        store.toggle_pause(100, Pause::Hour, 3_700);
+        let reopened = SettingsStore::open(directory.path().to_path_buf());
+        assert_eq!(
+            reopened.quiet_preferences(),
+            QuietPreferences {
+                quiet_hours: Some((22, 7)),
+                paused_until: Some(3_700),
+                pause_kind: Some(Pause::Hour),
+            }
+        );
+        reopened.toggle_pause(150, Pause::Hour, 3_750);
+        assert_eq!(reopened.quiet_preferences().paused_until, None);
+        reopened.toggle_pause(200, Pause::Tomorrow, 8_000);
+        reopened.toggle_pause(8_000, Pause::Tomorrow, 16_000);
+        assert_eq!(reopened.quiet_preferences().paused_until, Some(16_000));
         Ok(())
     }
 

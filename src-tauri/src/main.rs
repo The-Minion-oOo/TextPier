@@ -7,6 +7,7 @@ mod bridge;
 mod nav;
 mod notify;
 mod placement;
+mod quiet;
 mod settings;
 mod shortcut;
 mod tray;

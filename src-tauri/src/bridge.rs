@@ -85,6 +85,9 @@ pub fn notify(
     if !from_messages(&window) || !matches!(tray::is_visible_and_focused(&window), Ok(false)) {
         return;
     }
+    if notify::is_quiet(&settings) {
+        return;
+    }
 
     let allowed = bucket
         .lock()

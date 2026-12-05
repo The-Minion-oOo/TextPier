@@ -19,6 +19,7 @@ license terms and notices.
 | [rfd](https://crates.io/crates/rfd) | MIT |
 | [winreg](https://crates.io/crates/winreg) | MIT |
 | [log](https://crates.io/crates/log) | Apache-2.0 or MIT |
+| [chrono](https://crates.io/crates/chrono) | Apache-2.0 or MIT |
 
 The Windows setup template comes from tauri-bundler 2.11.0 under its
 [MIT license](src-tauri/windows/TAURI-LICENSE.md).
