@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.3.2 — 2026-12-05
+
 - Switch the tray icon as soon as the Windows theme changes.
 
 ## v0.3.1 — 2026-12-05
