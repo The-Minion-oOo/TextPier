@@ -39,7 +39,7 @@
   "update_check_failed": "Impossible de rechercher des mises à jour de TextPier. Réessayez plus tard.",
   "version_available": "TextPier {version} est disponible. Vous avez la version {current}.",
   "whats_new": "Nouveautés :",
-  "update_prompt": "Installer maintenant ? TextPier va redémarrer.",
+  "update_question": "Installer maintenant ? TextPier va redémarrer.",
   "install": "Installer",
   "later": "Plus tard",
   "release_notes": "Notes de version",

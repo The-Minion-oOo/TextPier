@@ -39,7 +39,7 @@
   "update_check_failed": "TextPier के अपडेट नहीं देखे जा सके। बाद में फिर कोशिश करें।",
   "version_available": "TextPier {version} उपलब्ध है। आपका मौजूदा वर्शन {current} है।",
   "whats_new": "नया क्या है:",
-  "update_prompt": "अभी इंस्टॉल करें? TextPier फिर से शुरू होगा।",
+  "update_question": "अभी इंस्टॉल करें? TextPier फिर से शुरू होगा।",
   "install": "इंस्टॉल करें",
   "later": "बाद में",
   "release_notes": "रिलीज़ नोट",

@@ -39,7 +39,7 @@
   "update_check_failed": "无法检查 TextPier 更新。请稍后重试。",
   "version_available": "TextPier {version} 已发布。你当前使用的是 {current}。",
   "whats_new": "更新内容：",
-  "update_prompt": "现在安装吗？TextPier 将重新启动。",
+  "update_question": "现在安装吗？TextPier 将重新启动。",
   "install": "安装",
   "later": "稍后",
   "release_notes": "发行说明",

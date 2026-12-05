@@ -39,7 +39,7 @@
   "update_check_failed": "Could not check for TextPier updates. Try again later.",
   "version_available": "TextPier {version} is available. You have {current}.",
   "whats_new": "What's new:",
-  "update_prompt": "Install it now? TextPier will restart.",
+  "update_question": "Install it now? TextPier will restart.",
   "install": "Install",
   "later": "Later",
   "release_notes": "Release notes",

@@ -166,7 +166,7 @@ async fn offer_install(app: &AppHandle, update: Update) {
         description.push_str(&notes);
     }
     description.push_str("\n\n");
-    description.push_str(locale.text("update_prompt"));
+    description.push_str(locale.text("update_question"));
 
     loop {
         let choice = AsyncMessageDialog::new()
