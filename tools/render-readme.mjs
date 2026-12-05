@@ -1,7 +1,8 @@
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { updateNotes } from './check-release.mjs';
 
 const [toolsDirectory] = process.argv.slice(2);
 if (!toolsDirectory) throw new Error('Supply the directory containing playwright-core.');
@@ -14,6 +15,12 @@ const { chromium } = require('playwright-core');
 const root = fileURLToPath(new URL('..', import.meta.url));
 const output = path.join(root, 'docs/images');
 await mkdir(output, { recursive: true });
+const changelog = await readFile(path.join(root, 'CHANGELOG.md'), 'utf8');
+const [release, previous] = [...changelog.matchAll(/^## (v\d+\.\d+\.\d+) — /gm)].map((match) => match[1]);
+if (!release || !previous) throw new Error('Add two release headings to render the update example.');
+const strings = JSON.parse(await readFile(path.join(root, 'src-tauri/locales/en.json'), 'utf8'));
+const values = { version: release.slice(1), current: previous.slice(1), shortcut: 'Ctrl+Alt+Shift+M' };
+const notes = updateNotes(changelog, release).split('\n').map((line) => line.slice(2));
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
@@ -34,15 +41,27 @@ try {
     return art;
   });
   await page.goto(pathToFileURL(path.join(root, 'tools/readme-preview.html')).href);
-  await page.evaluate(({ stage, desktop, toast }) => {
+  await page.evaluate(({ art: { stage, desktop, toast }, strings, values, notes }) => {
     const hero = document.querySelector('#hero');
     hero.innerHTML = desktop;
     hero.firstElementChild.insertAdjacentHTML('afterbegin', stage);
-    const [open, reload] = hero.querySelectorAll('.tray-menu > span');
-    open.textContent = 'Open TextPier';
-    reload.textContent = 'Reload';
+    document.querySelector('#tray').append(hero.querySelector('.tray-menu').cloneNode(true));
     document.querySelector('#toast').innerHTML = toast;
-  }, illustrations);
+
+    const text = (key) => strings[key].replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+    function appendText(container, tag, content) {
+      const element = document.createElement(tag);
+      element.textContent = content;
+      container.append(element);
+    }
+    for (const element of document.querySelectorAll('[data-text]')) {
+      element.textContent = text(element.dataset.text);
+    }
+    const about = document.querySelector('[data-paragraphs]');
+    for (const paragraph of text(about.dataset.paragraphs).split('\n\n')) appendText(about, 'p', paragraph);
+    const changes = document.querySelector('#update ul');
+    for (const note of notes) appendText(changes, 'li', note);
+  }, { art: illustrations, strings, values, notes });
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].map((image) => image.decode()));

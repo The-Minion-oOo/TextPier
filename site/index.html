@@ -58,7 +58,11 @@
         <div class="window" role="img" aria-label="Illustration of the TextPier window showing a conversation list and an open chat with made-up messages">
           <div class="win-bar">
             <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier</span>
-            <span class="win-ctrls"><i></i><i></i><i class="x"></i></span>
+            <span class="win-ctrls" aria-hidden="true">
+              <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
+              <span><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg></span>
+              <span><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></span>
+            </span>
           </div>
           <div class="win-body">
             <aside class="convos">
@@ -78,7 +82,10 @@
                 <p class="in">See you at 7?</p>
                 <p class="out">See you at 7</p>
               </div>
-              <div class="compose"><span>Text message</span><i></i></div>
+              <div class="compose">
+                <span>Text message</span>
+                <span class="compose-send" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.2 2.6 14 8 2.2 13.4 3.7 8 2.2 2.6ZM3.7 8H9"/></svg></span>
+              </div>
             </div>
           </div>
         </div>
@@ -90,19 +97,31 @@
       <h2 id="desk-title">Close the window.<br><span class="grad">TextPier keeps listening.</span></h2>
       <p class="lede left">Closing the window sends TextPier to the tray. New messages show as Windows toasts, and the badge counts what's unread. Press Ctrl+Alt+Shift+M to bring the window back.</p>
 
-      <div class="desktop" role="img" aria-label="Illustration of a Windows desktop with a TextPier notification and the TextPier tray icon showing two unread conversations">
+      <div class="desktop" role="img" aria-label="Illustration of the TextPier tray menu, a Windows notification and a taskbar button with two unread conversations">
         <div class="toast">
-          <div class="toast-head"><img src="icon.svg" alt="" width="14" height="14"> TextPier <span>now</span></div>
-          <b>Maya</b>
+          <div class="toast-head">
+            <img src="icon.svg" alt="" width="16" height="16"> TextPier
+            <span class="toast-actions" aria-hidden="true">
+              <svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="13" cy="8" r="1"/></svg>
+              <svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg>
+            </span>
+          </div>
+          <strong>Maya</strong>
           <p>See you at 7?</p>
         </div>
         <div class="tray-menu">
-          <span>Show TextPier</span>
-          <span>Reload Messages</span>
+          <span>Open TextPier</span>
+          <span>Reload</span>
+          <span>Compact window</span>
+          <span>Keep on top</span>
           <span class="sep"></span>
           <span class="check">Show message previews</span>
+          <span class="submenu">Quiet hours</span>
+          <span class="submenu">Show or hide shortcut</span>
           <span class="check">Start at login</span>
           <span class="sep"></span>
+          <span>Check for updates</span>
+          <span class="check">Check for updates automatically</span>
           <span>About TextPier</span>
           <span>Quit TextPier</span>
         </div>
@@ -111,7 +130,13 @@
           <span class="tb-app"></span>
           <span class="tb-app"></span>
           <span class="tb-app me"><img src="icon.svg" alt="" width="22" height="22"><em>2</em></span>
-          <span class="tb-tray"><img src="icon.svg" alt="" width="14" height="14"><span>4:12 PM</span></span>
+          <span class="tb-tray">
+            <svg class="tb-tray-icon" viewBox="0 0 512 512" width="16" height="16" aria-hidden="true">
+              <path fill-rule="evenodd" d="M120 64h272a40 40 0 0 1 40 40v128a40 40 0 0 1-40 40H221l-69 52v-52h-32a40 40 0 0 1-40-40V104a40 40 0 0 1 40-40Z M152 144h208a16 16 0 0 1 0 32H152a16 16 0 0 1 0-32Z"/>
+              <path d="M48 352h416v48h-56v48h-48v-48H152v48h-48v-48H48Z"/>
+            </svg>
+            <time class="tb-clock" datetime="2026-10-17T16:12"><span>4:12 PM</span><span>10/17/2026</span></time>
+          </span>
         </div>
       </div>
     </section>
