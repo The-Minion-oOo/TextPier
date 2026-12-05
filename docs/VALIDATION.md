@@ -49,12 +49,12 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.3.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.3.0)
+I published [TextPier v0.3.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.3.1)
 on 2026-12-05 (UTC). The public downloads match `SHA256SUMS.txt`. Both x64
 installers and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47494658822).
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47566834026).
 The live update endpoint serves the same manifest, and its setup signature
-matches the installer, the public key built into TextPier, and version 0.3.0.
+matches the installer, the public key built into TextPier, and version 0.3.1.
 The manifest lists the changes from the tagged changelog.
 
 An in-place v0.2.1 setup test with disposable data kept the same install
@@ -66,10 +66,10 @@ v0.1.1, Messages loaded without asking me to sign in or pair again.
 The **Check for updates** dialog showed v0.2.0 and v0.2.1. I chose **Install**,
 and TextPier restarted on v0.2.1 with my Google session still active.
 
-I haven't checked v0.3.0 with my phone paired. The remaining checks include
-returning to Messages after a fresh sign-in, keeping the pairing across
-restarts, unread counts and toast activation. The change list still needs
-a check on an installed copy of v0.2.2 when it offers v0.3.0.
+I haven't checked v0.3.1 with my phone paired. The remaining checks include
+returning to Messages after signing in through a country Google address,
+keeping the pairing across restarts, unread counts and toast activation.
+The update dialog's change list still needs a check on an installed build.
 These checks are tracked in [issue #34](https://github.com/The-Minion-oOo/TextPier/issues/34).
 
 ## Known limits
