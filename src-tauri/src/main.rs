@@ -63,6 +63,12 @@ fn main() -> tauri::Result<()> {
             {
                 placement::save(&window);
             }
+            #[cfg(windows)]
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+            {
+                tray_theme::uninstall(&window);
+            }
         });
     Ok(())
 }
@@ -78,12 +84,12 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         log::warn!("Could not check the previous start at login entry.");
     }
     shortcut::restore(app.handle());
-    let tray_ready = tray::install(app.handle()).is_ok();
+    let window = create_main_window(app)?;
+    let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {
         log::warn!("Could not create the tray icon.");
     }
 
-    let window = create_main_window(app)?;
     tray::handle_close(&window);
     placement::prepare(&window);
     if !tray_ready || !std::env::args_os().skip(1).any(|arg| arg == START_HIDDEN) {
@@ -237,6 +243,8 @@ fn focus_existing_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         if window.show().is_err() {
             log::warn!("Could not show the main window.");
+        } else {
+            tray::refresh_theme(app);
         }
         if window.unminimize().is_err() {
             log::warn!("Could not restore the main window.");

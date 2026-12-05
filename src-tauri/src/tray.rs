@@ -217,7 +217,8 @@ impl QuietMenu {
     }
 }
 
-pub fn install(app: &AppHandle) -> tauri::Result<()> {
+pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
+    let app = window.app_handle();
     let theme = TrayTheme::current();
     let icon = theme.icon()?;
     let (menu, checks) = build_menu(app)?;
@@ -282,7 +283,10 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                     button_state: MouseButtonState::Up,
                     ..
                 } => match button {
-                    MouseButton::Left => toggle_main_window(app),
+                    MouseButton::Left => {
+                        tray_theme::refresh(app, TRAY_ID);
+                        toggle_main_window(app);
+                    }
                     MouseButton::Right => {
                         tray_theme::refresh(app, TRAY_ID);
                         refresh_start_at_login(&login_check);
@@ -294,12 +298,20 @@ pub fn install(app: &AppHandle) -> tauri::Result<()> {
                     }
                     _ => {}
                 },
+                TrayIconEvent::DoubleClick {
+                    button: MouseButton::Left,
+                    ..
+                } => tray_theme::refresh(app, TRAY_ID),
                 _ => {}
             }
         })
         .build(app)?;
-    tray_theme::install(app, TRAY_ID, theme);
+    tray_theme::install(window, TRAY_ID, theme);
     Ok(())
+}
+
+pub fn refresh_theme(app: &AppHandle) {
+    let _ = tray_theme::queue_refresh(app, TRAY_ID);
 }
 
 fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> {
