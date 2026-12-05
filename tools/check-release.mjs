@@ -106,9 +106,11 @@ function read(relative, optional = false) {
   }
 }
 
-export async function latestPublishedVersion(request = fetch) {
+export async function latestPublishedVersion(request = fetch, token = process.env.GITHUB_TOKEN) {
+  const headers = { Accept: 'application/vnd.github+json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
   const response = await request(releaseEndpoint, {
-    headers: { Accept: 'application/vnd.github+json' },
+    headers,
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) {
