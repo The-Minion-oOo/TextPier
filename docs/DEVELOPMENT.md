@@ -32,6 +32,15 @@ updater. The [release workflow](RELEASING.md) signs the release artifacts.
 Regenerate icons from the [source SVG](../assets/icon.svg) with
 `cargo tauri icon assets/icon.svg`.
 
+Regenerate the [light](../assets/tray-light.svg) and [dark](../assets/tray-dark.svg)
+taskbar variants from the repository root. TextPier loads the 32 px PNGs and
+Windows scales them for the tray.
+
+```powershell
+cargo tauri icon assets/tray-light.svg --png 16,20,24,32 --output src-tauri/icons/tray-light
+cargo tauri icon assets/tray-dark.svg --png 16,20,24,32 --output src-tauri/icons/tray-dark
+```
+
 ## Website
 
 The [textpier.com](https://textpier.com) site is the static page in `site/`.

@@ -11,6 +11,7 @@ mod quiet;
 mod settings;
 mod shortcut;
 mod tray;
+mod tray_theme;
 mod update;
 
 use std::sync::{
