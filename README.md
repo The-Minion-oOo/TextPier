@@ -63,6 +63,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 - Close the window to keep TextPier in the tray. Select **Quit TextPier** to exit.
 - Launch TextPier again to focus the existing window.
+- Choose a global shortcut to show or hide TextPier from any app.
 - Keep your window position and size between launches and follow the Windows theme.
 
 ### Notifications
@@ -124,7 +125,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Open TextPier** or **Reload** | Open the window or reload Messages for Web. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
-| **Global shortcut** or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> | Enable or disable the shortcut. Press it to show or hide TextPier. |
+| **Show or hide shortcut** | Choose the keys that show or hide TextPier, or choose **Off**. The default is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
 | **Start at login** | Open TextPier in the tray when you sign in to Windows. |
 | **Check for updates** | Check GitHub Releases now. |
 | **Check for updates automatically** | Enable or disable the startup check. |

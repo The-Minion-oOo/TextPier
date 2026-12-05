@@ -3,6 +3,7 @@
 ## Next release
 
 - Schedule quiet hours or temporarily mute Windows notifications.
+- Choose the global shortcut from the tray.
 
 ## v0.2.2 — 2026-12-04
 

@@ -7,7 +7,10 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use crate::quiet::{self, Pause};
+use crate::{
+    quiet::{self, Pause},
+    shortcut::HotkeyPreset,
+};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(default)]
@@ -22,7 +25,7 @@ pub struct QuietPreferences {
 pub struct Settings {
     pub show_message_previews: bool,
     pub tray_hint_shown: bool,
-    pub hotkey_enabled: bool,
+    pub hotkey: Option<HotkeyPreset>,
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
     #[serde(flatten)]
@@ -34,7 +37,7 @@ impl Default for Settings {
         Self {
             show_message_previews: true,
             tray_hint_shown: false,
-            hotkey_enabled: true,
+            hotkey: Some(HotkeyPreset::default()),
             automatic_update_checks: true,
             last_update_check: None,
             quiet: QuietPreferences::default(),
@@ -45,7 +48,18 @@ impl Default for Settings {
 impl Settings {
     fn load(path: &Path) -> Self {
         match File::open(path).and_then(|file| {
-            serde_json::from_reader(io::BufReader::new(file)).map_err(io::Error::other)
+            let mut value: serde_json::Value =
+                serde_json::from_reader(io::BufReader::new(file)).map_err(io::Error::other)?;
+            if let Some(object) = value.as_object_mut()
+                && !object.contains_key("hotkey")
+                && object
+                    .get("hotkey_enabled")
+                    .and_then(serde_json::Value::as_bool)
+                    == Some(false)
+            {
+                object.insert("hotkey".into(), serde_json::Value::Null);
+            }
+            serde_json::from_value(value).map_err(io::Error::other)
         }) {
             Ok(settings) => settings,
             Err(_) => {
@@ -94,15 +108,16 @@ impl SettingsStore {
         }
     }
 
-    pub fn hotkey_enabled(&self) -> bool {
+    pub fn hotkey(&self) -> Option<HotkeyPreset> {
         self.current
             .lock()
-            .is_ok_and(|settings| settings.hotkey_enabled)
+            .ok()
+            .and_then(|settings| settings.hotkey)
     }
 
-    pub fn set_hotkey_enabled(&self, enabled: bool) {
+    pub fn set_hotkey(&self, hotkey: Option<HotkeyPreset>) {
         if let Ok(mut settings) = self.current.lock() {
-            settings.hotkey_enabled = enabled;
+            settings.hotkey = hotkey;
             self.persist(&settings);
         }
     }
@@ -188,7 +203,7 @@ mod tests {
         let settings = Settings::load(&directory.path().join("settings.json"));
         assert!(settings.show_message_previews);
         assert!(!settings.tray_hint_shown);
-        assert!(settings.hotkey_enabled);
+        assert_eq!(settings.hotkey, Some(HotkeyPreset::default()));
         assert!(settings.automatic_update_checks);
         assert!(settings.last_update_check.is_none());
         Ok(())
@@ -199,7 +214,7 @@ mod tests {
         let directory = tempfile::tempdir()?;
         let store = SettingsStore::open(directory.path().to_path_buf());
         store.set_message_previews(false);
-        store.set_hotkey_enabled(false);
+        store.set_hotkey(Some(HotkeyPreset::CtrlAltM));
         store.set_automatic_update_checks(false);
         store.record_update_check(123);
         assert!(store.take_tray_hint());
@@ -207,7 +222,7 @@ mod tests {
 
         let reopened = SettingsStore::open(directory.path().to_path_buf());
         assert!(!reopened.show_message_previews());
-        assert!(!reopened.hotkey_enabled());
+        assert_eq!(reopened.hotkey(), Some(HotkeyPreset::CtrlAltM));
         assert_eq!(reopened.update_preferences(), (false, Some(123)));
         assert!(!reopened.take_tray_hint());
         assert_eq!(fs::read_dir(directory.path())?.count(), 1);
@@ -220,6 +235,30 @@ mod tests {
         let path = directory.path().join("settings.json");
         fs::write(&path, "{")?;
         assert_eq!(Settings::load(&path), Settings::default());
+        Ok(())
+    }
+
+    #[test]
+    fn migrates_the_legacy_toggle_and_preserves_an_explicit_choice() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.json");
+        for (json, expected) in [
+            (r#"{"hotkey_enabled":false}"#, None),
+            (r#"{"hotkey_enabled":true}"#, Some(HotkeyPreset::default())),
+            (r#"{"hotkey":null,"hotkey_enabled":true}"#, None),
+            (
+                r#"{"hotkey":"alt_shift_m","hotkey_enabled":false}"#,
+                Some(HotkeyPreset::AltShiftM),
+            ),
+        ] {
+            fs::write(&path, json)?;
+            assert_eq!(Settings::load(&path).hotkey, expected);
+        }
+        let store = SettingsStore::open(directory.path().to_path_buf());
+        store.set_hotkey(None);
+        let saved = fs::read_to_string(&path)?;
+        assert!(!saved.contains("hotkey_enabled"));
+        assert_eq!(Settings::load(&path).hotkey, None);
         Ok(())
     }
 

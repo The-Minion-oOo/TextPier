@@ -38,7 +38,7 @@ flowchart LR
 | `settings` | Save preview, quiet hours and shortcut preferences and whether the tray hint has shown |
 | `quiet` | Compare daily ranges with the local clock and one-off pauses with their saved end time |
 | `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
-| `shortcut` | Register Ctrl+Alt+Shift+M and share the tray's window toggle |
+| `shortcut` | Register the saved shortcut and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
 
 I use the Tauri notification plugin from Rust. The Windows installer registers
