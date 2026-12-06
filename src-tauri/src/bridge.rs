@@ -117,8 +117,10 @@ pub fn notify(
         return;
     }
     let sender = clean_text(&title, MAX_TITLE, false);
-    let tag = notify::sender_tag(account, &sender);
-    let muted = settings.is_sender_muted(&tag, chrono::Utc::now().timestamp());
+    let tag = settings.sender_tag(account, &sender);
+    let muted = tag
+        .as_ref()
+        .is_some_and(|key| settings.is_sender_muted(key, chrono::Utc::now().timestamp()));
     let app = window.app_handle();
     let now = Instant::now();
     if !muted && !take_notification_slot(app, now) {
@@ -137,7 +139,7 @@ pub fn notify(
     notify::show(
         app,
         account,
-        Some(tag),
+        tag,
         title,
         &body,
         code,

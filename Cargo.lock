@@ -4157,6 +4157,7 @@ name = "textpier"
 version = "0.5.0"
 dependencies = [
  "chrono",
+ "getrandom 0.4.3",
  "log",
  "regex",
  "rfd",

@@ -13,6 +13,7 @@ let updateManifest;
 let scoopManifest;
 const updaterConfig = {
   pubkey: 'sample-public-key',
+  requireSignedVersion: true,
   endpoints: ['https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json'],
 };
 
@@ -181,6 +182,15 @@ test('requires the updater public key', () => {
     () => check({ config: { plugins: { updater: { ...updaterConfig, pubkey: ' ' } } } }),
     /Set the Tauri updater public key/,
   );
+});
+
+test('requires the updater to verify the signed version', () => {
+  for (const requireSignedVersion of [undefined, false, 'true']) {
+    assert.throws(
+      () => check({ config: { plugins: { updater: { ...updaterConfig, requireSignedVersion } } } }),
+      /Require version-bound Tauri updater signatures/,
+    );
+  }
 });
 
 test('requires this repository as the only updater endpoint', () => {

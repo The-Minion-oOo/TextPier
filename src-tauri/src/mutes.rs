@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::accounts::Account;
@@ -81,6 +83,53 @@ impl Entry {
             Self::Legacy(end) => End::At(end),
         }
     }
+
+    pub fn tag(&self, salt: &[u8; 32]) -> Option<String> {
+        let Self::Conversation { account, title, .. } = self else {
+            return None;
+        };
+        sender_tag(salt, *account, title)
+    }
+}
+
+pub fn sender_tag(salt: &[u8; 32], account: Account, sender: &str) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write;
+
+    // Use the same title for notifications and saved mutes.
+    let sender = crate::bridge::clean_text(sender, 64, false);
+    if sender.is_empty() {
+        return None;
+    }
+    let mut hash = Sha256::new();
+    hash.update(salt);
+    hash.update([account.index() as u8]);
+    hash.update(sender.as_bytes());
+    // Use the 16-character tag limit supported by the desktop toast API.
+    let mut tag = String::with_capacity(16);
+    for byte in hash.finalize().iter().take(8) {
+        let _ = write!(&mut tag, "{byte:02x}");
+    }
+    Some(tag)
+}
+
+pub fn rekey(entries: BTreeMap<String, Entry>, salt: &[u8; 32]) -> BTreeMap<String, Entry> {
+    let mut rekeyed: BTreeMap<String, Entry> = BTreeMap::new();
+    for entry in entries.into_values() {
+        if let Some(tag) = entry.tag(salt) {
+            let keep = rekeyed
+                .get(&tag)
+                .is_none_or(|saved| match (saved.end(), entry.end()) {
+                    (End::Always, _) => false,
+                    (_, End::Always) => true,
+                    (End::At(old), End::At(new)) => new > old,
+                });
+            if keep {
+                rekeyed.insert(tag, entry);
+            }
+        }
+    }
+    rekeyed
 }
 
 pub fn valid_tag(value: &str) -> bool {

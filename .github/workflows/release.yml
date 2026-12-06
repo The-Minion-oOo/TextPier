@@ -28,6 +28,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the tag is on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'The release tag must point to a commit on main.' }
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: rustfmt, clippy
@@ -56,21 +62,10 @@ jobs:
         run: node tools/check-style.mjs
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "=2.13.0" --locked
-      - name: Build installers
-        if: github.event_name == 'push'
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
-        with:
-          tauriScript: cargo tauri
-          uploadUpdaterJson: false
-          args: --bundles msi,nsis --target ${{ matrix.target }}
-      - name: Build installers for review
-        if: github.event_name == 'pull_request'
+      - name: Build installers without an updater key
         env:
           RUST_TARGET: ${{ matrix.target }}
-        run: cargo tauri build --ci --no-sign --config src-tauri/tauri.unsigned.conf.json --target $env:RUST_TARGET --bundles msi,nsis
+        run: cargo tauri build --ci --no-sign --target $env:RUST_TARGET --bundles msi,nsis
       - name: Install and launch the ARM64 setup
         if: matrix.arch == 'arm64'
         env:
@@ -97,7 +92,7 @@ jobs:
           $exe = Join-Path $target 'textpier.exe'
           $zip = Join-Path $target "bundle/TextPier_${version}_$($env:BUNDLE_ARCH)_portable.zip"
           ./tools/package-portable.ps1 -Executable $exe -Archive $zip
-      - name: Stage installers and update signature
+      - name: Stage installers
         if: github.event_name == 'push'
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -112,7 +107,7 @@ jobs:
           $nsis = Join-Path $target "nsis/TextPier_${version}_$($env:BUNDLE_ARCH)-setup.exe"
           $portable = Join-Path $target "TextPier_${version}_$($env:BUNDLE_ARCH)_portable.zip"
           New-Item -ItemType Directory -Path release-assets | Out-Null
-          Copy-Item -LiteralPath $msi, $nsis, "$nsis.sig", $portable -Destination release-assets
+          Copy-Item -LiteralPath $msi, $nsis, $portable -Destination release-assets
       - name: Upload release files
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -136,12 +131,30 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Install Tauri signer
+        working-directory: ${{ runner.temp }}
+        run: cargo install tauri-cli --version "=2.13.0" --locked
       - name: Download release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: textpier-windows-installers-*
           merge-multiple: true
           path: release-assets/
+      - name: Sign both setups for the updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+          RELEASE_TAG: ${{ github.ref_name }}
+          ASSET_DIR: ${{ github.workspace }}/release-assets
+        working-directory: ${{ runner.temp }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          foreach ($arch in @('x64', 'arm64')) {
+            $setup = Join-Path $env:ASSET_DIR "TextPier_${version}_${arch}-setup.exe"
+            cargo tauri signer sign --app-version $version $setup
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Write update manifest and checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}

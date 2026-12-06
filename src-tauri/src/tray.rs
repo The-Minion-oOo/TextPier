@@ -49,7 +49,7 @@ impl WindowMenu {
     fn select(&self, app: &AppHandle, id: &str) {
         if let Some(window) = accounts::active(app).window(app) {
             let result = if id == COMPACT {
-                placement::toggle_compact(&window)
+                placement::toggle_compact(&window).map(|_| ())
             } else {
                 placement::toggle_on_top(&window)
             };
@@ -193,7 +193,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                 }
             }
             COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
-            SECOND_ACCOUNT => accounts::set_second(app, !accounts::second_enabled(app), true),
+            SECOND_ACCOUNT => crate::hello::toggle_second_account(app),
             SETTINGS => crate::hello::open_settings(app),
             CHECK_UPDATES => update::check(app, update::CheckMode::Manual),
             ABOUT => about::open(app),

@@ -53,6 +53,14 @@ pub fn profile_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
     resolve(app, || app.path().app_local_data_dir())
 }
 
+pub fn local_window_profile(app: &AppHandle, window: &str) -> tauri::Result<PathBuf> {
+    Ok(profile_dir(app)?.join(local_window_folder(window)))
+}
+
+fn local_window_folder(window: &str) -> String {
+    format!("{window}-webview")
+}
+
 fn resolve(
     app: &AppHandle,
     installed: impl FnOnce() -> tauri::Result<PathBuf>,
@@ -88,6 +96,13 @@ mod tests {
             Storage::detect(&exe)?.portable_root(),
             Some(install.join("data").as_path())
         );
+        let data = install.join("data");
+        for (label, folder) in [
+            (crate::about::WINDOW, "about-webview"),
+            (crate::settings_window::WINDOW, "settings-webview"),
+        ] {
+            assert_eq!(data.join(local_window_folder(label)), data.join(folder));
+        }
         assert_eq!(
             Storage::detect(&exe)?.portable_log_dir(),
             Some(install.join("data").join("logs"))

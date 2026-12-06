@@ -60,10 +60,11 @@ impl Task {
             }
             Self::Compact => {
                 if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-                    if placement::toggle_compact(&window).is_err() {
-                        log::warn!("Could not change compact mode from the taskbar.");
+                    match placement::toggle_compact(&window) {
+                        Ok(true) => focus_existing_window(app),
+                        Ok(false) => {}
+                        Err(_) => log::warn!("Could not change compact mode from the taskbar."),
                     }
-                    focus_existing_window(app);
                 }
             }
             Self::PauseHour => {

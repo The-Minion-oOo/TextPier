@@ -116,24 +116,6 @@ fn focus_from_banner(app: &AppHandle, account: Account) {
     crate::focus_account(app, account);
 }
 
-pub fn sender_tag(account: Account, sender: &str) -> String {
-    use sha2::{Digest, Sha256};
-    use std::fmt::Write;
-
-    // Use the 16-character tag limit supported by the desktop toast API.
-    let mut tag = String::with_capacity(16);
-    let mut hash = Sha256::new();
-    if account == Account::Second {
-        // Keep the first account's saved mute tags compatible.
-        hash.update(b"second\0");
-    }
-    hash.update(sender.as_bytes());
-    for byte in hash.finalize().iter().take(8) {
-        let _ = write!(&mut tag, "{byte:02x}");
-    }
-    tag
-}
-
 #[cfg(windows)]
 pub fn show(
     app: &AppHandle,
@@ -487,21 +469,24 @@ mod tests {
     }
 
     #[test]
-    fn sender_tags_are_stable_distinct_and_contain_only_the_hash() {
+    fn sender_tags_are_stable_and_vary_by_salt_account_and_sender() {
+        use crate::mutes::sender_tag;
+
         let sender = "Example Sender";
-        let tag = super::sender_tag(Account::Main, sender);
-        assert_eq!(tag, super::sender_tag(Account::Main, sender));
-        assert_ne!(tag, super::sender_tag(Account::Main, "Another Sender"));
-        assert_ne!(tag, super::sender_tag(Account::Second, sender));
-        assert_eq!(tag.len(), 16);
-        assert!(tag.bytes().all(|byte| byte.is_ascii_hexdigit()));
-        assert!(!tag.contains(sender));
+        let salt = [7; 32];
+        let tag = sender_tag(&salt, Account::Main, sender);
+        assert_eq!(tag, sender_tag(&salt, Account::Main, sender));
+        assert_ne!(tag, sender_tag(&salt, Account::Main, "Another Sender"));
+        assert_ne!(tag, sender_tag(&salt, Account::Second, sender));
+        assert_ne!(tag, sender_tag(&[9; 32], Account::Main, sender));
+        assert!(tag.as_deref().is_some_and(crate::mutes::valid_tag));
     }
 
     #[cfg(windows)]
     #[test]
     fn page_toasts_keep_the_sender_tag_and_escape_preview_text() -> windows::core::Result<()> {
-        let tag = super::sender_tag(Account::Main, "Example Sender");
+        let tag = crate::mutes::sender_tag(&[7; 32], Account::Main, "Example Sender")
+            .expect("a nonempty sender should have a tag");
         let buttons = [
             Some(("Copy & paste", COPY_CODE)),
             Some(("Mute", MUTE_SENDER)),
