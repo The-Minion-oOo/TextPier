@@ -23,19 +23,21 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    ```
 
 4. Wait for the [release workflow](../.github/workflows/release.yml).
-   The `build` job checks the tag and builds both installers with a read-only
-   token. Only the build step receives the repository secret
+   The build matrix checks the tag and builds an MSI and setup executable
+   for x64 and ARM64 with a read-only token. The ARM64 runner installs the
+   setup, checks the installed binary and starts TextPier. Only the tagged
+   build step receives the repository secret
    `TAURI_SIGNING_PRIVATE_KEY` and an empty
    `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. It uploads the installers and the
-   setup executable's `.sig` file. Keep a private backup of the signing key
+   setup executables' `.sig` files. Keep a private backup of the signing key
    outside the repository.
-   The `release` job writes `latest.json` and `SHA256SUMS.txt`, attests both
-   installers and the manifest, then attaches the files to a draft.
+   The `release` job writes `latest.json` and `SHA256SUMS.txt`, attests all
+   four installers and the manifest, then attaches the files to a draft.
 5. Download all draft assets. Check the filenames, versions and release
    notes. Confirm `latest.json` lists the release version, the setup
-   executable's GitHub download URL, the signature from its `.sig` file and
-   the tagged changelog's bullets.
-   Verify the checksums and the attestations for both installers and the
+   executable's GitHub download URL and signature for both
+   `windows-x86_64` and `windows-aarch64`, and the tagged changelog's bullets.
+   Verify the checksums and the attestations for all installers and the
    manifest using the [install guide](INSTALL.md#download-and-check).
 6. Publish the draft as Latest after those checks pass. Download the public
    files without signing in and verify their checksums again. Close the
@@ -48,8 +50,9 @@ Keep all three manifests under `packaging/winget/` on the latest published
 release while preparing the next version. The release check reads that version
 from GitHub.
 
-After publication, set `PackageVersion`, `InstallerUrl` and `ReleaseNotesUrl`
-for the new release. Set `InstallerSha256` to the verified x64 setup hash from
-`SHA256SUMS.txt`. Run `winget validate packaging/winget/` and test the local
+After publication, set `PackageVersion` and `ReleaseNotesUrl` for the new
+release. Add an installer entry for each published setup architecture with
+its `InstallerUrl` and verified `InstallerSha256` from `SHA256SUMS.txt`.
+Run `winget validate packaging/winget/` and test the local
 manifest on a test Windows user. Submit the verified manifests to the
 [winget package repository](https://github.com/microsoft/winget-pkgs).

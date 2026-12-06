@@ -2,8 +2,13 @@
 
 ## Download and check
 
-You need x64 Windows 10 version 1809 or later, or Windows 11. The installer
+You need Windows 10 version 1809 or later, or Windows 11. The installer
 downloads the Microsoft Edge WebView2 Runtime if it is missing.
+
+Choose a file with `x64` in its name for an Intel or AMD PC. On Windows 11
+on Arm, use an `arm64` file when the release offers one. The native build
+avoids x64 emulation for better performance and battery life. The x64
+build also runs under emulation on Windows 11 on Arm.
 
 Download `SHA256SUMS.txt` and one installer from the
 [latest release](https://github.com/The-Minion-oOo/TextPier/releases/latest).

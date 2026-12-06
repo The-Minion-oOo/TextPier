@@ -37,8 +37,14 @@ fn is_newer(current: &Version, release: &Version) -> bool {
     release.cmp_precedence(current).is_gt()
 }
 
-fn is_release_installer(version: &str, url: &Url) -> bool {
-    url.as_str() == format!("{RELEASES}/download/v{version}/TextPier_{version}_x64-setup.exe")
+fn is_release_installer(version: &str, url: &Url, architecture: &str) -> bool {
+    let bundle_arch = match architecture {
+        "x86_64" => "x64",
+        "aarch64" => "arm64",
+        _ => return false,
+    };
+    url.as_str()
+        == format!("{RELEASES}/download/v{version}/TextPier_{version}_{bundle_arch}-setup.exe")
 }
 
 fn dialog_notes(notes: Option<&str>) -> Option<String> {
@@ -128,7 +134,13 @@ async fn check_release(app: &AppHandle, mode: CheckMode) {
     }
     .await;
     match result {
-        Ok(Some(update)) if is_release_installer(&update.version, &update.download_url) => {
+        Ok(Some(update))
+            if is_release_installer(
+                &update.version,
+                &update.download_url,
+                std::env::consts::ARCH,
+            ) =>
+        {
             record_release_version(app, update.version.clone());
             offer_install(app, update).await;
         }
@@ -322,11 +334,18 @@ mod tests {
         let installer = Url::parse(&format!(
             "{RELEASES}/download/v0.2.1/TextPier_0.2.1_x64-setup.exe"
         ))?;
-        assert!(is_release_installer("0.2.1", &installer));
-        assert!(!is_release_installer("0.2.2", &installer));
+        assert!(is_release_installer("0.2.1", &installer, "x86_64"));
+        assert!(!is_release_installer("0.2.1", &installer, "aarch64"));
+        assert!(!is_release_installer("0.2.2", &installer, "x86_64"));
+        let arm64 = Url::parse(&format!(
+            "{RELEASES}/download/v0.2.1/TextPier_0.2.1_arm64-setup.exe"
+        ))?;
+        assert!(is_release_installer("0.2.1", &arm64, "aarch64"));
+        assert!(!is_release_installer("0.2.1", &arm64, "x86_64"));
+        assert!(!is_release_installer("0.2.1", &arm64, "riscv64"));
         let mut lookalike = installer;
         lookalike.set_host(Some("github.com.example"))?;
-        assert!(!is_release_installer("0.2.1", &lookalike));
+        assert!(!is_release_installer("0.2.1", &lookalike, "x86_64"));
         Ok(())
     }
 }

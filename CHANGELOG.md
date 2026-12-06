@@ -2,6 +2,7 @@
 
 ## Next release
 
+- Build native ARM64 installers and signed updates for Windows on Arm.
 - Open a second account in its own window with a separate pairing profile.
 - Lock the TextPier window with Windows Hello and hide message previews while the lock is on.
 
