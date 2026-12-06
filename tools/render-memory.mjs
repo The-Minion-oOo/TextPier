@@ -14,35 +14,43 @@ function compareVersions(left, right) {
 }
 
 function readings() {
-  const records = JSON.parse(readFileSync(path.join(root, 'docs/performance/memory.json'), 'utf8'));
+  const releases = JSON.parse(readFileSync(path.join(root, 'docs/performance/memory.json'), 'utf8'));
+  const records = [];
+  for (const [index, release] of releases.entries()) {
+    const { version, measurements } = release;
+    if (!/^v\d+\.\d+\.\d+$/.test(version) || !Array.isArray(measurements) || !measurements.length ||
+        (index > 0 && compareVersions(releases[index - 1].version, version) >= 0)) {
+      throw new Error('Invalid, repeated or unsorted memory release ' + version);
+    }
+    records.push(...measurements.map((measurement) => ({ ...measurement, version })));
+  }
   const seen = new Set();
   const validNumber = (value) => Number.isFinite(value) && value > 0;
   const validVersion = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
   const validSample = (sample) => sample &&
     [sample.totalMB, sample.appMB, sample.processes].every(validNumber) &&
     Number.isFinite(sample.childMB) && sample.childMB >= 0;
+  const validApp = (app) => validVersion.test(app?.engineVersion) && validSample(app.open);
+  const validWindows = (record) => /^Windows 1[01]$/.test(record.windowsVersion);
   for (const record of records) {
     const key = [record.version, record.architecture, record.source].join('/');
-    if (!/^v\d+\.\d+\.\d+$/.test(record.version) ||
-        !['x64', 'arm64'].includes(record.architecture) || seen.has(key)) {
+    if (!['x64', 'arm64'].includes(record.architecture) || seen.has(key) || 'windowsBuild' in record) {
       throw new Error('Invalid or repeated memory record for ' + key);
     }
     seen.add(key);
     if (record.source === 'my PC, phone paired') {
-      if (!/^Windows 1[01]$/.test(record.windowsVersion) ||
-          !validVersion.test(record.textpier?.engineVersion) || !validSample(record.textpier.open) ||
-          (record.edge && (!validVersion.test(record.edge.engineVersion) || !validSample(record.edge.open)))) {
+      if (!validWindows(record) || !validApp(record.textpier) || (record.edge && !validApp(record.edge))) {
         throw new Error('Invalid paired reading for ' + key);
       }
       continue;
     }
     if (record.source !== 'clean install, signed out' || typeof record.runnerImage !== 'string' ||
-        !/^[a-z0-9-]+$/i.test(record.runnerImage) ||
+        !/^[a-z0-9-]+$/i.test(record.runnerImage) || 'windowsVersion' in record ||
         ![record.setupMB, record.installedMB].every(validNumber)) {
       throw new Error('Invalid runner or setup values for ' + key);
     }
     for (const app of [record.textpier, record.edge]) {
-      if (!validVersion.test(app?.engineVersion) || !validSample(app.open) || !validSample(app.background)) {
+      if (!validApp(app) || !validSample(app.background)) {
         throw new Error('Invalid process readings for ' + key);
       }
     }

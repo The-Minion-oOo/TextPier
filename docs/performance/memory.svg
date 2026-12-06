@@ -15,8 +15,21 @@
   <text x="20" y="26">Private working set (MB)</text>
   <circle class="x64" cx="455" cy="22" r="4"/><text x="466" y="26">x64</text>
   <circle class="arm64" cx="520" cy="22" r="4"/><text x="531" y="26">ARM64</text>
-  <line x1="58" x2="570" y1="50" y2="50"/><text x="21" y="54">50</text>
+  <line x1="58" x2="570" y1="50" y2="50"/><text x="21" y="54">150</text>
   <line x1="58" x2="570" y1="170" y2="170"/><text x="33" y="174">0</text>
-  <polyline class="x64" points=""/>
-  <polyline class="arm64" points=""/>
+  <text x="65" y="192" text-anchor="middle">v0.3.4</text>
+  <text x="187" y="192" text-anchor="middle">v0.3.5</text>
+  <text x="308" y="192" text-anchor="middle">v0.4.0</text>
+  <text x="430" y="192" text-anchor="middle">v0.5.0</text>
+  <text x="551" y="192" text-anchor="middle">v0.5.1</text>
+  <polyline class="x64" points="65,96 187,98 308,92 430,97 551,90"/>
+  <circle class="x64" cx="65" cy="96" r="4"/>
+  <circle class="x64" cx="187" cy="98" r="4"/>
+  <circle class="x64" cx="308" cy="92" r="4"/>
+  <circle class="x64" cx="430" cy="97" r="4"/>
+  <circle class="x64" cx="551" cy="90" r="4"/>
+  <polyline class="arm64" points="308,103 430,103 551,106"/>
+  <circle class="arm64" cx="308" cy="103" r="4"/>
+  <circle class="arm64" cx="430" cy="103" r="4"/>
+  <circle class="arm64" cx="551" cy="106" r="4"/>
 </svg>
