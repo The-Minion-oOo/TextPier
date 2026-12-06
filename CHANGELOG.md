@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.3.4 — 2026-12-06
+
 - Use the Windows 11 Mica look for the title bar.
 - Copy one-time codes from the notification.
 

@@ -21,7 +21,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 3 | Hotkey, start at login, window state, theme, About, final icon | [#4](https://github.com/The-Minion-oOo/TextPier/issues/4) | Done |
 | 4 | First public release v0.1.0 with MSI and setup installers | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Done |
 | 5 | Auto-update through GitHub Releases | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Done |
-| 6 | Code signing (for example SignPath for open source) | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
+| 6 | Code signing through SignPath Foundation | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | In progress |
 | 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | In progress |
 | 8 | macOS and Linux builds | — | Idea |
 | 9 | Quiet hours and one-off notification pauses | [#60](https://github.com/The-Minion-oOo/TextPier/issues/60) | Done |
@@ -35,6 +35,19 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 17 | TextPier artwork for the setup, uninstaller and MSI | [#90](https://github.com/The-Minion-oOo/TextPier/issues/90) | Done |
 | 18 | Mica title bar on Windows 11 | [#97](https://github.com/The-Minion-oOo/TextPier/issues/97) | Done |
 | 19 | Copy one-time codes from notifications | [#99](https://github.com/The-Minion-oOo/TextPier/issues/99) | Done |
+| 20 | Notifications while the window is hidden | — | Planned |
+| 21 | One notification per conversation, cleared once read | — | Planned |
+| 22 | Mute a conversation for an hour | — | Planned |
+| 23 | Text size presets | — | Planned |
+| 24 | Choice of notification sound | — | Planned |
+| 25 | Taskbar jump list | — | Planned |
+| 26 | Unread dot on the tray icon | — | Planned |
+| 27 | Hide when Windows locks | — | Planned |
+| 28 | Themed About window | — | Planned |
+| 29 | Windows Hello lock | — | Planned |
+| 30 | Second account window | — | Planned |
+| 31 | Native ARM64 installers | — | Planned |
+| 32 | Portable zip and Scoop manifest | — | Planned |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
@@ -46,8 +59,18 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   pair a phone and use TextPier daily.
 - **v0.2.0: updates from the tray.** Step 5. TextPier checks GitHub Releases and
   verifies the update signature before installing after you choose **Install**.
+- **v0.3.5.** Notification, tray and window improvements, including a themed
+  About window.
+- **v0.4.0.** Windows Hello lock, a second account window, native ARM64
+  installers, a portable zip and a Scoop manifest.
 - **Later on Windows.** Authenticode signing and a winget package.
 - **Later.** Other platforms and ideas from the backlog, if people ask for them.
+
+The SignPath Foundation application is under review.
+
+## Backlog
+
+- 0install feed.
 
 ## Decisions
 

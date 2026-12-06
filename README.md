@@ -23,7 +23,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-    <img src="docs/images/hero-light.png" alt="TextPier illustration with a sample conversation, tray menu, notification and taskbar badge" width="980">
+    <img src="docs/images/hero-light.png" alt="TextPier illustration with a Mica title bar, tray menu, Copy code notification and unread taskbar badge" width="980">
   </picture>
 </p>
 <p align="center"><sub>Illustration with made-up messages. TextPier displays Google's own Messages for Web page, which looks different.</sub></p>
