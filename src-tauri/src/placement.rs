@@ -1,4 +1,11 @@
-use std::{fs::File, io::BufReader, sync::Mutex};
+use std::{
+    fs::File,
+    io::BufReader,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -67,7 +74,7 @@ impl WindowPreferences {
 
 // A change to the window can deliver move or resize events synchronously.
 #[derive(Default)]
-pub struct NormalState([Mutex<Option<NormalLayout>>; 2]);
+pub struct NormalState([Mutex<Option<NormalLayout>>; 2], [AtomicBool; 2]);
 
 #[derive(Deserialize)]
 struct LegacyLayout {
@@ -108,7 +115,7 @@ pub fn prepare(window: &WebviewWindow) {
         .map(|settings| settings.window_preferences(account))
         .unwrap_or_default();
     let normal = preferences.normal_layout.or_else(|| legacy_layout(window));
-    let restored = restore_normal(window, normal, !preferences.compact);
+    let restored = restore_normal(window, normal, false);
     let bounds = match restored {
         Ok(bounds) => Some(bounds),
         Err(_) => {
@@ -117,13 +124,12 @@ pub fn prepare(window: &WebviewWindow) {
         }
     };
     let app = window.app_handle().clone();
-    if let Some(state) = app.try_state::<NormalState>()
-        && let Ok(mut saved) = state.0[account.index()].try_lock()
-    {
-        *saved = bounds.map(|bounds| NormalLayout {
-            bounds,
-            maximized: normal.is_some_and(|layout| layout.maximized),
-        });
+    if let Some(state) = app.try_state::<NormalState>() {
+        let maximized = normal.is_some_and(|layout| layout.maximized);
+        state.1[account.index()].store(!preferences.compact && maximized, Ordering::Relaxed);
+        if let Ok(mut saved) = state.0[account.index()].try_lock() {
+            *saved = bounds.map(|bounds| NormalLayout { bounds, maximized });
+        }
     }
 
     if preferences.compact {
@@ -150,10 +156,24 @@ pub fn prepare(window: &WebviewWindow) {
     });
 }
 
-pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
+pub fn restore_initial_maximized(window: &WebviewWindow) -> tauri::Result<()> {
+    if window.is_visible()?
+        && let Some(account) = Account::from_label(window.label())
+        && let Some(state) = window.try_state::<NormalState>()
+        && state.1[account.index()].swap(false, Ordering::Relaxed)
+    {
+        window.maximize()?;
+    }
+    Ok(())
+}
+
+pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<bool> {
     let Some(account) = Account::from_label(window.label()) else {
-        return Ok(());
+        return Ok(false);
     };
+    if !crate::hello::allows_window_mode(window) {
+        return Ok(false);
+    }
     let settings = window
         .try_state::<SettingsStore>()
         .ok_or_else(|| std::io::Error::other("Settings are unavailable."))?;
@@ -205,13 +225,16 @@ pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
     preferences.compact = !preferences.compact;
     settings.set_window_preferences(account, preferences);
     crate::thumbbar::refresh(window.app_handle());
-    Ok(())
+    Ok(true)
 }
 
 pub fn toggle_on_top(window: &WebviewWindow) -> tauri::Result<()> {
     let Some(account) = Account::from_label(window.label()) else {
         return Ok(());
     };
+    if !crate::hello::allows_window_mode(window) {
+        return Ok(());
+    }
     let settings = window
         .try_state::<SettingsStore>()
         .ok_or_else(|| std::io::Error::other("Settings are unavailable."))?;
@@ -269,7 +292,7 @@ fn capture_normal(
     if window.is_minimized()? {
         return Ok(remembered.or(saved));
     }
-    if window.is_maximized()? {
+    if window.is_visible()? && window.is_maximized()? {
         return Ok(remembered.or(saved).map(|layout| NormalLayout {
             maximized: true,
             ..layout
@@ -334,7 +357,7 @@ fn restore_normal(
         }
     }
     let bounds = Bounds::read(window)?;
-    if allow_maximized && layout.is_some_and(|layout| layout.maximized) {
+    if allow_maximized && layout.is_some_and(|layout| layout.maximized) && window.is_visible()? {
         window.maximize()?;
     }
     Ok(bounds)
@@ -345,10 +368,10 @@ fn apply_compact(window: &WebviewWindow, saved: Option<Bounds>) -> tauri::Result
         .current_monitor()?
         .or(window.primary_monitor()?)
         .ok_or_else(|| std::io::Error::other("No work area for the compact window."))?;
-    if window.is_maximized()? {
+    if window.is_visible()? && window.is_maximized()? {
         window.unmaximize()?;
     }
-    if window.is_minimized()? {
+    if window.is_visible()? && window.is_minimized()? {
         window.unminimize()?;
     }
     window.set_min_size(None::<LogicalSize<f64>>)?;

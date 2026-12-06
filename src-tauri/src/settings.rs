@@ -45,6 +45,8 @@ pub struct Settings {
     pub notification_sound: Sound,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     muted_senders: BTreeMap<String, MuteEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mute_salt: Option<[u8; 32]>,
     #[serde(flatten)]
     pub quiet: QuietPreferences,
     #[serde(flatten)]
@@ -68,6 +70,7 @@ impl Default for Settings {
             text_size: zoom::Preset::default(),
             notification_sound: Sound::default(),
             muted_senders: BTreeMap::new(),
+            mute_salt: None,
             quiet: QuietPreferences::default(),
             window: WindowPreferences::default(),
         }
@@ -122,13 +125,45 @@ impl Settings {
 pub struct SettingsStore {
     path: PathBuf,
     current: Mutex<Settings>,
+    #[cfg(windows)]
+    new_mute_salt: bool,
 }
 
 impl SettingsStore {
     pub fn open(directory: PathBuf) -> Self {
         let path = directory.join("settings.json");
-        let current = Mutex::new(Settings::load(&path));
-        Self { path, current }
+        let mut settings = Settings::load(&path);
+        #[cfg(windows)]
+        let was_unsalted = settings.mute_salt.is_none();
+        if settings.mute_salt.is_none() {
+            let mut salt = [0; 32];
+            if getrandom::fill(&mut salt).is_ok() {
+                settings.muted_senders =
+                    mutes::rekey(std::mem::take(&mut settings.muted_senders), &salt);
+                settings.mute_salt = Some(salt);
+                if settings.save(&path).is_err() {
+                    log::warn!("Could not save the new mute settings.");
+                }
+            } else {
+                log::warn!("Could not initialize notification tags.");
+            }
+        }
+        Self {
+            path,
+            #[cfg(windows)]
+            new_mute_salt: was_unsalted && settings.mute_salt.is_some(),
+            current: Mutex::new(settings),
+        }
+    }
+
+    #[cfg(windows)]
+    pub fn new_mute_salt(&self) -> bool {
+        self.new_mute_salt
+    }
+
+    pub fn sender_tag(&self, account: Account, sender: &str) -> Option<String> {
+        let settings = self.current.lock().ok()?;
+        mutes::sender_tag(settings.mute_salt.as_ref()?, account, sender)
     }
 
     pub fn show_message_previews(&self) -> bool {
@@ -160,9 +195,10 @@ impl SettingsStore {
 
     #[cfg(any(windows, test))]
     pub fn mute_sender(&self, tag: String, entry: MuteEntry, now: i64) {
-        if mutes::valid_tag(&tag)
-            && entry.end().is_active(now)
+        if entry.end().is_active(now)
             && let Ok(mut settings) = self.current.lock()
+            && let Some(salt) = &settings.mute_salt
+            && entry.tag(salt).as_deref() == Some(tag.as_str())
         {
             settings.prune_mutes(now);
             settings.muted_senders.insert(tag, entry);
@@ -212,7 +248,6 @@ impl SettingsStore {
     pub fn clear_second_mutes(&self) {
         if let Ok(mut settings) = self.current.lock() {
             let previous = settings.muted_senders.len();
-            // Old mute records lack an account, so they may belong to the second account.
             settings.muted_senders.retain(|_, entry| {
                 matches!(
                     entry,
@@ -626,16 +661,23 @@ mod tests {
     #[test]
     fn migrates_v040_mutes_and_prunes_expired_entries_from_disk() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
-        let tag = "0123456789abcdef";
         let path = directory.path().join("settings.json");
-        fs::write(&path, r#"{"muted_senders":{"0123456789abcdef":3700}}"#)?;
+        fs::write(
+            &path,
+            r#"{"muted_senders":{
+            "0123456789abcdef":3700,
+            "fedcba9876543210":{"account":"main","title":"Example","end":{"at":3700}}
+        }}"#,
+        )?;
         let store = SettingsStore::open(directory.path().into());
-        assert!(store.is_sender_muted(tag, 3_699));
-        assert_eq!(
-            store.muted_conversations(3_699).get(tag),
-            Some(&MuteEntry::Legacy(3_700))
-        );
-        assert!(!store.is_sender_muted(tag, 3_700));
+        let tag = store
+            .sender_tag(Account::Main, "Example")
+            .expect("salt should be available");
+        assert_ne!(tag, "fedcba9876543210");
+        assert!(store.is_sender_muted(&tag, 3_699));
+        assert_eq!(store.muted_conversations(3_699).len(), 1);
+        assert!(!store.is_sender_muted("0123456789abcdef", 3_699));
+        assert!(!store.is_sender_muted(&tag, 3_700));
         assert!(store.prune_mutes(3_700));
         assert!(store.muted_conversations(3_700).is_empty());
         assert!(Settings::load(&path).muted_senders.is_empty());
@@ -647,26 +689,36 @@ mod tests {
         use crate::mutes::End;
         let directory = tempfile::tempdir()?;
         let store = SettingsStore::open(directory.path().into());
-        let tag = "0123456789abcdef";
-        let other = "fedcba9876543210";
         let title = format!("Example\n{}", "á".repeat(80));
+        let tag = store
+            .sender_tag(Account::Main, &title)
+            .expect("salt should be available");
+        let other = store
+            .sender_tag(Account::Main, "Another")
+            .expect("salt should be available");
         let entry = MuteEntry::new(Account::Main, &title, End::Always)
             .ok_or_else(|| io::Error::other("Expected a mute entry."))?;
-        store.mute_sender(tag.into(), entry, 100);
-        store.mute_sender(other.into(), MuteEntry::Legacy(3_700), 100);
+        let another = MuteEntry::new(Account::Main, "Another", End::At(3_700))
+            .ok_or_else(|| io::Error::other("Expected a mute entry."))?;
+        store.mute_sender(tag.clone(), entry, 100);
+        store.mute_sender(other.clone(), another, 100);
         let reopened = SettingsStore::open(directory.path().into());
         assert_eq!(
-            reopened.muted_conversations(100).get(tag),
+            reopened.sender_tag(Account::Main, &title),
+            Some(tag.clone())
+        );
+        assert_eq!(
+            reopened.muted_conversations(100).get(&tag),
             Some(&MuteEntry::Conversation {
                 account: Account::Main,
                 title: format!("Example{}…", "á".repeat(56)),
                 end: End::Always,
             })
         );
-        assert!(reopened.is_sender_muted(tag, i64::MAX));
-        reopened.unmute_sender(other);
-        assert!(reopened.is_sender_muted(tag, 100));
-        assert!(!reopened.is_sender_muted(other, 100));
+        assert!(reopened.is_sender_muted(&tag, i64::MAX));
+        reopened.unmute_sender(&other);
+        assert!(reopened.is_sender_muted(&tag, 100));
+        assert!(!reopened.is_sender_muted(&other, 100));
         reopened.unmute_all();
         assert!(
             SettingsStore::open(directory.path().into())
@@ -677,24 +729,29 @@ mod tests {
     }
 
     #[test]
-    fn removing_the_second_account_keeps_main_mutes_and_removes_old_untagged_mutes()
-    -> io::Result<()> {
+    fn removing_the_second_account_keeps_main_mutes() -> io::Result<()> {
         use crate::mutes::End;
         let directory = tempfile::tempdir()?;
         let store = SettingsStore::open(directory.path().into());
         for account in Account::ALL {
             let title = "Example";
-            let tag = crate::notify::sender_tag(account, title);
+            let tag = store
+                .sender_tag(account, title)
+                .expect("salt should be available");
             let entry = MuteEntry::new(account, title, End::Always)
                 .ok_or_else(|| io::Error::other("Expected a mute entry."))?;
             store.mute_sender(tag, entry, 100);
         }
-        store.mute_sender("0123456789abcdef".into(), MuteEntry::Legacy(3_700), 100);
         store.clear_second_mutes();
         let reopened = SettingsStore::open(directory.path().into());
         assert_eq!(reopened.muted_conversations(100).len(), 1);
         assert!(
-            reopened.is_sender_muted(&crate::notify::sender_tag(Account::Main, "Example"), 100)
+            reopened.is_sender_muted(
+                &reopened
+                    .sender_tag(Account::Main, "Example")
+                    .expect("salt should be available"),
+                100,
+            )
         );
         Ok(())
     }

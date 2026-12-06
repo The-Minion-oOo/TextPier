@@ -198,6 +198,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     let popup_handle = app.clone();
     let started = AtomicBool::new(false);
     let page = Url::parse(PAGE).map_err(std::io::Error::other)?;
+    let profile = crate::storage::local_window_profile(app, WINDOW)?;
     let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::CustomProtocol(page))
         .title(locale.text("about"))
         .inner_size(420.0, 520.0)
@@ -207,6 +208,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
         .skip_taskbar(true)
         .visible(false)
         .theme(None)
+        .data_directory(profile)
         .initialization_script(script)
         .on_navigation(move |url| {
             let action = navigation(url);

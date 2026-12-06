@@ -25,7 +25,8 @@ and the body at 400. It strips control characters except newlines in the body.
 It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
-Rust hashes the sanitized sender title locally to group Windows notifications.
+Rust hashes the cleaned sender title and account slot with a random
+32-byte salt from local settings to group Windows notifications.
 Choosing **Mute** saves the sender tag, the cleaned title, the account slot
 and the selected end time in local settings.
 TextPier omits sender titles and tags from its logs. When the page's unread
@@ -41,6 +42,9 @@ in the sanitized notification body. Clicking the button writes the code to the
 Windows clipboard with history and sync disabled for that copy. TextPier
 clears the clipboard after 60 seconds only if its copy is still current.
 The action arguments carry no code, and the app omits codes from its logs.
+TextPier denies web page permission requests, including programmatic
+clipboard reads. You can still paste with Ctrl+V. The app sends
+notifications through its Rust bridge.
 
 The page has no permissions for Tauri core commands, plugins, files, the shell
 or events. Rust handles external links, Windows notifications, the About window
@@ -50,10 +54,13 @@ dialog. The webview has no updater permission.
 ## Windows Hello lock
 
 On Windows 11, **Lock with Windows Hello** uses the Windows consent dialog
-before showing a locked TextPier window. The lock is off by default. It can
-engage at launch, after 5 or 15 minutes with the window hidden or the PC idle,
+before showing a locked TextPier window. Every enabled mode verifies at
+launch and when TextPier creates a new account window. You can also require
+verification after 5 or 15 minutes with the window hidden or the PC idle,
 or whenever the window is hidden. Canceling verification leaves the window
-hidden. Settings also requires verification if an account window is locked.
+hidden. Settings and the tray's Second account toggle require verification
+when an account window is locked. Compact window and Keep on top apply to
+visible, unlocked windows.
 Settings closes when an account window locks or Windows locks. Verify each
 locked account window before changing the lock mode.
 
@@ -73,6 +80,8 @@ The `about` window loads bundled assets through its own local protocol. It has
 no Tauri capability or commands. Its content security policy allows local
 scripts and styles and local or data images. Rust injects one frozen object
 with the settings snapshot, version, update status and diagnostic fields.
+About and Settings keep their own WebView2 folders under the app's profile
+directory. For portable copies, that directory is the adjacent `data` folder.
 
 Rust cancels navigation after the initial local page loads. HTTPS links use
 the same rate-limited browser opener as Messages. The exact
@@ -119,6 +128,8 @@ TextPier offers only newer versions. After you choose **Install**, it downloads
 the setup executable from the matching GitHub release. The updater refuses to
 run it unless its signature matches the public key built into TextPier and
 covers the announced version.
+GitHub Actions builds the installers without the updater key. A separate
+step signs the two setup executables after the build.
 
 ## Google sign-in
 

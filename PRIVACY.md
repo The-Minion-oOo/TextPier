@@ -29,7 +29,8 @@ the app.
 - **Hide when Windows locks** hides the window and leaves notifications on.
   Windows notification settings still control what appears on the lock screen.
 - **Lock with Windows Hello** keeps the TextPier window hidden until Windows
-  verifies you. Windows handles the PIN and biometrics. TextPier saves only
+  verifies you. Each enabled mode verifies when TextPier starts or opens a
+  new account window. Windows handles the PIN and biometrics. TextPier saves
   the lock setting and hides previews and notification actions while it is on.
 - Previews are on by default. Turn off **Show message previews** in Settings
   to show only **TextPier** and **New message** in future message
@@ -38,12 +39,14 @@ the app.
 - Muting a conversation saves a sender tag, the sender title with up to
   64 characters, the account slot and the end time or **Always** in local
   settings. TextPier saves the title without control characters and omits
-  the message text. Settings shows active mutes and removes the entry when
-  you unmute or the mute expires. **Remove second account data…** also clears
-  second-account mutes and older mutes saved without an account slot.
+  the message text. A random salt in the settings file protects the sender
+  tags. On upgrade, TextPier replaces old tags and drops mutes saved without
+  a sender title. Settings removes mutes when you unmute or they expire.
+  **Remove second account data…** also clears mutes for that account.
 - **Copy code** copies only the one-time code and asks Windows to keep it out of
   clipboard history and sync. TextPier clears its copy after 60 seconds if you
   haven't replaced the clipboard contents. The code stays on your PC.
+  Web pages in the app cannot request clipboard reads. You can paste with Ctrl+V.
 - **Quiet hours** also saves the selected schedule and the end of any one-off
   pause in the local settings file. These settings stay on your PC. TextPier
   skips toasts during quiet time and keeps the unread count up to date.
