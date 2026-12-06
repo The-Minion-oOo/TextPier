@@ -2,15 +2,13 @@
 
 ## Next release
 
-- Open the local log folder from About TextPier.
+## v0.5.0 — 2026-12-06
 
-- Clear the cache and reload a Messages window while keeping its phone pairing.
-
-- Pause notifications or change window size from the taskbar preview.
-
-- Choose how long to mute a conversation and unmute individual senders in Settings.
-
-- Move preferences into a Settings window and keep everyday actions in the tray.
+- Move preferences into a Settings window.
+- Choose mute durations and unmute in Settings.
+- Pause notifications or switch size from the taskbar preview.
+- Clear the cache and reload while keeping your pairing.
+- Open the log folder from About TextPier.
 
 ## v0.4.0 — 2026-12-06
 

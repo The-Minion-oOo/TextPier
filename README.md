@@ -111,7 +111,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/update-dark.png">
-        <img src="docs/images/update-light.png" alt="Update dialog illustration showing the v0.4.0 changes" width="384">
+        <img src="docs/images/update-light.png" alt="Update dialog illustration showing the v0.5.0 changes" width="384">
       </picture><br><strong>What's new in an update</strong>
     </td>
   </tr>
@@ -119,7 +119,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/about-dark.png">
-        <img src="docs/images/about-light.png" alt="About TextPier window with update status and current settings" width="384">
+        <img src="docs/images/about-light.png" alt="About TextPier window with update status, current settings and the Open log folder link" width="384">
       </picture><br><strong>About TextPier</strong>
     </td>
     <td align="center">
@@ -144,7 +144,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Second account** | Open or close the second window. Turning it off keeps the pairing. |
 | **Settings…** | Open preferences. Verify with Windows Hello first if an account window is locked. |
 | **Check for updates** | Check GitHub Releases now. |
-| **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. |
+| **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. Open the local log folder from here. |
 | **Quit TextPier** | Exit the app. |
 
 Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the

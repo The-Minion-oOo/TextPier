@@ -68,6 +68,8 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   window. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/125).
 - **v0.4.0.** Windows Hello lock, a second account window, native ARM64
   installers, portable ZIPs and Scoop. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/137).
+- **v0.5.0.** Settings, more mute choices, taskbar preview buttons, cache reload
+  and an About shortcut to the log folder. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/151).
 - **Later on Windows.** Authenticode signing and a winget package.
 - **Later.** Other platforms and ideas from the backlog, if people ask for them.
 
