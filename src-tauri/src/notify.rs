@@ -183,7 +183,9 @@ pub fn show(
                             let tag = tag.to_owned();
                             let handle = callback_handle.clone();
                             callback_handle.run_on_main_thread(move || {
-                                if let Some(settings) = handle.try_state::<SettingsStore>() {
+                                if let Some(settings) = handle.try_state::<SettingsStore>()
+                                    && !settings.hello_lock().enabled()
+                                {
                                     settings.mute_sender(tag, chrono::Utc::now().timestamp());
                                 }
                             })

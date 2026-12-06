@@ -9,6 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    hello::Mode as HelloMode,
     notify::Sound,
     placement::WindowPreferences,
     quiet::{self, Pause},
@@ -35,6 +36,7 @@ pub struct Settings {
     pub last_release_version: Option<String>,
     pub mica_title_bar: bool,
     pub hide_on_lock: bool,
+    pub hello_lock: HelloMode,
     pub text_size: zoom::Preset,
     pub notification_sound: Sound,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -56,6 +58,7 @@ impl Default for Settings {
             last_release_version: None,
             mica_title_bar: true,
             hide_on_lock: true,
+            hello_lock: HelloMode::Off,
             text_size: zoom::Preset::default(),
             notification_sound: Sound::default(),
             muted_senders: BTreeMap::new(),
@@ -124,7 +127,21 @@ impl SettingsStore {
     pub fn show_message_previews(&self) -> bool {
         self.current
             .lock()
-            .is_ok_and(|settings| settings.show_message_previews)
+            .is_ok_and(|settings| settings.show_message_previews && !settings.hello_lock.enabled())
+    }
+
+    pub fn hello_lock(&self) -> HelloMode {
+        self.current
+            .lock()
+            .map(|settings| settings.hello_lock)
+            .unwrap_or_default()
+    }
+
+    pub fn set_hello_lock(&self, mode: HelloMode) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.hello_lock = mode;
+            self.persist(&settings);
+        }
     }
 
     pub fn set_message_previews(&self, enabled: bool) {
@@ -367,6 +384,21 @@ mod tests {
         assert!(settings.hide_on_lock);
         assert_eq!(settings.notification_sound, Sound::WindowsDefault);
         assert!(settings.last_update_check.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn hello_suppresses_previews_without_changing_the_saved_preview_choice() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        assert_eq!(store.hello_lock(), HelloMode::Off);
+        assert!(store.show_message_previews());
+        store.set_hello_lock(HelloMode::AwayFive);
+        let store = SettingsStore::open(dir.path().into());
+        assert_eq!(store.hello_lock(), HelloMode::AwayFive);
+        assert!(!store.show_message_previews());
+        store.set_hello_lock(HelloMode::Off);
+        assert!(store.show_message_previews());
         Ok(())
     }
 

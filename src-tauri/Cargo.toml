@@ -36,15 +36,18 @@ webview2-com = "0.39"
 windows = { version = "0.62", features = [
   "Data_Xml_Dom",
   "Foundation",
+  "Security_Credentials_UI",
   "UI_Notifications",
   "Win32_Storage_EnhancedStorage",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Variant",
+  "Win32_System_WinRT",
   "Win32_UI_Shell",
   "Win32_UI_Shell_Common",
   "Win32_UI_Shell_PropertiesSystem",
 ] }
+windows-future = "0.3"
 windows-sys = { version = "0.61", features = [
   "Win32_Globalization",
   "Win32_Graphics_Dwm",

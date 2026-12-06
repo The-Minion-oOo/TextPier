@@ -1,5 +1,5 @@
 #[cfg(windows)]
-pub use windows::{apply, supports_mica};
+pub use windows::{apply, supports_mica, windows_build};
 
 #[cfg(not(windows))]
 pub fn supports_mica() -> bool {
@@ -42,6 +42,10 @@ mod windows {
 
     pub fn supports_mica() -> bool {
         backdrop(*BUILD, true).is_some()
+    }
+
+    pub fn windows_build() -> u32 {
+        *BUILD
     }
 
     pub fn apply(window: &WebviewWindow) {

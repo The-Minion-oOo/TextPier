@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Lock the TextPier window with Windows Hello and hide message previews while the lock is on.
+
 ## v0.3.5 — 2026-12-06
 
 - Show a fallback notification when unread messages rise while TextPier is hidden.

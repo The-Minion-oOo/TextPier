@@ -17,6 +17,9 @@ the app.
   notifications when the unread count drops to zero.
 - **Hide when Windows locks** hides the window and leaves notifications on.
   Windows notification settings still control what appears on the lock screen.
+- **Lock with Windows Hello** keeps the TextPier window hidden until Windows
+  verifies you. Windows handles the PIN and biometrics. TextPier saves only
+  the lock setting and hides previews and notification actions while it is on.
 - Previews are on by default. Turn off **Show message previews** in the tray
   menu to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in

@@ -72,6 +72,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Choose a text size from the tray and keep it between launches.
 - Use the taskbar menu to open TextPier, switch compact mode, pause notifications, check for updates or quit.
 - Hide TextPier automatically when Windows locks.
+- Require Windows Hello to open TextPier on Windows 11. Choose when the lock engages from the tray.
 
 ### Notifications
 
@@ -139,6 +140,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Keep on top** | Keep the window above other apps at its current size. Compact mode always stays on top. |
 | **Mica title bar** | Use the Windows 11 backdrop on the title bar. On by default on Windows 11 22H2 or later. |
 | **Hide when Windows locks** | Hide the window on lock. On by default. When you return, open it from the tray or with your shortcut. |
+| **Lock with Windows Hello** | Require Windows Hello at launch, after 5 or 15 minutes hidden or idle, or every time the window opens. Keeps message previews off while enabled. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Notification sound** | Choose **Windows default**, **Message** or **Silent**. Silent keeps the toast visible. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |

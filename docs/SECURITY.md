@@ -41,6 +41,24 @@ or events. Rust handles external links, Windows notifications, the About window
 and Start at login. Rust also checks for and installs updates through a native
 dialog. The webview has no updater permission.
 
+## Windows Hello lock
+
+On Windows 11, **Lock with Windows Hello** uses the Windows consent dialog
+before showing a locked TextPier window. The lock is off by default. It can
+engage at launch, after 5 or 15 minutes with the window hidden or the PC idle,
+or whenever the window is hidden. Canceling verification leaves the window
+hidden. Open it and verify to change the setting while it is locked.
+
+Windows handles PINs and biometrics. TextPier saves the selected lock setting
+and keeps no verification record. While the setting is on, new toasts omit
+the sender, message text, Copy code and Mute actions. The unread count and
+quiet hours still work. TextPier turns the setting off with a notice when
+Windows Hello is unavailable at launch.
+
+The lock controls the TextPier window. The WebView2 profile stays on disk
+under the current Windows account's existing protections. The lock adds no
+encryption and does not protect against someone who can edit that account's files.
+
 ## About window
 
 The `about` window loads bundled assets through its own local protocol. It has
