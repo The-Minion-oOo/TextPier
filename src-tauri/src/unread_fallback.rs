@@ -21,30 +21,41 @@ struct Rise {
     increase: u32,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum Change {
+    Unchanged,
+    ScheduleToast,
+    ClearHistory,
+}
+
 impl UnreadFallback {
-    fn observe(&mut self, count: u32, now: Instant, eligible: bool) -> bool {
+    fn observe(&mut self, count: u32, now: Instant, eligible: bool) -> Change {
         let previous = self.count.replace(count);
+        if count == 0 && previous.is_some_and(|previous| previous > 0) {
+            self.cancel();
+            return Change::ClearHistory;
+        }
         if !eligible || previous.is_some_and(|previous| count < previous) {
             self.cancel();
-            return false;
+            return Change::Unchanged;
         }
         let Some(previous) = previous.filter(|&previous| count > previous) else {
-            return false;
+            return Change::Unchanged;
         };
         if self
             .recent_page_toast
             .take()
             .is_some_and(|shown| now.saturating_duration_since(shown) <= DELAY)
         {
-            return false;
+            return Change::Unchanged;
         }
         let increase = count - previous;
         if let Some(pending) = &mut self.pending {
             pending.increase += increase;
-            return false;
+            return Change::Unchanged;
         }
         self.pending = Some(Rise { at: now, increase });
-        true
+        Change::ScheduleToast
     }
 
     fn page_toast(&mut self, now: Instant) {
@@ -84,18 +95,21 @@ fn eligible(window: &WebviewWindow) -> bool {
 pub fn observe(window: &WebviewWindow, count: u32) {
     let app = window.app_handle();
     let can_notify = eligible(window);
-    if with_state(app, |state| {
+    match with_state(app, |state| {
         state.observe(count, Instant::now(), can_notify)
-    }) == Some(true)
-    {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(DELAY).await;
-            let handle = app.clone();
-            if app.run_on_main_thread(move || send_due(&handle)).is_err() {
-                log::warn!("Could not schedule an unread notification.");
-            }
-        });
+    }) {
+        Some(Change::ClearHistory) => notify::clear_history(app),
+        Some(Change::ScheduleToast) => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(DELAY).await;
+                let handle = app.clone();
+                if app.run_on_main_thread(move || send_due(&handle)).is_err() {
+                    log::warn!("Could not schedule an unread notification.");
+                }
+            });
+        }
+        Some(Change::Unchanged) | None => {}
     }
 }
 
@@ -126,16 +140,19 @@ pub fn reset(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{DELAY, UnreadFallback};
+    use super::{Change::*, DELAY, UnreadFallback};
     use std::time::{Duration, Instant};
 
     #[test]
     fn waits_for_an_uncovered_rise_and_combines_increases() {
         let mut fallback = UnreadFallback::default();
         let start = Instant::now();
-        assert!(!fallback.observe(4, start, true));
-        assert!(fallback.observe(5, start, true));
-        assert!(!fallback.observe(7, start + Duration::from_secs(1), true));
+        assert_eq!(fallback.observe(4, start, true), Unchanged);
+        assert_eq!(fallback.observe(5, start, true), ScheduleToast);
+        assert_eq!(
+            fallback.observe(7, start + Duration::from_secs(1), true),
+            Unchanged
+        );
         assert_eq!(fallback.due(start + Duration::from_secs(2), true), None);
         assert_eq!(fallback.due(start + DELAY, true), Some(3));
         assert_eq!(fallback.due(start + DELAY, true), None);
@@ -145,18 +162,21 @@ mod tests {
     fn suppresses_a_rise_covered_by_a_page_toast_in_either_order() {
         let mut fallback = UnreadFallback::default();
         let start = Instant::now();
-        assert!(!fallback.observe(4, start, true));
-        assert!(fallback.observe(5, start, true));
+        assert_eq!(fallback.observe(4, start, true), Unchanged);
+        assert_eq!(fallback.observe(5, start, true), ScheduleToast);
         fallback.page_toast(start + Duration::from_secs(1));
         assert_eq!(fallback.due(start + DELAY, true), None);
 
         let later = start + DELAY;
         fallback.page_toast(later);
-        assert!(!fallback.observe(6, later + Duration::from_secs(1), true));
+        assert_eq!(
+            fallback.observe(6, later + Duration::from_secs(1), true),
+            Unchanged
+        );
         assert_eq!(fallback.due(later + DELAY, true), None);
 
         let another = later + DELAY;
-        assert!(fallback.observe(7, another, true));
+        assert_eq!(fallback.observe(7, another, true), ScheduleToast);
         assert_eq!(fallback.due(another + DELAY, true), Some(1));
     }
 
@@ -164,9 +184,25 @@ mod tests {
     fn cancels_on_a_decrease() {
         let mut fallback = UnreadFallback::default();
         let start = Instant::now();
-        assert!(!fallback.observe(3, start, true));
-        assert!(fallback.observe(4, start, true));
-        assert!(!fallback.observe(2, start + Duration::from_secs(1), true));
+        assert_eq!(fallback.observe(3, start, true), Unchanged);
+        assert_eq!(fallback.observe(4, start, true), ScheduleToast);
+        assert_eq!(
+            fallback.observe(2, start + Duration::from_secs(1), true),
+            Unchanged
+        );
+        assert_eq!(fallback.due(start + DELAY, true), None);
+    }
+
+    #[test]
+    fn clears_history_only_when_a_positive_count_reaches_zero() {
+        let mut fallback = UnreadFallback::default();
+        let start = Instant::now();
+        assert_eq!(fallback.observe(0, start, true), Unchanged);
+        assert_eq!(fallback.observe(1, start, true), ScheduleToast);
+        assert_eq!(fallback.observe(2, start, true), Unchanged);
+        // Clearing still applies when the window is focused or quiet time is active.
+        assert_eq!(fallback.observe(0, start, false), ClearHistory);
+        assert_eq!(fallback.observe(0, start, true), Unchanged);
         assert_eq!(fallback.due(start + DELAY, true), None);
     }
 
@@ -174,15 +210,15 @@ mod tests {
     fn respects_focus_and_quiet_time_at_the_rise_and_at_delivery() {
         let mut fallback = UnreadFallback::default();
         let start = Instant::now();
-        assert!(!fallback.observe(0, start, true));
+        assert_eq!(fallback.observe(0, start, true), Unchanged);
         // A rise while focused is not scheduled.
-        assert!(!fallback.observe(1, start, false));
-        assert!(fallback.observe(2, start, true));
+        assert_eq!(fallback.observe(1, start, false), Unchanged);
+        assert_eq!(fallback.observe(2, start, true), ScheduleToast);
         // Quiet time can begin while a rise is waiting.
         assert_eq!(fallback.due(start + DELAY, false), None);
         assert_eq!(fallback.due(start + DELAY, true), None);
         // Focusing the window also cancels a pending toast if it is hidden again.
-        assert!(fallback.observe(3, start + DELAY, true));
+        assert_eq!(fallback.observe(3, start + DELAY, true), ScheduleToast);
         fallback.cancel();
         assert_eq!(fallback.due(start + DELAY * 2, true), None);
     }

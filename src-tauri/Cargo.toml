@@ -30,7 +30,7 @@ tauri-plugin-window-state = "2"
 tempfile = "3"
 
 [target.'cfg(windows)'.dependencies]
-tauri-winrt-notification = "0.8.1"
+sha2 = "0.11"
 tokio = { version = "1", features = ["time"] }
 windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 windows-sys = { version = "0.61", features = [

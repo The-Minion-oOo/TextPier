@@ -13,7 +13,8 @@ the app.
 - Only the official Messages for Web origin can update the unread count or pass
   a notification to TextPier. The app sends notifications to Windows locally
   and omits their contents from its logs. Windows may show previews on the
-  lock screen or retain them in Notification Center.
+  lock screen or retain them in Notification Center. TextPier clears its
+  notifications when the unread count drops to zero.
 - Previews are on by default. Turn off **Show message previews** in the tray
   menu to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in

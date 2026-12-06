@@ -75,6 +75,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - See the unread count on the taskbar and in the tray tooltip.
 - Receive Windows notifications while the TextPier window is in the background.
 - See a generic notification when the unread count rises in the background and the page hasn't shown one.
+- Keep the latest notification for each sender title. TextPier clears its notifications when the unread count drops to zero.
 - Copy a one-time code from its notification when message previews are on.
 - Turn off **Show message previews** to hide the sender and message text from new notifications.
 - Set **Quiet hours** to pause toasts on a schedule or take a one-off break. Unread counts still update.

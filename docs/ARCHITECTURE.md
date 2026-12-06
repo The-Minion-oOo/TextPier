@@ -48,6 +48,11 @@ Rust sends Windows toasts using the name and icon registered by the installer.
 Windows reports clicks on visible banners to TextPier. Clicks in Notification
 Center do not reach the app.
 
+Page toasts use a hash of the sanitized sender title as the Windows tag. A
+new toast with the same title replaces the previous one, even with previews
+off. Two conversations with the same title share a tag. When the page's unread
+count drops to zero, Rust clears TextPier's notification history.
+
 The WebView2 notification event covers page notifications created with
 `Notification()`. It does not expose persistent notifications created with
 `ServiceWorkerRegistration.showNotification()` inside a service worker.
