@@ -7,6 +7,10 @@ native window, profile location and navigation decisions.
 Data flow: Phone ↔ Google Messages service ↔ official page in WebView2  
 Local storage: WebView2 ↔ TextPier’s Windows app data folder
 
+A portable copy selects `data` beside the executable when it finds
+`portable.txt`. The settings store, WebView2 profiles and logs use that
+directory. Portable updates open GitHub Releases for a replacement ZIP.
+
 | Layer | Responsibility |
 | --- | --- |
 | Google web client | Sign-in, pairing, message UI and network traffic |

@@ -174,6 +174,7 @@ async fn offer_install(app: &AppHandle, update: Update) {
     let locale = Locale::current();
     let install = locale.text("install");
     let release_notes = locale.text("release_notes");
+    let install_action = install_action(crate::storage::is_portable(app));
     let mut description = locale.format(
         "version_available",
         &[
@@ -188,7 +189,10 @@ async fn offer_install(app: &AppHandle, update: Update) {
         description.push_str(&notes);
     }
     description.push_str("\n\n");
-    description.push_str(locale.text("update_question"));
+    description.push_str(locale.text(match install_action {
+        InstallAction::Download => "update_question",
+        InstallAction::OpenRelease => "portable_update_question",
+    }));
 
     loop {
         let choice = AsyncMessageDialog::new()
@@ -203,11 +207,15 @@ async fn offer_install(app: &AppHandle, update: Update) {
             .await;
         match choice {
             MessageDialogResult::Custom(ref label) if label == release_notes => {
-                if let Ok(url) = Url::parse(&format!("{RELEASES}/tag/v{}", update.version)) {
-                    open_in_browser(app, &url);
-                }
+                open_release_page(app, &update.version);
             }
-            MessageDialogResult::Custom(ref label) if label == install => break,
+            MessageDialogResult::Custom(ref label) if label == install => {
+                if install_action == InstallAction::OpenRelease {
+                    open_release_page(app, &update.version);
+                    return;
+                }
+                break;
+            }
             _ => return,
         }
     }
@@ -219,6 +227,26 @@ async fn offer_install(app: &AppHandle, update: Update) {
             log::warn!("Could not install the TextPier update.");
             show_message(MessageLevel::Error, locale.text("update_install_failed")).await;
         }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum InstallAction {
+    Download,
+    OpenRelease,
+}
+
+fn install_action(portable: bool) -> InstallAction {
+    if portable {
+        InstallAction::OpenRelease
+    } else {
+        InstallAction::Download
+    }
+}
+
+fn open_release_page(app: &AppHandle, version: &str) {
+    if let Ok(url) = Url::parse(&format!("{RELEASES}/tag/v{version}")) {
+        open_in_browser(app, &url);
     }
 }
 
@@ -236,6 +264,12 @@ async fn show_message(level: MessageLevel, description: impl Into<String>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn portable_updates_open_the_release_page() {
+        assert_eq!(install_action(true), InstallAction::OpenRelease);
+        assert_eq!(install_action(false), InstallAction::Download);
+    }
 
     #[test]
     fn shows_plain_text_release_bullets() {

@@ -44,6 +44,35 @@ Run the installer and open **TextPier** from the Start menu. If SmartScreen
 shows **Windows protected your PC**, select **More info**. Choose **Run anyway**
 if you verified the download and want to install it.
 
+## Portable ZIP
+
+When a release includes portable downloads, choose the ZIP for your PC's
+architecture and verify it against the release's `SHA256SUMS.txt`. Extract
+it to a writable folder. If another copy of TextPier is running, quit it
+from the tray. Open `textpier.exe` next to `portable.txt`. Install the
+[WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
+if Windows does not already have it.
+
+TextPier keeps its pairing, settings and logs in `data` beside the
+executable. To update, choose **Install** in the update dialog to open the
+release page. Quit TextPier, download and verify the new ZIP, then extract
+it into the same folder without deleting `data`. If you move the folder,
+turn **Start at login** on again so Windows uses the new path.
+
+## Scoop
+
+Once the release's portable ZIPs are in the bucket, install from
+[Scoop](https://scoop.sh/).
+
+```powershell
+scoop bucket add textpier https://github.com/The-Minion-oOo/TextPier
+scoop install textpier/textpier
+scoop update textpier
+```
+
+Scoop keeps `data` between updates. Use `scoop uninstall textpier` to remove
+the app or `scoop uninstall textpier --purge` to remove its saved data too.
+
 ## Pair your phone
 
 On your Android phone, open Google Messages, tap your profile picture and

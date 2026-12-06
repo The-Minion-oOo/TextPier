@@ -89,6 +89,8 @@
   "version_available": "TextPier {version} está disponible. Tienes la versión {current}.",
   "whats_new": "Novedades:",
   "update_question": "¿Instalar ahora? TextPier se reiniciará.",
+  "portable_login_warning": "Windows iniciará TextPier desde esta carpeta. Si la mueves, tendrás que volver a activar el inicio de sesión.",
+  "portable_update_question": "¿Abrir la página de la versión para descargar el nuevo ZIP portátil?",
   "install": "Instalar",
   "later": "Más tarde",
   "release_notes": "Notas de la versión",

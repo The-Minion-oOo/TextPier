@@ -10,13 +10,14 @@ let checkRelease;
 let latestPublishedVersion;
 let updateNotes;
 let updateManifest;
+let scoopManifest;
 const updaterConfig = {
   pubkey: 'sample-public-key',
   endpoints: ['https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json'],
 };
 
 before(async () => {
-  ({ checkRelease, latestPublishedVersion, updateNotes, updateManifest } = await import('../check-release.mjs'));
+  ({ checkRelease, latestPublishedVersion, updateNotes, updateManifest, scoopManifest } = await import('../check-release.mjs'));
 });
 
 function check(overrides = {}) {
@@ -70,6 +71,31 @@ test('publishes a separate setup URL and signature for each Windows architecture
       /The updater signature is missing/,
     );
   }
+});
+
+test('builds a Scoop manifest for both published portable ZIPs', () => {
+  const version = '0.4.0';
+  const hashes = {
+    'TextPier_0.4.0_x64_portable.zip': 'a'.repeat(64),
+    'TextPier_0.4.0_arm64_portable.zip': 'b'.repeat(64),
+  };
+  const manifest = scoopManifest(version, (name) => hashes[name]);
+  const root = 'https://github.com/The-Minion-oOo/TextPier/releases/download/';
+  assert.deepEqual(manifest.architecture, {
+    '64bit': { url: root + 'v0.4.0/TextPier_0.4.0_x64_portable.zip', hash: hashes['TextPier_0.4.0_x64_portable.zip'] },
+    arm64: { url: root + 'v0.4.0/TextPier_0.4.0_arm64_portable.zip', hash: hashes['TextPier_0.4.0_arm64_portable.zip'] },
+  });
+  assert.equal(manifest.persist, 'data');
+  assert.equal(manifest.checkver, 'github');
+  assert.equal(manifest.autoupdate.architecture.arm64.url, root + 'v$version/TextPier_$version_arm64_portable.zip');
+  assert.equal(manifest.autoupdate.hash.url, root + 'v$version/SHA256SUMS.txt');
+  assert.throws(() => scoopManifest(version, () => undefined), /verified hash is missing/);
+
+  const readScoop = () => JSON.stringify(manifest);
+  assert.equal(check({ readScoop, publishedVersion: version }), '0.1.0');
+  assert.throws(() => check({ readScoop, publishedVersion: '0.3.5' }), /latest published TextPier version/);
+  delete manifest.architecture.arm64;
+  assert.throws(() => check({ readScoop, publishedVersion: version }), /published arm64 ZIP and SHA-256/);
 });
 
 test('requires the version from the Cargo package section', () => {

@@ -89,6 +89,8 @@
   "version_available": "TextPier {version} is available. You have {current}.",
   "whats_new": "What's new:",
   "update_question": "Install it now? TextPier will restart.",
+  "portable_login_warning": "Windows will start TextPier from this folder. Moving the folder breaks Start at login until you turn it on again.",
+  "portable_update_question": "Open the release page to download the new portable ZIP?",
   "install": "Install",
   "later": "Later",
   "release_notes": "Release notes",

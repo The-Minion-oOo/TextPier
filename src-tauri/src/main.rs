@@ -18,6 +18,7 @@ mod placement;
 mod quiet;
 mod settings;
 mod shortcut;
+mod storage;
 mod tray;
 mod tray_theme;
 #[cfg(windows)]
@@ -44,7 +45,23 @@ const MY_ACCOUNT_URL: &str = "https://myaccount.google.com/";
 const START_HIDDEN: &str = "--minimized";
 
 fn main() -> tauri::Result<()> {
-    tauri::Builder::default()
+    let storage = storage::Storage::detect(&std::env::current_exe()?)?;
+    let log_target = if let Some(root) = storage.portable_root() {
+        #[cfg(windows)]
+        if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some() {
+            return Err(
+                std::io::Error::other("A shared WebView2 profile override is active.").into(),
+            );
+        }
+        std::fs::create_dir_all(root)?;
+        TargetKind::Folder {
+            path: root.join("logs"),
+            file_name: None,
+        }
+    } else {
+        TargetKind::LogDir { file_name: None }
+    };
+    let mut builder = tauri::Builder::default()
         .register_uri_scheme_protocol(about::PROTOCOL, about::serve)
         .plugin(tauri_plugin_single_instance::init(
             |app, args, _| match jump_list::launch(args.into_iter().skip(1)) {
@@ -54,21 +71,25 @@ fn main() -> tauri::Result<()> {
             },
         ))
         .plugin(shortcut::plugin())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(
+        .plugin(tauri_plugin_updater::Builder::new().build());
+    if storage.portable_root().is_none() {
+        builder = builder.plugin(
             tauri_plugin_window_state::Builder::new()
                 // Read the previous layout without replacing it with compact bounds.
                 .with_state_flags(tauri_plugin_window_state::StateFlags::empty())
                 .skip_initial_state(MAIN_WINDOW)
                 .skip_initial_state(Account::Second.label())
                 .build(),
-        )
+        );
+    }
+    builder
+        .manage(storage)
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Warn)
                 .filter(|metadata| metadata.target().starts_with("textpier"))
                 .clear_targets()
-                .target(Target::new(TargetKind::LogDir { file_name: None }))
+                .target(Target::new(log_target))
                 .build(),
         )
         .invoke_handler(tauri::generate_handler![bridge::set_unread, bridge::notify])
@@ -110,7 +131,9 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     #[cfg(windows)]
     jump_list::assign_app_id(&app.config().identifier);
-    app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
+    app.manage(settings::SettingsStore::open(storage::settings_dir(
+        app.handle(),
+    )?));
     app.manage(accounts::Active::default());
     app.manage(placement::NormalState::default());
     app.manage(tray::TrayUnread::default());
@@ -125,7 +148,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(Mutex::new(nav::ExternalLinks::default()));
     app.manage(update::CheckState::default());
     #[cfg(windows)]
-    if autostart::quote_existing_entry().is_err() {
+    if !storage::is_portable(app.handle()) && autostart::quote_existing_entry().is_err() {
         log::warn!("Could not check the previous start at login entry.");
     }
     shortcut::restore(app.handle());
@@ -168,7 +191,7 @@ fn create_messages_window(
     app: &AppHandle,
     account: Account,
 ) -> Result<tauri::WebviewWindow, Box<dyn std::error::Error>> {
-    let profile = account.profile(&app.path().app_local_data_dir()?);
+    let profile = account.profile(&storage::profile_dir(app)?);
     let handle = app.clone();
     let navigation_handle = handle.clone();
     let on_google_sign_in = Arc::new(AtomicBool::new(false));

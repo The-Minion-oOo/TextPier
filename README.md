@@ -36,6 +36,7 @@ It displays the official Google Messages for Web page in its own window.
 <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest"><img src="https://img.shields.io/badge/Download_for_Windows-15343c?style=for-the-badge" alt="Download TextPier for Windows"></a>
 
 Choose the setup executable for a per-user install or the MSI for Windows Installer deployment.
+When the release offers portable ZIPs, you can also run TextPier from an extracted folder or install it with Scoop. See the [portable install steps](docs/INSTALL.md#portable-zip).
 TextPier runs on Windows 10 version 1809 or later and Windows 11. Choose x64 for an Intel or AMD PC. On Windows 11 on Arm, choose ARM64 when the release offers it. The native build avoids x64 emulation for better performance and battery life. The x64 build also runs under emulation. The installer downloads WebView2 if needed.
 
 <!-- Add the Windows Package Manager install option after catalog publication. -->

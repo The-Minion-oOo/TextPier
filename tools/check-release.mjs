@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { relativeReleaseLinks } from './check-docs.mjs';
@@ -10,6 +11,7 @@ const releaseEndpoint = 'https://api.github.com/repos/The-Minion-oOo/TextPier/re
 const releaseHeading = /^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*$/;
 const root = fileURLToPath(new URL('..', import.meta.url));
 const wingetDirectory = 'packaging/winget';
+const scoopPath = 'bucket/textpier.json';
 const wingetFiles = [
   'TextPier.TextPier.yaml',
   'TextPier.TextPier.installer.yaml',
@@ -27,6 +29,47 @@ function cargoVersion(manifest) {
     if (version && stableVersion.test(version[2])) return version[2];
   }
   throw new Error('Set a version in X.Y.Z format in src-tauri/Cargo.toml.');
+}
+
+const portableArchitectures = [['64bit', 'x64'], ['arm64', 'arm64']];
+
+function portableName(version, architecture) {
+  return 'TextPier_' + version + '_' + architecture + '_portable.zip';
+}
+
+function portableUrl(version, architecture) {
+  return releaseDownloads + '/v' + version + '/' + portableName(version, architecture);
+}
+
+export function scoopManifest(version, sha256) {
+  if (!stableVersion.test(version)) throw new Error('Supply a stable version for the Scoop manifest.');
+  const architecture = {};
+  const updates = {};
+  for (const [key, bundle] of portableArchitectures) {
+    const name = portableName(version, bundle);
+    const hash = sha256(name);
+    if (!/^[a-f0-9]{64}$/i.test(hash)) throw new Error('The verified hash is missing for ' + name + '.');
+    architecture[key] = { url: portableUrl(version, bundle), hash: hash.toLowerCase() };
+    updates[key] = { url: portableUrl('$version', bundle) };
+  }
+  return {
+    version,
+    description: 'An unofficial Windows app for Google Messages for Web.',
+    homepage: 'https://github.com/The-Minion-oOo/TextPier',
+    license: 'MIT',
+    architecture,
+    bin: 'textpier.exe',
+    shortcuts: [['textpier.exe', 'TextPier']],
+    persist: 'data',
+    checkver: 'github',
+    autoupdate: {
+      architecture: updates,
+      hash: {
+        url: releaseDownloads + '/v$version/SHA256SUMS.txt',
+        regex: '$sha256\\s+\\*?$basename',
+      },
+    },
+  };
 }
 
 export function updateNotes(changelog, tag) {
@@ -72,7 +115,7 @@ export function updateManifest(tag, changelog, readSignature, publishedAt) {
   return { version, notes: updateNotes(changelog, tag), pub_date: publishedAt, platforms };
 }
 
-export function checkRelease({ manifest, config, changelog, readNotes, readWinget, publishedVersion, tag }) {
+export function checkRelease({ manifest, config, changelog, readNotes, readWinget, readScoop, publishedVersion, tag }) {
   const version = cargoVersion(manifest);
   if (Object.hasOwn(config, 'version') && config.version !== version) {
     throw new Error('The Tauri version must match the Cargo package version.');
@@ -103,6 +146,18 @@ export function checkRelease({ manifest, config, changelog, readNotes, readWinge
       )];
       if (versions.length !== 1 || versions[0][2] !== publishedVersion) {
         throw new Error('Set PackageVersion to ' + publishedVersion + ' in ' + relative + '.');
+      }
+    }
+  }
+  if (readScoop) {
+    const scoop = JSON.parse(readScoop(scoopPath));
+    if (!stableVersion.test(publishedVersion) || scoop.version !== publishedVersion) {
+      throw new Error('Set the Scoop manifest to the latest published TextPier version.');
+    }
+    for (const [key, bundle] of portableArchitectures) {
+      const entry = scoop.architecture?.[key];
+      if (entry?.url !== portableUrl(publishedVersion, bundle) || !/^[a-f0-9]{64}$/i.test(entry?.hash)) {
+        throw new Error('Set the published ' + bundle + ' ZIP and SHA-256 in the Scoop manifest.');
       }
     }
   }
@@ -156,13 +211,15 @@ async function run(tag) {
     throw new Error('Set valid JSON in src-tauri/tauri.conf.json.');
   }
   const readWinget = existsSync(path.join(root, wingetDirectory)) ? read : undefined;
+  const readScoop = existsSync(path.join(root, scoopPath)) ? read : undefined;
   return checkRelease({
     manifest: read('src-tauri/Cargo.toml'),
     config,
     changelog: read('CHANGELOG.md'),
     readNotes: (relative) => read(relative, true),
     readWinget,
-    publishedVersion: readWinget ? await latestPublishedVersion() : undefined,
+    readScoop,
+    publishedVersion: readWinget || readScoop ? await latestPublishedVersion() : undefined,
     tag,
   });
 }
@@ -183,6 +240,19 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         return existsSync(signature) ? readFileSync(signature, 'utf8') : undefined;
       }, new Date().toISOString());
       writeFileSync(path.join(assetDirectory, 'latest.json'), JSON.stringify(manifest, null, 2) + '\n');
+    } else if (argument === '--write-scoop-manifest') {
+      if (!tag?.startsWith('v') || !assetDirectory) {
+        throw new Error('Supply the published tag and the directory holding its verified ZIPs.');
+      }
+      const sums = readFileSync(path.join(assetDirectory, 'SHA256SUMS.txt'), 'utf8').split(/\r?\n/);
+      const manifest = scoopManifest(tag.slice(1), (name) => {
+        const checksum = createHash('sha256').update(readFileSync(path.join(assetDirectory, name))).digest('hex');
+        if (!sums.includes(checksum + '  ' + name)) throw new Error('The ZIP hash differs for ' + name + '.');
+        return checksum;
+      });
+      const destination = path.join(root, scoopPath);
+      mkdirSync(path.dirname(destination), { recursive: true });
+      writeFileSync(destination, JSON.stringify(manifest, null, 2) + '\n');
     } else {
       console.log('Release checks pass for v' + await run(argument) + '.');
     }

@@ -583,8 +583,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                 }
             }
             START_AT_LOGIN => {
-                toggle_start_at_login();
-                refresh_start_at_login(&checks.start_at_login);
+                toggle_start_at_login(app, &checks.start_at_login);
             }
             CHECK_UPDATES => update::check(app, update::CheckMode::Manual),
             AUTOMATIC_UPDATES => {
@@ -621,7 +620,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     }
                     MouseButton::Right => {
                         tray_theme::refresh(app, TRAY_ID);
-                        refresh_start_at_login(&login_check);
+                        refresh_start_at_login(app, &login_check);
                         window_check.refresh(app);
                         quiet_check.refresh(app);
                         muted_check.refresh(app);
@@ -813,15 +812,41 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     ))
 }
 
-fn toggle_start_at_login() {
-    let result = autostart::is_enabled().and_then(|enabled| autostart::set_enabled(!enabled));
-    if result.is_err() {
+fn toggle_start_at_login(app: &AppHandle, item: &CheckMenuItem<tauri::Wry>) {
+    let Ok(enabled) = autostart::is_enabled(app) else {
+        refresh_start_at_login(app, item);
+        return;
+    };
+    if !enabled && crate::storage::is_portable(app) {
+        let app = app.clone();
+        let item = item.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            static CONFIRMING: Mutex<()> = Mutex::new(());
+            let Ok(_dialog) = CONFIRMING.try_lock() else {
+                return;
+            };
+            let locale = Locale::current();
+            let choice = rfd::MessageDialog::new()
+                .set_title(locale.text("start_at_login"))
+                .set_description(locale.text("portable_login_warning"))
+                .set_buttons(rfd::MessageButtons::OkCancel)
+                .show();
+            if choice == rfd::MessageDialogResult::Ok && autostart::set_enabled(true).is_err() {
+                log::warn!("Could not change start at login.");
+            }
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || refresh_start_at_login(&handle, &item));
+        });
+        return;
+    }
+    if autostart::set_enabled(!enabled).is_err() {
         log::warn!("Could not change start at login.");
     }
+    refresh_start_at_login(app, item);
 }
 
-fn refresh_start_at_login(item: &CheckMenuItem<tauri::Wry>) {
-    let status = autostart::is_enabled();
+fn refresh_start_at_login(app: &AppHandle, item: &CheckMenuItem<tauri::Wry>) {
+    let status = autostart::is_enabled(app);
     let updated = item
         .set_enabled(status.is_ok())
         .and_then(|()| match status {
