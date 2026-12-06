@@ -49,14 +49,15 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.3.3](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.3.3)
+I published [TextPier v0.3.4](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.3.4)
 on 2026-12-06 (UTC). The public downloads match `SHA256SUMS.txt`. Both x64
 installers and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47587286093).
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47617933376).
 The live update endpoint serves the same manifest, and its setup signature
-matches the installer, the public key built into TextPier, and version 0.3.3.
+matches the installer, the public key built into TextPier, and version 0.3.4.
 The manifest lists the changes from the tagged changelog.
-I haven't repeated the paired-phone checks on v0.3.3.
+I haven't repeated the paired-phone checks on v0.3.4. The installed Mica
+and Copy code checks are in the [v0.3.4 checklist](https://github.com/The-Minion-oOo/TextPier/issues/102).
 
 An in-place v0.2.1 setup test with disposable data kept the same install
 folder, one installed-app entry, and both app-data folders.
