@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.3.3 — 2026-12-05
+
 - Show TextPier branding in the installer and uninstaller.
 
 ## v0.3.2 — 2026-12-05
