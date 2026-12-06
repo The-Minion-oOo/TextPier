@@ -30,7 +30,7 @@
     padding-bottom: 0;
   }
   #taskbar .taskbar { grid-area: bar; height: 50px; align-self: stretch; }
-  #taskbar .preview { grid-area: preview; width: 100%; }
+  #taskbar .preview { grid-area: preview; width: 312px; justify-self: center; }
   #taskbar .jump-list { grid-area: tasks; width: 244px; }
   .preview {
     display: grid;
@@ -41,58 +41,60 @@
     border-radius: 10px;
     box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
   }
-  .preview .window { height: 152px; grid-template-rows: 28px 1fr; box-shadow: none; }
-  .preview .win-bar { height: 28px; }
+  .preview-title { display: flex; align-items: center; gap: 7px; font-size: 0.78rem; padding-left: 2px; }
+  .preview-title button {
+    margin-left: auto;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .preview .window { height: 148px; grid-template-rows: 1fr; box-shadow: none; }
   .preview .msgs { padding: 9px 12px; }
   .preview .msgs p { padding: 5px 10px; }
-  .preview-actions { display: flex; gap: 6px; }
-  .preview-actions span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    white-space: nowrap;
-    font-size: 0.72rem;
+  .preview-actions { display: flex; justify-content: center; gap: 5px; }
+  .preview-actions button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: inherit;
   }
-  .preview-actions svg {
-    flex: none;
-    width: 13px;
-    height: 13px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-  }
+  .preview-actions svg { width: 16px; height: 16px; fill: currentColor; }
+  .jump-list > strong { padding: 6px 10px 4px; color: var(--muted); }
+  .jump-list > span { padding-block: 5px; }
+  .jump-list .shell-action { display: flex; align-items: center; padding-left: 10px; gap: 8px; }
+  .shell-action svg { width: 15px; height: 15px; fill: none; stroke: currentColor; }
 
-  #toast { padding-bottom: 115px; }
-  #toast .toast { grid-area: auto; position: relative; width: 324px; }
+  #toast .toast { grid-area: auto; width: 324px; }
   .duration-menu {
-    position: absolute;
-    top: calc(100% - 10px);
-    left: 43%;
-    width: 138px;
     display: grid;
     gap: 2px;
+    margin-top: 3px;
     padding: 5px;
     border: 1px solid var(--border-strong);
     border-radius: 7px;
     background: var(--surface-solid);
-    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
     font-size: 0.75rem;
   }
   .duration-menu span { padding: 2px 8px; border-radius: 4px; }
   .duration-menu span:first-child { background: var(--code-bg); }
 
-  #settings .window { width: 520px; box-shadow: none; }
+  #settings .window { width: 522px; box-shadow: none; }
 
   #accounts { grid-template-columns: minmax(0, 1fr) 184px; gap: 20px; }
   .account-windows { display: grid; width: 100%; position: relative; }
   .account-windows > .window {
     grid-area: 1 / 1;
-    width: calc(100% - 74px);
+    width: calc(100% - 108px);
     height: 184px;
   }
-  .account-windows > .window:nth-child(2) { margin: 46px 0 0 74px; }
+  .account-windows > .window:nth-child(2) { margin: 46px 0 0 108px; }
   .account-windows .msgs { padding: 14px; }
   .account-windows .msgs p { padding: 6px 10px; }
   .account-windows > .toast {
@@ -123,7 +125,8 @@
     background: var(--win-bg);
   }
 
-  #update { grid-template-columns: minmax(0, 1fr) 316px; gap: 18px; }
+  #update { grid-template-columns: minmax(0, 1fr) auto; gap: 18px; }
+  #update .window { width: 422px; zoom: 0.8; }
   .dialog {
     width: 100%;
     font-size: 13px;
@@ -193,24 +196,32 @@
 
 <div id="taskbar" class="desktop picture">
   <div class="preview">
+    <div class="preview-title">
+      <img src="../site/icon.svg" alt="" width="16" height="16"> TextPier
+      <button type="button" aria-label="Close">×</button>
+    </div>
     <div class="window">
-      <div class="win-bar" data-window-title="TextPier"></div>
       <div class="msgs">
         <p class="in">See you at 7?</p>
         <p class="out">See you there.</p>
       </div>
     </div>
     <div class="preview-actions">
-      <span class="toast-button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4v8m4-8v8"/></svg><span data-label="pause_hour">Pause notifications for 1 hour</span></span>
-      <span class="toast-button"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M6 9h4v2"/></svg><span data-label="compact">Compact window</span></span>
+      <button type="button" data-label="pause_hour" aria-label="Pause notifications for 1 hour"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg></button>
+      <button type="button" data-label="compact" aria-label="Compact window"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M6 6h8v7H6zm1 1v1h6V7zm0 2v3h6V9z"/></svg></button>
     </div>
   </div>
   <div class="tray-menu jump-list">
+    <strong>Tasks</strong>
     <span data-label="open">Open TextPier</span>
     <span data-label="compact">Compact window</span>
     <span data-label="pause_hour">Pause notifications for 1 hour</span>
     <span data-label="check_updates">Check for updates</span>
     <span data-label="quit">Quit TextPier</span>
+    <span class="sep"></span>
+    <span class="shell-action"><img src="../site/icon.svg" alt="" width="15" height="15"> TextPier</span>
+    <span class="shell-action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5 9-3 3m9-9 2 2-2 2v3L7 9 4 6h3zM2 2l12 12"/></svg> Unpin from taskbar</span>
+    <span class="shell-action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg> Close window</span>
   </div>
   <template data-site-art=".taskbar"></template>
 </div>
@@ -228,7 +239,7 @@
 <div id="settings" class="desktop picture">
   <div class="window">
     <div class="win-bar" data-window-title="settings_title"></div>
-    <iframe title="Settings" src="../src-tauri/settings/index.html" scrolling="no"></iframe>
+    <iframe title="Settings" src="../src-tauri/settings/index.html" height="640" scrolling="no"></iframe>
   </div>
 </div>
 
@@ -236,10 +247,10 @@
   <div class="account-windows">
     <div class="window">
       <div class="win-bar" data-window-title="TextPier"></div>
-      <div class="msgs">
-        <p class="in">Maya: See you at 7?</p>
-        <p class="out">See you there.</p>
-      </div>
+      <aside class="convos">
+        <div class="convo"><span class="av a1">M</span><span class="c-txt"><b>Maya</b></span></div>
+        <div class="convo"><span class="av a3">B</span><span class="c-txt"><b>Sam</b></span></div>
+      </aside>
     </div>
     <div class="window">
       <div class="win-bar" data-window-title="TextPier (2)"></div>

@@ -76,9 +76,9 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
-    <img src="docs/images/taskbar-light.png" alt="TextPier taskbar preview with pause and compact controls next to the five taskbar menu actions" width="720">
+    <img src="docs/images/taskbar-light.png" alt="TextPier taskbar preview with Pause notifications for 1 hour and Compact window controls next to the taskbar menu" width="720">
   </picture><br>
-  <sub>Hover over the taskbar icon for preview controls, or right-click for the taskbar menu.</sub>
+  <sub>Hover over the taskbar icon to pause notifications for one hour or switch to a compact window. Right-click for the taskbar menu.</sub>
 </p>
 
 ### Notifications
@@ -113,7 +113,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-    <img src="docs/images/settings-light.png" alt="TextPier Settings with overnight quiet hours, two muted conversations, Windows Hello and the second account enabled" width="720">
+    <img src="docs/images/settings-light.png" alt="Top of TextPier Settings with overnight quiet hours and two muted conversations above the Window section" width="720">
   </picture><br>
   <sub>Change quiet hours, muted conversations, account preferences and other settings from the tray.</sub>
 </p>

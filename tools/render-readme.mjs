@@ -148,7 +148,7 @@ try {
       bar.replaceChildren(...chrome.childNodes);
     }
     const toast = document.querySelector('#toast > .toast');
-    toast.append(document.querySelector('.duration-menu'));
+    toast.querySelector('.toast-duration').after(document.querySelector('.duration-menu'));
     for (const element of document.querySelectorAll('[data-text]')) {
       element.textContent = strings[element.dataset.text].replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
     }
@@ -162,13 +162,15 @@ try {
 
   const settingsPage = preview.frameLocator('#settings iframe');
   const aboutPage = preview.frameLocator('#update iframe');
+  const hasSettingsViewport = await settingsPage.locator('body').evaluate(() => innerWidth === 520 && innerHeight === 640);
+  const hasAboutWidth = await aboutPage.locator('body').evaluate(() => innerWidth === 420);
   const selections = await settingsPage.locator('[data-setting]').evaluateAll((fields) => {
     return Object.fromEntries(fields.map((field) => [
       field.dataset.setting,
       field.type === 'checkbox' ? field.checked : field.selectedOptions[0]?.textContent,
     ]));
   });
-  if (selections['quiet-hours'] !== '22:00–07:00' ||
+  if (!hasSettingsViewport || !hasAboutWidth || selections['quiet-hours'] !== '22:00–07:00' ||
       selections.hello !== strings.hello_away_five || !selections['second-account'] ||
       await settingsPage.locator('#muted-list li').count() !== 2 ||
       await aboutPage.locator('.update p').textContent() !== about.status) {
@@ -199,7 +201,6 @@ try {
   for (const theme of ['light', 'dark']) {
     await site.emulateMedia({ colorScheme: theme });
     await preview.emulateMedia({ colorScheme: theme });
-    await resizeWindow('#settings iframe');
     await resizeWindow('#update iframe');
     const aligned = await hero.evaluate((element) => {
       const rect = (selector) => element.querySelector(selector).getBoundingClientRect();

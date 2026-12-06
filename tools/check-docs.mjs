@@ -138,7 +138,7 @@ function* illustrationErrors() {
   const readme = contents('README.md');
   const settings = contents('src-tauri/settings/index.html');
 
-  const labels = [...preview.matchAll(/data-label="(\w+)"\s*>([^<]*)<\//g)];
+  const labels = [...preview.matchAll(/data-label="(\w+)"(?: aria-label="([^"]+)"|\s*>([^<]*)<\/)/g)];
   const expectedLabels = [
     'pause_hour', 'compact',
     'open', 'compact', 'pause_hour', 'check_updates', 'quit',
@@ -148,12 +148,12 @@ function* illustrationErrors() {
   if (labels.map(([, key]) => key).join() !== expectedLabels.join()) {
     yield 'The taskbar, mute picker or lock illustration has missing, extra or reordered labels.';
   }
-  for (const [, key, label] of labels) {
-    if (english[key] !== label) yield 'The illustrated ' + key + ' must match the English app label.';
+  for (const [, key, accessibleName, label] of labels) {
+    if (english[key] !== (accessibleName ?? label)) yield 'The illustrated ' + key + ' must match the English app label.';
   }
 
-  const toast = [...site.matchAll(/class="toast-button(?: toast-duration)?">([^<]*)<\//g)];
-  if (toast.map(([, label]) => label).join() !== [english.copy_code, english.mute_one_hour, english.mute].join()) {
+  const toast = [...site.matchAll(/class="(?:toast-duration )?toast-button">([^<]*)<\//g)];
+  if (toast.map(([, label]) => label).join() !== [english.mute_one_hour, english.copy_code, english.mute].join()) {
     yield 'The illustrated toast buttons must match the English app labels.';
   }
 
