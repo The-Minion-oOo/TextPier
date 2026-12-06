@@ -101,9 +101,10 @@ pub fn notify(
     #[cfg(windows)]
     crate::unread_fallback::record_page_toast(app, now);
     let show_previews = settings.show_message_previews();
-    let (title, body) = notification_text(Locale::current(), &title, &body, show_previews);
+    let sender = clean_text(&title, MAX_TITLE, false);
+    let (title, body) = notification_text(Locale::current(), &sender, &body, show_previews);
     let code = notify::notification_code(&body, show_previews);
-    notify::show(app, &title, &body, code);
+    notify::show(app, Some(&sender), title, &body, code);
 }
 
 pub(crate) fn allows_notification(window: &WebviewWindow, settings: &SettingsStore) -> bool {
@@ -115,22 +116,21 @@ pub(crate) fn take_notification_slot(app: &AppHandle, now: Instant) -> bool {
         .is_some_and(|bucket| bucket.lock().is_ok_and(|mut bucket| bucket.take(now)))
 }
 
-fn notification_text(
+fn notification_text<'a>(
     locale: Locale,
-    title: &str,
+    sender: &'a str,
     body: &str,
     show_previews: bool,
-) -> (String, String) {
+) -> (&'a str, String) {
     let new_message = locale.text("new_message");
     if !show_previews {
-        return (APP_NAME.into(), new_message.into());
+        return (APP_NAME, new_message.into());
     }
 
-    let title = clean_text(title, MAX_TITLE, false);
-    let title = if title.is_empty() {
-        new_message.into()
+    let title = if sender.is_empty() {
+        new_message
     } else {
-        title
+        sender
     };
     (title, clean_text(body, MAX_BODY, true))
 }
@@ -167,6 +167,12 @@ pub(crate) fn clean_text(input: &str, limit: usize, allow_newline: bool) -> Stri
 mod tests {
     use super::*;
 
+    fn format_notification(locale: Locale, title: &str, body: &str) -> (String, String) {
+        let sender = clean_text(title, MAX_TITLE, false);
+        let (title, body) = notification_text(locale, &sender, body, true);
+        (title.into(), body)
+    }
+
     #[test]
     fn clamps_unread_counts() {
         assert_eq!(clamp_count(0), 0);
@@ -177,15 +183,14 @@ mod tests {
 
     #[test]
     fn strips_controls_except_body_newlines_and_trims_whitespace() {
-        let text = notification_text(
+        let text = format_notification(
             Locale::English,
             " \u{0}Sam\nExample\t ",
             "\n First\r\nSecond\u{7f} \n",
-            true,
         );
         assert_eq!(text, ("SamExample".into(), "First\nSecond".into()));
         assert_eq!(
-            notification_text(Locale::English, "\r\n\t ", "", true).0,
+            format_notification(Locale::English, "\r\n\t ", "").0,
             "New message"
         );
     }
@@ -195,7 +200,7 @@ mod tests {
         let title = "\u{feff} Example\u{202e}\u{2066} Sender\u{2069}\u{200f} ";
         let body = " First\u{200b}\u{2028}\u{2029}\u{2060}\u{061c}\nSecond ";
         assert_eq!(
-            notification_text(Locale::English, title, body, true),
+            format_notification(Locale::English, title, body),
             ("Example Sender".into(), "First\nSecond".into())
         );
     }
@@ -203,7 +208,7 @@ mod tests {
     #[test]
     fn truncates_at_character_boundaries_within_the_limits() {
         let (title, body) =
-            notification_text(Locale::English, &"é".repeat(121), &"界".repeat(401), true);
+            format_notification(Locale::English, &"é".repeat(121), &"界".repeat(401));
         assert_eq!(title, format!("{}…", "é".repeat(119)));
         assert_eq!(body, format!("{}…", "界".repeat(399)));
         assert_eq!(
@@ -216,7 +221,7 @@ mod tests {
     fn hides_both_preview_fields() {
         assert_eq!(
             notification_text(Locale::French, "Sender", "Sample", false),
-            (APP_NAME.into(), "Nouveau message".into())
+            (APP_NAME, "Nouveau message".into())
         );
     }
 

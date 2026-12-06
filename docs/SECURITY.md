@@ -20,6 +20,11 @@ and the body at 400. It strips control characters except newlines in the body.
 It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
+Rust hashes the sanitized sender title locally to group Windows notifications.
+TextPier saves and logs neither the tag nor the sender title. When the page's
+unread count drops to zero, Rust clears notification history for TextPier's app
+ID only.
+
 When an unread count rises in the background and no page notification covers
 it, TextPier can show a generic toast. Rust uses the count alone, with the
 same origin check, quiet hours and rate limit. The toast has no sender, text
