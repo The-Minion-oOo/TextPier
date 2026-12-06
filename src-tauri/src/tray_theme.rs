@@ -154,12 +154,13 @@ mod windows {
         UI::{
             Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::{
-                WM_NCDESTROY, WM_SETTINGCHANGE, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK,
+                SC_MINIMIZE, SIZE_MINIMIZED, WM_NCDESTROY, WM_SETTINGCHANGE, WM_SIZE,
+                WM_SYSCOMMAND, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
             },
         },
     };
 
-    use crate::{MAIN_WINDOW, settings::SettingsStore};
+    use crate::{MAIN_WINDOW, hello, settings::SettingsStore};
 
     const SUBCLASS_ID: usize = 1;
 
@@ -231,19 +232,53 @@ mod windows {
     ) -> LRESULT {
         if message == WM_NCDESTROY {
             remove(hwnd, id, data);
+        } else if message == WM_SYSCOMMAND && (wparam & 0xfff0) == SC_MINIMIZE as WPARAM {
+            // A hidden window cannot be restored without going through the lock.
+            let listener = unsafe { &*(data as *const Listener) };
+            let app = &listener.app;
+            if app
+                .try_state::<SettingsStore>()
+                .is_some_and(|settings| settings.hello_lock().enabled())
+                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+                && window.hide().is_ok()
+            {
+                hello::observe_hidden(&window);
+                return 0;
+            }
+        } else if message == WM_SIZE && wparam == SIZE_MINIMIZED as WPARAM {
+            let listener = unsafe { &*(data as *const Listener) };
+            let app = &listener.app;
+            if app
+                .try_state::<SettingsStore>()
+                .is_some_and(|settings| settings.hello_lock().enabled())
+                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+            {
+                hello::observe_hidden(&window);
+                let _ = app.run_on_main_thread(move || {
+                    if matches!(window.is_minimized(), Ok(true)) {
+                        let _ = window.hide();
+                    }
+                });
+            }
         } else if message == WM_WTSSESSION_CHANGE {
             // The window thread retains the subclass data until removal.
             let listener = unsafe { &*(data as *const Listener) };
             let app = listener.app.clone();
+            if wparam == WTS_SESSION_LOCK as WPARAM || wparam == WTS_SESSION_UNLOCK as WPARAM {
+                hello::session_changed(&app, wparam == WTS_SESSION_LOCK as WPARAM);
+            }
             let enabled = app
                 .try_state::<SettingsStore>()
                 .is_some_and(|settings| settings.hide_on_lock());
             if listener.session_registered
                 && should_hide_on_session_change(wparam, enabled)
                 && let Some(window) = app.get_webview_window(MAIN_WINDOW)
-                && window.hide().is_err()
             {
-                log::warn!("Could not hide the window when Windows locked.");
+                if window.hide().is_ok() {
+                    hello::observe_hidden(&window);
+                } else {
+                    log::warn!("Could not hide the window when Windows locked.");
+                }
             }
         } else if message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) } {
             // The subclass keeps this data valid until removal on the window thread.

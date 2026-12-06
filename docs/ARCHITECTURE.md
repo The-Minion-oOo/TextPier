@@ -44,6 +44,7 @@ flowchart LR
 | `unread_fallback` | Wait for a page toast before sending a generic notification for a rising unread count |
 | `shortcut` | Register the saved shortcut and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
+| `hello` | Keep the main window hidden until Windows verifies an opening that requires the lock |
 
 Rust sends Windows toasts using the name and icon registered by the installer.
 Windows reports clicks on visible banners to TextPier. Clicks in Notification
@@ -57,6 +58,11 @@ has no command access. Rust handles its two native actions and external links.
 The main window listens for lock events from its Windows session. With
 **Hide when Windows locks** on, a lock event hides the window. It stays hidden
 when you return to Windows, and the background notification paths stay active.
+
+When the Windows Hello lock is enabled, the tray, shortcut, second launch,
+taskbar tasks and notification clicks share the same Rust window-opening
+gate. The pending check runs through the Windows consent dialog. The
+WebView2 session and saved pairing are independent of this gate.
 
 Page toasts use a hash of the sanitized sender title as the Windows tag. A
 new toast with the same title replaces the previous one, even with previews

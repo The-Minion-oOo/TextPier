@@ -8,7 +8,7 @@ use tauri::{
 };
 
 use crate::{
-    MAIN_WINDOW, about, autostart, focus_existing_window,
+    MAIN_WINDOW, about, autostart, focus_existing_window, hello,
     locale::{APP_NAME, Locale},
     notify, placement,
     quiet::{self, Pause, QuietUntil},
@@ -46,6 +46,7 @@ struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
     mica: Option<CheckMenuItem<tauri::Wry>>,
     hide_on_lock: CheckMenuItem<tauri::Wry>,
+    hello: HelloMenu,
     window: WindowMenu,
     hotkey: ShortcutMenu,
     start_at_login: CheckMenuItem<tauri::Wry>,
@@ -54,6 +55,91 @@ struct MenuChecks {
     muted: MutedMenu,
     zoom: ZoomMenu,
     sound: SoundMenu,
+}
+
+#[derive(Clone)]
+struct HelloMenu {
+    menu: Submenu<tauri::Wry>,
+    choices: Vec<(CheckMenuItem<tauri::Wry>, hello::Mode)>,
+    hint: MenuItem<tauri::Wry>,
+}
+
+impl HelloMenu {
+    fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
+        let locale = Locale::current();
+        let menu = Submenu::new(app, locale.text("hello_title"), true)?;
+        let mut choices = Vec::new();
+        for (id, label, mode) in hello::Mode::CHOICES {
+            let item =
+                CheckMenuItem::with_id(app, id, locale.text(label), false, false, None::<&str>)?;
+            menu.append(&item)?;
+            choices.push((item, mode));
+        }
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+        menu.append(&MenuItem::new(
+            app,
+            locale.text("hello_previews"),
+            false,
+            None::<&str>,
+        )?)?;
+        let hint = MenuItem::new(
+            app,
+            locale.text("hello_unlock_to_change"),
+            false,
+            None::<&str>,
+        )?;
+        menu.append(&hint)?;
+        Ok((
+            menu.clone(),
+            Self {
+                menu,
+                choices,
+                hint,
+            },
+        ))
+    }
+
+    fn refresh(&self, app: &AppHandle, previews: &CheckMenuItem<tauri::Wry>) {
+        let Some(settings) = app.try_state::<SettingsStore>() else {
+            return;
+        };
+        let locale = Locale::current();
+        let mode = settings.hello_lock();
+        let status = hello::option(app);
+        let (enabled, label) = match status {
+            hello::Status::Checking => (false, "hello_title"),
+            hello::Status::Unavailable => (false, "hello_unavailable"),
+            _ => (true, "hello_title"),
+        };
+        let result = (|| {
+            self.menu.set_text(locale.text(label))?;
+            self.menu.set_enabled(enabled)?;
+            self.hint
+                .set_text(locale.text(if matches!(status, hello::Status::Locked) {
+                    "hello_unlock_to_change"
+                } else {
+                    "hello_settings_hint"
+                }))?;
+            for (item, choice) in &self.choices {
+                item.set_enabled(matches!(status, hello::Status::Ready))?;
+                item.set_checked(*choice == mode)?;
+            }
+            previews.set_enabled(!mode.enabled())?;
+            previews.set_checked(settings.show_message_previews())
+        })();
+        if result.is_err() {
+            log::warn!("Could not refresh the Windows Hello menu.");
+        }
+    }
+
+    fn select(&self, app: &AppHandle, id: &str) {
+        if let Some((_, _, mode)) = hello::Mode::CHOICES
+            .into_iter()
+            .find(|(choice, _, _)| *choice == id)
+        {
+            hello::select(app, mode);
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -397,6 +483,8 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let window_check = checks.window.clone();
     let muted_check = checks.muted.clone();
     let zoom_check = checks.zoom.clone();
+    let hello_check = checks.hello.clone();
+    let preview_check = checks.previews.clone();
     app.manage(TrayUnread::default());
 
     TrayIconBuilder::with_id(TRAY_ID)
@@ -439,7 +527,8 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                 if let (Some(settings), Ok(enabled)) = (
                     app.try_state::<SettingsStore>(),
                     checks.previews.is_checked(),
-                ) {
+                ) && !settings.hello_lock().enabled()
+                {
                     settings.set_message_previews(enabled);
                 }
             }
@@ -475,6 +564,10 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             id if id.starts_with("shortcut-") => checks.hotkey.select(app, id),
             id if id.starts_with("text-size-") => checks.zoom.select(app, id),
             id if id.starts_with("sound-") => checks.sound.select(app, id),
+            id if id.starts_with("hello-") => {
+                checks.hello.select(app, id);
+                checks.hello.refresh(app, &checks.previews);
+            }
             id => checks.quiet.select(app, id),
         })
         .on_tray_icon_event(move |tray, event| {
@@ -498,6 +591,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                         muted_check.refresh(app);
                         refresh_tooltip(app);
                         zoom_check.refresh_from_window(app);
+                        hello_check.refresh(app, &preview_check);
                         if tray.show_menu().is_err() {
                             log::warn!("Could not open the tray menu.");
                         }
@@ -597,6 +691,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let (muted_conversations, muted) = MutedMenu::build(app)?;
     let (text_size, zoom) = ZoomMenu::build(app)?;
     let (notification_sound, sound) = SoundMenu::build(app)?;
+    let (hello_lock, hello) = HelloMenu::build(app)?;
+    hello.refresh(app, &previews);
     let menu = Menu::with_items(
         app,
         &[
@@ -605,6 +701,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &compact,
             &keep_on_top,
             &hide_on_lock,
+            &hello_lock,
             &PredefinedMenuItem::separator(app)?,
             &previews,
             &notification_sound,
@@ -643,6 +740,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             previews,
             mica,
             hide_on_lock,
+            hello,
             window: WindowMenu {
                 compact,
                 keep_on_top,
@@ -715,6 +813,7 @@ fn hide_window(window: &WebviewWindow) -> bool {
     }
 
     let app = window.app_handle();
+    hello::observe_hidden(window);
     if app
         .try_state::<SettingsStore>()
         .is_some_and(|settings| settings.take_tray_hint())

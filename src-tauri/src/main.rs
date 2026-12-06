@@ -7,6 +7,7 @@ mod badge;
 mod bridge;
 #[cfg(windows)]
 mod code_clipboard;
+mod hello;
 mod jump_list;
 mod locale;
 mod nav;
@@ -114,6 +115,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     shortcut::restore(app.handle());
     let window = create_main_window(app)?;
+    hello::start(&window);
     zoom::apply_saved(&window);
     window_frame::apply(&window);
     let tray_ready = tray::install(&window).is_ok();
@@ -291,17 +293,29 @@ fn navigate_main_window(app: &AppHandle, url: Url) {
 }
 
 fn focus_existing_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
-        if window.show().is_err() {
-            log::warn!("Could not show the main window.");
-        } else {
-            tray::refresh_theme(app);
-        }
-        if window.unminimize().is_err() {
-            log::warn!("Could not restore the main window.");
-        }
-        if window.set_focus().is_err() {
-            log::warn!("Could not focus the main window.");
-        }
+    let handle = app.clone();
+    if app
+        .run_on_main_thread(move || {
+            if let Some(window) = handle.get_webview_window(MAIN_WINDOW) {
+                hello::check_open(&window);
+            }
+        })
+        .is_err()
+    {
+        log::warn!("Could not schedule opening TextPier.");
+    }
+}
+
+fn show_main_window(window: &tauri::WebviewWindow) {
+    if window.show().is_err() {
+        log::warn!("Could not show the main window.");
+    } else {
+        tray::refresh_theme(window.app_handle());
+    }
+    if window.unminimize().is_err() {
+        log::warn!("Could not restore the main window.");
+    }
+    if window.set_focus().is_err() {
+        log::warn!("Could not focus the main window.");
     }
 }
