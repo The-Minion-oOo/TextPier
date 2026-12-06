@@ -2,15 +2,15 @@
 
 ## Next release
 
-- Show a generic Windows notification when unread messages rise in the background without a page notification.
-- Replace older notifications with the same sender title and clear TextPier notifications when the unread count drops to zero.
-- Mute a conversation for one hour from its notification without changing the unread count.
-- Choose a text size from the tray and keep it between launches.
-- Choose the default Windows notification sound, the message sound or silence.
-- Open TextPier, switch compact mode, pause notifications, check for updates or quit from the Windows taskbar menu.
-- Show a red dot on the tray icon while messages are unread.
-- Hide TextPier when Windows locks and keep it in the tray when you return.
-- Show update status, settings and copyable diagnostics in a themed About window.
+## v0.3.5 — 2026-12-06
+
+- Show a fallback notification when unread messages rise while TextPier is hidden.
+- Keep the latest toast per sender title and clear toasts when everything is read.
+- Mute a conversation for one hour from its notification.
+- Choose your text size and notification sound from the tray.
+- Show an unread dot on the tray icon and add shortcuts to the taskbar menu.
+- Hide TextPier when Windows locks.
+- Show updates, settings and copyable details in a themed About window.
 
 ## v0.3.4 — 2026-12-06
 

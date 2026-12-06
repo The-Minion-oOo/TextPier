@@ -59,8 +59,8 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   pair a phone and use TextPier daily.
 - **v0.2.0: updates from the tray.** Step 5. TextPier checks GitHub Releases and
   verifies the update signature before installing after you choose **Install**.
-- **v0.3.5.** Notification, tray and window improvements, including a themed
-  About window.
+- **v0.3.5.** Background notifications, more tray controls and a themed About
+  window. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/125).
 - **v0.4.0.** Windows Hello lock, a second account window, native ARM64
   installers, a portable zip and a Scoop manifest.
 - **Later on Windows.** Authenticode signing and a winget package.
