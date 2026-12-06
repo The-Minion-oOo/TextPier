@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Show TextPier branding in the installer and uninstaller.
+
 ## v0.3.2 — 2026-12-05
 
 - Switch the tray icon as soon as the Windows theme changes.

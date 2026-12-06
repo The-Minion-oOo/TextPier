@@ -26,7 +26,6 @@
     "useLocalToolsDir": true,
     "publisher": "TextPier contributors",
     "homepage": "https://textpier.com",
-    "licenseFile": "../LICENSE",
     "shortDescription": "An unofficial app for Google Messages for Web. Not affiliated with or endorsed by Google.",
     "longDescription": "TextPier opens Google Messages for Web in its own Windows window with a tray icon, an unread badge, and notifications. TextPier is not affiliated with or endorsed by Google.",
     "windows": {
@@ -36,7 +35,23 @@
       },
       "nsis": {
         "installMode": "currentUser",
-        "template": "windows/installer.nsi"
+        "template": "windows/installer.nsi",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "../assets/installer/nsis-header.bmp",
+        "uninstallerHeaderImage": "../assets/installer/nsis-header.bmp",
+        "sidebarImage": "../assets/installer/nsis-sidebar.bmp",
+        "languages": ["English", "Spanish", "French", "German", "PortugueseBR", "Italian", "Japanese", "SimpChinese", "Hindi"],
+        "customLanguageFiles": {
+          "Hindi": "windows/Hindi.nsh"
+        },
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "bannerPath": "../assets/installer/wix-banner.bmp",
+        "dialogImagePath": "../assets/installer/wix-dialog.bmp",
+        "fragmentPaths": ["windows/license.wxs"],
+        "componentGroupRefs": ["TextPierLicense"]
       }
     },
     "icon": [

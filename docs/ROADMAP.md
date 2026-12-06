@@ -32,6 +32,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 14 | README and site illustrations match Windows 11 and the current app | [#74](https://github.com/The-Minion-oOo/TextPier/issues/74) | Done |
 | 15 | Return to Messages after sign-in on country Google domains | [#78](https://github.com/The-Minion-oOo/TextPier/issues/78) | Done |
 | 16 | Switch the tray icon when the Windows taskbar theme changes | [#84](https://github.com/The-Minion-oOo/TextPier/issues/84) | Done |
+| 17 | TextPier artwork for the setup, uninstaller and MSI | [#90](https://github.com/The-Minion-oOo/TextPier/issues/90) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →

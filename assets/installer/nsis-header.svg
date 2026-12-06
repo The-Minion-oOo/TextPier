@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="150" height="57" viewBox="0 0 150 57">
+  <rect width="150" height="57" fill="#fff"/>
+  <rect x="76" width="4" height="57" fill="#FFCA83"/>
+  <rect x="80" width="70" height="57" fill="#15343C"/>
+  <image href="../icon.svg" x="93" y="6" width="44" height="44"/>
+</svg>
