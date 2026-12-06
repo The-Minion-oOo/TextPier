@@ -55,6 +55,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 37 | Open log folder | [#149](https://github.com/The-Minion-oOo/TextPier/issues/149) | Done |
 | 38 | README feature pictures and a shared website illustration | [#156](https://github.com/The-Minion-oOo/TextPier/issues/156) | Done |
 | 39 | Windows Hello, privacy and update signing fixes | [#160](https://github.com/The-Minion-oOo/TextPier/issues/160) | Done |
+| 40 | Release the Windows Hello and update signing fixes | [#163](https://github.com/The-Minion-oOo/TextPier/issues/163) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
