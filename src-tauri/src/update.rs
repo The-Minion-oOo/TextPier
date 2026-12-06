@@ -9,7 +9,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 use crate::{bridge::clean_text, locale::Locale, open_in_browser, settings::SettingsStore};
 
 const CHECK_INTERVAL: u64 = 24 * 60 * 60;
-const RELEASES: &str = "https://github.com/The-Minion-oOo/TextPier/releases";
+pub const RELEASES: &str = "https://github.com/The-Minion-oOo/TextPier/releases";
 const MAX_NOTE_LINES: usize = 8;
 const MAX_NOTE_CHARS: usize = 600;
 
@@ -129,22 +129,32 @@ async fn check_release(app: &AppHandle, mode: CheckMode) {
     .await;
     match result {
         Ok(Some(update)) if is_release_installer(&update.version, &update.download_url) => {
+            record_release_version(app, update.version.clone());
             offer_install(app, update).await;
         }
-        Ok(None) if mode == CheckMode::Manual => {
-            show_message(
-                MessageLevel::Info,
-                locale.format("up_to_date", &[("version", &current.to_string())]),
-            )
-            .await;
+        Ok(None) => {
+            let current = current.to_string();
+            record_release_version(app, current.clone());
+            if mode == CheckMode::Manual {
+                show_message(
+                    MessageLevel::Info,
+                    locale.format("up_to_date", &[("version", &current)]),
+                )
+                .await;
+            }
         }
-        Ok(None) => {}
         _ => {
             log::warn!("Could not check GitHub for TextPier updates.");
             if mode == CheckMode::Manual {
                 show_message(MessageLevel::Warning, locale.text("update_check_failed")).await;
             }
         }
+    }
+}
+
+fn record_release_version(app: &AppHandle, version: String) {
+    if let Some(settings) = app.try_state::<SettingsStore>() {
+        settings.record_release_version(version);
     }
 }
 

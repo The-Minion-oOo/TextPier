@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod about;
 mod autostart;
 #[cfg(any(windows, test))]
 mod badge;
@@ -40,6 +41,7 @@ const START_HIDDEN: &str = "--minimized";
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
+        .register_uri_scheme_protocol(about::PROTOCOL, about::serve)
         .plugin(tauri_plugin_single_instance::init(
             |app, args, _| match jump_list::launch(args.into_iter().skip(1)) {
                 jump_list::Launch::Normal => focus_existing_window(app),

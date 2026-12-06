@@ -10,6 +10,7 @@
 - Open TextPier, switch compact mode, pause notifications, check for updates or quit from the Windows taskbar menu.
 - Show a red dot on the tray icon while messages are unread.
 - Hide TextPier when Windows locks and keep it in the tray when you return.
+- Show update status, settings and copyable diagnostics in a themed About window.
 
 ## v0.3.4 — 2026-12-06
 

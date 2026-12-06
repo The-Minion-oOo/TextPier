@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TextPier</title>
+<link rel="stylesheet" href="about.css">
+<script src="about.js" defer></script>
+<main>
+  <header class="identity">
+    <img src="icon.png" alt="" width="48" height="48">
+    <div>
+      <h1 data-text="app_name"></h1>
+      <p class="version" data-text="version"></p>
+    </div>
+  </header>
+
+  <section class="update">
+    <p data-text="status"></p>
+    <a class="button" id="update-action" href="textpier-about://install" data-text="update_action" hidden></a>
+  </section>
+
+  <section class="settings" aria-labelledby="settings-title">
+    <h2 id="settings-title" data-text="about_at_a_glance"></h2>
+    <dl>
+      <dt data-text="shortcut_menu"></dt><dd data-text="shortcut_value"></dd>
+      <dt data-text="notification_sound"></dt><dd data-text="sound_value"></dd>
+      <dt data-text="quiet_hours"></dt><dd data-text="quiet_value"></dd>
+      <dt data-text="start_at_login"></dt><dd data-text="login_value"></dd>
+      <dt data-text="mica_title_bar"></dt><dd data-text="mica_value"></dd>
+    </dl>
+  </section>
+
+  <section class="diagnostics">
+    <details>
+      <summary data-text="about_details"></summary>
+      <dl>
+        <dt data-text="about_app_version"></dt><dd data-text="version"></dd>
+        <dt data-text="about_windows_edition"></dt><dd data-text="windows_edition"></dd>
+        <dt data-text="about_windows_version"></dt><dd data-text="windows_version"></dd>
+        <dt data-text="about_windows_build"></dt><dd data-text="windows_build"></dd>
+        <dt data-text="about_architecture"></dt><dd data-text="architecture"></dd>
+        <dt data-text="about_webview_version"></dt><dd data-text="webview_version"></dd>
+      </dl>
+    </details>
+    <a class="copy" href="textpier-about://copy-details" data-text="about_copy_details"></a>
+  </section>
+
+  <footer>
+    <nav aria-label="TextPier">
+      <a href="https://textpier.com/" data-text="about_website"></a>
+      <a id="release-notes" data-text="release_notes"></a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md" data-text="about_changelog"></a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/PRIVACY.md" data-text="about_privacy"></a>
+      <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose" data-text="about_report_problem"></a>
+    </nav>
+    <p data-text="about_license"></p>
+    <p data-text="about_disclaimer"></p>
+  </footer>
+</main>
+</html>

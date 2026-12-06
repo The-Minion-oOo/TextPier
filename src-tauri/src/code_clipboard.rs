@@ -35,7 +35,8 @@ pub fn copy(window: &WebviewWindow, code: &str) {
     let (Some(copied), Ok(hwnd)) = (window.try_state::<CopiedCode>(), window.hwnd()) else {
         return;
     };
-    let write = OpenClipboardGuard::open(hwnd.0).and_then(|clipboard| write_code(&clipboard, code));
+    let write =
+        OpenClipboardGuard::open(hwnd.0).and_then(|clipboard| write_private_text(&clipboard, code));
     match write {
         Ok(sequence) => {
             copied.0.store(sequence, Ordering::Relaxed);
@@ -63,7 +64,18 @@ pub fn clear_on_exit(app: &AppHandle) {
     }
 }
 
-fn write_code(_clipboard: &OpenClipboardGuard, code: &str) -> io::Result<u32> {
+pub fn copy_details(window: &WebviewWindow, details: &str) {
+    let copied = window.hwnd().is_ok_and(|hwnd| {
+        OpenClipboardGuard::open(hwnd.0)
+            .and_then(|clipboard| write_private_text(&clipboard, details))
+            .is_ok()
+    });
+    if !copied {
+        log::warn!("Could not copy the About details.");
+    }
+}
+
+fn write_private_text(_clipboard: &OpenClipboardGuard, text: &str) -> io::Result<u32> {
     let flags = PRIVACY_FORMATS
         .into_iter()
         .map(|name| {
@@ -75,7 +87,7 @@ fn write_code(_clipboard: &OpenClipboardGuard, code: &str) -> io::Result<u32> {
             Ok((format, ClipboardData::new(&[0_u32])?))
         })
         .collect::<io::Result<Vec<_>>>()?;
-    let words: Vec<u16> = code.encode_utf16().chain([0]).collect();
+    let words: Vec<u16> = text.encode_utf16().chain([0]).collect();
     let text = ClipboardData::new(&words)?;
     empty_clipboard()?;
     // Publish the text only after Windows has accepted all privacy formats.
@@ -240,7 +252,8 @@ mod tests {
         let clipboard = OpenClipboardGuard::open(hwnd)?;
         let saved = backup_clipboard()?;
         let code = "418206";
-        let result = write_code(&clipboard, code).and_then(|_| check_code_and_formats(code));
+        let result =
+            write_private_text(&clipboard, code).and_then(|_| check_code_and_formats(code));
         // Restore every saved format before another process can open the clipboard.
         empty_clipboard()?;
         let mut restore = Ok(());

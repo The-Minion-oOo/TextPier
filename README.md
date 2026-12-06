@@ -112,7 +112,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/about-dark.png">
-        <img src="docs/images/about-light.png" alt="About TextPier dialog illustration" width="384">
+        <img src="docs/images/about-light.png" alt="About TextPier window with update status and current settings" width="384">
       </picture><br><strong>About TextPier</strong>
     </td>
     <td align="center">
@@ -144,7 +144,8 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Start at login** | Open TextPier in the tray when you sign in to Windows. |
 | **Check for updates** | Check GitHub Releases now. |
 | **Check for updates automatically** | Enable or disable the startup check. |
-| **About TextPier** or **Quit TextPier** | Show the installed version or exit the app. |
+| **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. |
+| **Quit TextPier** | Exit the app. |
 
 Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the
 size for the current page. <kbd>Ctrl</kbd>+<kbd>0</kbd> and **Reload** restore

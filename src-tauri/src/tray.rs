@@ -2,15 +2,15 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use chrono::{DateTime, Local, TimeZone};
 use tauri::{
-    AppHandle, Manager, Url, WebviewWindow, WindowEvent,
+    AppHandle, Manager, WebviewWindow, WindowEvent,
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
 use crate::{
-    MAIN_WINDOW, autostart, focus_existing_window,
+    MAIN_WINDOW, about, autostart, focus_existing_window,
     locale::{APP_NAME, Locale},
-    notify, open_in_browser, placement,
+    notify, placement,
     quiet::{self, Pause, QuietUntil},
     settings::{QuietPreferences, SettingsStore},
     shortcut::{self, HotkeyPreset},
@@ -31,7 +31,6 @@ const CHECK_UPDATES: &str = "check-updates";
 const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
 const ABOUT: &str = "about";
 const QUIT: &str = "quit";
-const PROJECT_URL: &str = "https://github.com/The-Minion-oOo/TextPier";
 const PAUSE_HOUR: &str = "pause-hour";
 const PAUSE_TOMORROW: &str = "pause-tomorrow";
 const UNMUTE_ALL: &str = "unmute-all";
@@ -431,6 +430,9 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                 {
                     settings.set_mica_title_bar(enabled);
                     window_frame::apply(&window);
+                    if let Some(window) = app.get_webview_window(about::WINDOW) {
+                        window_frame::apply(&window);
+                    }
                 }
             }
             PREVIEWS => {
@@ -468,7 +470,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     settings.set_automatic_update_checks(enabled);
                 }
             }
-            ABOUT => show_about(app),
+            ABOUT => about::open(app),
             QUIT => app.exit(0),
             id if id.starts_with("shortcut-") => checks.hotkey.select(app, id),
             id if id.starts_with("text-size-") => checks.zoom.select(app, id),
@@ -677,34 +679,6 @@ fn refresh_start_at_login(item: &CheckMenuItem<tauri::Wry>) {
     if updated.is_err() {
         log::warn!("Could not update the start at login menu item.");
     }
-}
-
-fn show_about(app: &AppHandle) {
-    let app = app.clone();
-    let locale = Locale::current();
-    let hotkey = shortcut::active(&app).map_or_else(
-        || locale.text("off").into(),
-        |preset| preset.display(locale),
-    );
-    tauri::async_runtime::spawn(async move {
-        let project_page = locale.text("project_page");
-        let version = app.package_info().version.to_string();
-        let choice = rfd::AsyncMessageDialog::new()
-            .set_title(locale.format("about_version", &[("version", &version)]))
-            .set_description(locale.format("about_description", &[("shortcut", &hotkey)]))
-            .set_buttons(rfd::MessageButtons::OkCancelCustom(
-                project_page.into(),
-                locale.text("close").into(),
-            ))
-            .show()
-            .await;
-        if matches!(choice, rfd::MessageDialogResult::Custom(ref label) if label == project_page) {
-            match Url::parse(PROJECT_URL) {
-                Ok(url) => open_in_browser(&app, &url),
-                Err(_) => log::warn!("Could not read the project address."),
-            }
-        }
-    });
 }
 
 pub fn handle_close(window: &WebviewWindow) {

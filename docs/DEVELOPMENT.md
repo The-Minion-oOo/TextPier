@@ -68,7 +68,8 @@ npm install --prefix $renderTools --no-audit --no-fund --package-lock=false play
 node tools/render-readme.mjs $renderTools
 ```
 
-The PNGs go to `docs/images/`. Upload [the social preview](images/social-preview.png)
+The PNGs go to `docs/images/`. The About images come from the app window with
+made-up diagnostics and update status. Upload [the social preview](images/social-preview.png)
 under **Settings → General → Social preview** in the GitHub repository.
 
 ## Installer artwork
