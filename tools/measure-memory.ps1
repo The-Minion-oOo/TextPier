@@ -224,29 +224,32 @@ function Read-PageState {
 }
 
 function Wait-ForPairingPage {
-    param([Diagnostics.Process]$Process, [string]$Profile, [Diagnostics.Stopwatch]$Clock)
-    $portFiles = @((Join-Path $Profile 'DevToolsActivePort'), (Join-Path $Profile 'EBWebView/DevToolsActivePort'))
+    param([Diagnostics.Process]$Process, [int]$Port, [Diagnostics.Stopwatch]$Clock, [string]$Application)
+    $debug = 'the debug endpoint did not respond'
     while ($Clock.Elapsed.TotalSeconds -lt 90) {
-        if ($Process.HasExited) { throw 'The measured app exited before loading the pairing page.' }
-        $portFile = $portFiles | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-        if ($portFile) {
-            $port = Get-Content -LiteralPath $portFile -TotalCount 1
-            if ($port -match '^\d{1,5}$') {
-                try {
-                    $targets = Invoke-RestMethod -Uri "http://127.0.0.1:$port/json/list" -NoProxy -TimeoutSec 2
-                    $page = $targets | Where-Object { $_.type -eq 'page' -and $_.url -like "$messagesUrl*" } |
-                        Select-Object -First 1
-                    if ($page -and (Read-PageState $page.webSocketDebuggerUrl)) {
-                        return $Clock.ElapsedMilliseconds
-                    }
-                } catch {
-                    # The debug endpoint can appear before the page target is ready.
+        if ($Process.HasExited) { throw "$Application exited before loading the pairing page." }
+        try {
+            $targets = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/json/list" -NoProxy -TimeoutSec 2
+            $debug = 'the debug endpoint had no Messages page target'
+            $page = $targets | Where-Object { $_.type -eq 'page' -and $_.url -like "$messagesUrl*" } |
+                Select-Object -First 1
+            if ($page) {
+                $state = Read-PageState $page.webSocketDebuggerUrl
+                if ($state -gt 0) { return $Clock.ElapsedMilliseconds }
+                if ($null -eq $state) {
+                    $debug = 'the Messages page did not report a loading state'
+                } elseif (([uri]$page.url).AbsolutePath -notmatch '^/web(?:/(?:authentication|welcome))?/?$') {
+                    $debug = 'Messages did not reach a signed-out route'
+                } else {
+                    $debug = 'the signed-out route opened but did not report a completed load'
                 }
             }
+        } catch {
+            # The endpoint may appear after the browser process starts.
         }
         Start-Sleep -Milliseconds 250
     }
-    throw 'The signed-out Messages page did not finish loading in 90 seconds.'
+    throw "$Application did not finish loading the signed-out page in 90 seconds ($debug)."
 }
 
 function Stop-MeasuredProcess {
@@ -265,6 +268,9 @@ function Measure-Application {
         $profile = Join-Path $Directory "$Application-$attempt"
         New-Item -ItemType Directory -Path $profile | Out-Null
         $process = $null
+        $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+        $listener.Start()
+        try { $port = $listener.LocalEndpoint.Port } finally { $listener.Stop() }
         try {
             $clock = [Diagnostics.Stopwatch]::StartNew()
             if ($Application -eq 'TextPier') {
@@ -272,15 +278,16 @@ function Measure-Application {
                     APPDATA = $profile
                     LOCALAPPDATA = $profile
                     WEBVIEW2_USER_DATA_FOLDER = $profile
-                    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=0'
+                    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$port --remote-debugging-address=127.0.0.1"
                 }
             } else {
                 $process = Start-Process -FilePath $Executable -PassThru -ArgumentList @(
                     "--app=$messagesUrl", ('--user-data-dir="' + $profile + '"'),
-                    '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0'
+                    '--no-first-run', '--no-default-browser-check',
+                    "--remote-debugging-port=$port", '--remote-debugging-address=127.0.0.1'
                 )
             }
-            $launches += Wait-ForPairingPage $process $profile $clock
+            $launches += Wait-ForPairingPage $process $port $clock $Application
             if ($attempt -ne 3) { continue }
             if ($Application -eq 'TextPier') {
                 $snapshot = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, ExecutablePath)
@@ -375,7 +382,15 @@ try {
     } finally {
         if ((Split-Path -Parent (Resolve-Path -LiteralPath $root).Path) -eq $temporary -and
             (Split-Path -Leaf $root) -like 'textpier-memory-*') {
-            Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop
+            for ($try = 0; $try -lt 10 -and (Test-Path -LiteralPath $root); $try++) {
+                try {
+                    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction Stop
+                } catch {
+                    # Windows can briefly hold the uninstaller or a browser cache file open.
+                    if ($try -eq 9) { throw 'Could not remove the temporary benchmark folder.' }
+                    Start-Sleep -Seconds 1
+                }
+            }
         }
     }
 }
