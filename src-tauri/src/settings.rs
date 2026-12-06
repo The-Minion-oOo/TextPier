@@ -361,16 +361,25 @@ impl SettingsStore {
     }
 
     pub fn toggle_pause(&self, now: i64, kind: Pause, end: i64) {
+        self.change_pause(now, Some(kind), end);
+    }
+
+    #[cfg(any(windows, test))]
+    pub fn toggle_active_pause(&self, now: i64, hour_end: i64) {
+        self.change_pause(now, None, hour_end);
+    }
+
+    fn change_pause(&self, now: i64, requested: Option<Pause>, end: i64) {
         if let Ok(mut settings) = self.current.lock() {
             let pause = &mut settings.quiet;
-            if pause.pause_kind == Some(kind)
+            if requested.is_none_or(|kind| pause.pause_kind == Some(kind))
                 && quiet::active_pause(now, pause.paused_until).is_some()
             {
                 pause.paused_until = None;
                 pause.pause_kind = None;
             } else {
                 pause.paused_until = Some(end);
-                pause.pause_kind = Some(kind);
+                pause.pause_kind = Some(requested.unwrap_or(Pause::Hour));
             }
             self.persist(&settings);
         }
@@ -570,6 +579,29 @@ mod tests {
         reopened.toggle_pause(200, Pause::Tomorrow, 8_000);
         reopened.toggle_pause(8_000, Pause::Tomorrow, 16_000);
         assert_eq!(reopened.quiet_preferences().paused_until, Some(16_000));
+        Ok(())
+    }
+
+    #[test]
+    fn preview_button_resumes_any_pause_and_preserves_the_daily_schedule() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let store = SettingsStore::open(directory.path().into());
+        store.set_quiet_hours(Some((22, 7)));
+        store.pause(Pause::Tomorrow, 8_000);
+        store.toggle_active_pause(200, 3_800);
+        assert_eq!(
+            store.quiet_preferences(),
+            QuietPreferences {
+                quiet_hours: Some((22, 7)),
+                paused_until: None,
+                pause_kind: None,
+            }
+        );
+        store.toggle_active_pause(8_000, 11_600);
+        assert_eq!(store.quiet_preferences().pause_kind, Some(Pause::Hour));
+        assert_eq!(store.quiet_preferences().paused_until, Some(11_600));
+        store.toggle_active_pause(11_600, 15_200);
+        assert_eq!(store.quiet_preferences().paused_until, Some(15_200));
         Ok(())
     }
 

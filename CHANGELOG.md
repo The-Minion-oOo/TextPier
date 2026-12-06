@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Pause notifications or change window size from the taskbar preview.
+
 - Choose how long to mute a conversation and unmute individual senders in Settings.
 
 - Move preferences into a Settings window and keep everyday actions in the tray.

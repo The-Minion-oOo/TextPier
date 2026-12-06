@@ -404,6 +404,7 @@ fn apply(app: &AppHandle, action: Action) {
         Action::QuietHours(hours) => {
             settings.set_quiet_hours(hours);
             tray::refresh_tooltip(app);
+            crate::thumbbar::refresh(app);
         }
         Action::TextSize(preset) => {
             if let Some(active) = accounts::active(app).window(app)

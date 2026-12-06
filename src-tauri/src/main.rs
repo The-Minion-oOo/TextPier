@@ -22,6 +22,7 @@ mod settings;
 mod settings_window;
 mod shortcut;
 mod storage;
+mod thumbbar;
 mod tray;
 mod tray_theme;
 #[cfg(windows)]
@@ -159,7 +160,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let window = create_messages_window(app.handle(), Account::Main)?;
     hello::start(&window);
     #[cfg(windows)]
-    mutes::start_cleanup(app.handle());
+    {
+        mutes::start_cleanup(app.handle());
+        thumbbar::start(app.handle());
+    }
     prepare_messages_window(&window);
     let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {
