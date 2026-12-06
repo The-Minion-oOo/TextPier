@@ -47,8 +47,10 @@ mod windows {
     pub fn apply(window: &WebviewWindow) {
         static FAILED: Once = Once::new();
 
-        let Some(backdrop) = backdrop(*BUILD, window.state::<SettingsStore>().mica_title_bar())
-        else {
+        let mica = window
+            .try_state::<SettingsStore>()
+            .is_none_or(|settings| settings.mica_title_bar());
+        let Some(backdrop) = backdrop(*BUILD, mica) else {
             return;
         };
         let (Ok(hwnd), Ok(theme)) = (window.hwnd(), window.theme()) else {

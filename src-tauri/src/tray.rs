@@ -68,7 +68,10 @@ impl WindowMenu {
                 log::warn!("Could not change the window mode: {error}");
             }
         }
-        let preferences = app.state::<SettingsStore>().window_preferences();
+        let preferences = app
+            .try_state::<SettingsStore>()
+            .map(|settings| settings.window_preferences())
+            .unwrap_or_default();
         if let Err(error) = self
             .compact
             .set_checked(preferences.compact)
@@ -254,9 +257,10 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             MICA => {
                 if let Some(item) = &checks.mica
                     && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+                    && let Some(settings) = app.try_state::<SettingsStore>()
                     && let Ok(enabled) = item.is_checked()
                 {
-                    app.state::<SettingsStore>().set_mica_title_bar(enabled);
+                    settings.set_mica_title_bar(enabled);
                     window_frame::apply(&window);
                 }
             }
@@ -329,7 +333,11 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let locale = Locale::current();
     let open = MenuItem::with_id(app, OPEN, locale.text("open"), true, None::<&str>)?;
     let reload = MenuItem::with_id(app, RELOAD, locale.text("reload"), true, None::<&str>)?;
-    let preferences = app.state::<SettingsStore>().window_preferences();
+    let settings = app.try_state::<SettingsStore>();
+    let preferences = settings
+        .as_ref()
+        .map(|settings| settings.window_preferences())
+        .unwrap_or_default();
     let compact = CheckMenuItem::with_id(
         app,
         COMPACT,
@@ -346,8 +354,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         preferences.is_on_top(),
         None::<&str>,
     )?;
-    let enabled = app
-        .try_state::<SettingsStore>()
+    let enabled = settings
+        .as_ref()
         .is_some_and(|settings| settings.show_message_previews());
     let previews = CheckMenuItem::with_id(
         app,
@@ -379,7 +387,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         AUTOMATIC_UPDATES,
         locale.text("automatic_updates"),
         true,
-        app.try_state::<SettingsStore>()
+        settings
+            .as_ref()
             .is_some_and(|settings| settings.update_preferences().0),
         None::<&str>,
     )?;
@@ -410,7 +419,9 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             MICA,
             locale.text("mica_title_bar"),
             true,
-            app.state::<SettingsStore>().mica_title_bar(),
+            settings
+                .as_ref()
+                .is_none_or(|settings| settings.mica_title_bar()),
             None::<&str>,
         )?;
         menu.insert(&mica, 4)?;
