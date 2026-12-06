@@ -4,46 +4,137 @@
 <title>TextPier README illustrations</title>
 <link rel="stylesheet" href="../site/style.css">
 <style>
-  #hero { width: 800px; }
-  #hero .desktop {
-    grid-template-columns: minmax(0, 1fr) 244px;
-    min-height: 496px;
-    margin: 0;
-    border-radius: 0;
-    background: var(--desk-a);
-  }
-  #hero .window { box-shadow: 0 16px 36px rgb(0 0 0 / 0.22); }
-  #hero .win-body { grid-template-columns: 172px minmax(0, 1fr); }
-  #hero .convos { padding-inline: 5px; }
-  #hero .convo { gap: 7px; padding: 7px 6px; }
-  #hero .convo .av { width: 27px; height: 27px; }
-  #hero .thread, #hero .msgs { min-height: 0; }
-  #hero .msgs { padding: 12px; }
-  #hero .msgs p { max-width: 86%; }
-
-  .panel {
+  .picture {
+    --desktop-inset: 32px;
+    width: 720px;
+    min-height: 0;
+    margin: 0 0 24px;
+    padding: 36px var(--desktop-inset);
     display: grid;
+    grid-template: none / 1fr;
     place-items: center;
-    width: 384px;
-    min-height: 376px;
-    padding: 12px;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
+    background:
+      radial-gradient(ellipse at 0 0, var(--desk-b), transparent 70%) top left / 210px 155px no-repeat,
+      radial-gradient(ellipse at 100% 100%, var(--desk-c), transparent 70%) bottom right / 210px 155px no-repeat,
+      var(--desk-a);
   }
-  .panel .tray-menu { width: 263px; }
-  .panel .toast { width: 292px; }
+  .picture .window { grid-area: auto; width: 100%; box-shadow: 0 10px 22px rgb(0 0 0 / 0.20); }
+  .picture iframe { display: block; width: 100%; border: 0; }
+  .picture > .tray-menu { grid-area: auto; width: 252px; }
 
+  #taskbar {
+    grid-template: "preview tasks" auto "bar bar" 50px / 1fr auto;
+    align-items: end;
+    justify-items: stretch;
+    gap: 22px;
+    padding-bottom: 0;
+  }
+  #taskbar .taskbar { grid-area: bar; height: 50px; align-self: stretch; }
+  #taskbar .preview { grid-area: preview; width: 100%; }
+  #taskbar .jump-list { grid-area: tasks; width: 244px; }
+  .preview {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
+  }
+  .preview .window { height: 152px; grid-template-rows: 28px 1fr; box-shadow: none; }
+  .preview .win-bar { height: 28px; }
+  .preview .msgs { padding: 9px 12px; }
+  .preview .msgs p { padding: 5px 10px; }
+  .preview-actions { display: flex; gap: 6px; }
+  .preview-actions span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    white-space: nowrap;
+    font-size: 0.72rem;
+  }
+  .preview-actions svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  #toast { padding-bottom: 115px; }
+  #toast .toast { grid-area: auto; position: relative; width: 324px; }
+  .duration-menu {
+    position: absolute;
+    top: calc(100% - 10px);
+    left: 43%;
+    width: 138px;
+    display: grid;
+    gap: 2px;
+    padding: 5px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--surface-solid);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
+    font-size: 0.75rem;
+  }
+  .duration-menu span { padding: 2px 8px; border-radius: 4px; }
+  .duration-menu span:first-child { background: var(--code-bg); }
+
+  #settings .window { width: 520px; box-shadow: none; }
+
+  #accounts { grid-template-columns: minmax(0, 1fr) 184px; gap: 20px; }
+  .account-windows { display: grid; width: 100%; position: relative; }
+  .account-windows > .window {
+    grid-area: 1 / 1;
+    width: calc(100% - 74px);
+    height: 184px;
+  }
+  .account-windows > .window:nth-child(2) { margin: 46px 0 0 74px; }
+  .account-windows .msgs { padding: 14px; }
+  .account-windows .msgs p { padding: 6px 10px; }
+  .account-windows > .toast {
+    grid-area: 1 / 1;
+    align-self: end;
+    justify-self: end;
+    position: relative;
+    margin: 220px 0 0;
+    width: 212px;
+  }
+  .lock {
+    width: 100%;
+    padding: 16px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-solid);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
+    font-size: 0.85rem;
+  }
+  .lock input {
+    width: 100%;
+    margin-top: 12px;
+    padding: 7px 9px;
+    color: var(--text);
+    font: inherit;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--win-bg);
+  }
+
+  #update { grid-template-columns: minmax(0, 1fr) 316px; gap: 18px; }
   .dialog {
-    width: 352px;
+    width: 100%;
     font-size: 13px;
     line-height: 1.4;
     background: var(--surface-solid);
     border: 1px solid var(--border-strong);
     border-radius: 8px;
     overflow: hidden;
-    box-shadow: 0 16px 32px rgb(0 0 0 / 0.19);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.22);
   }
-  .dialog-title, .dialog-buttons { display: flex; align-items: center; gap: 7px; }
+  .dialog-title, .dialog-buttons { display: flex; align-items: center; gap: 6px; }
   .dialog-title {
     padding: 4px 12px 4px 8px;
     background: var(--win-side);
@@ -66,9 +157,9 @@
   .dialog-title::after { content: "×"; margin-left: auto; font-size: 16px; }
   .dialog-copy { position: relative; padding: 14px 14px 14px 49px; }
   .dialog-copy::before { position: absolute; left: 12px; top: 13px; width: 27px; height: 27px; font-size: 17px; }
-  .dialog-copy p { margin: 0 0 12px; }
+  .dialog-copy p, .dialog-copy ul { margin: 0 0 12px; }
   .dialog-copy p:last-child { margin-bottom: 0; }
-  .dialog-copy ul { margin: 0 0 12px; padding-left: 17px; }
+  .dialog-copy ul { padding-left: 17px; }
   .dialog-buttons {
     justify-content: flex-end;
     padding: 8px;
@@ -76,7 +167,6 @@
     border-top: 1px solid var(--border);
   }
   .dialog-buttons span {
-    min-width: 58px;
     padding: 3px 9px;
     border: 1px solid var(--border-strong);
     border-radius: 5px;
@@ -101,11 +191,76 @@
   #social .social-disclaimer { margin-top: 17px; color: var(--muted); }
 </style>
 
-<div id="hero"></div>
+<div id="taskbar" class="desktop picture">
+  <div class="preview">
+    <div class="window">
+      <div class="win-bar" data-window-title="TextPier"></div>
+      <div class="msgs">
+        <p class="in">See you at 7?</p>
+        <p class="out">See you there.</p>
+      </div>
+    </div>
+    <div class="preview-actions">
+      <span class="toast-button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4v8m4-8v8"/></svg><span data-label="pause_hour">Pause notifications for 1 hour</span></span>
+      <span class="toast-button"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M6 9h4v2"/></svg><span data-label="compact">Compact window</span></span>
+    </div>
+  </div>
+  <div class="tray-menu jump-list">
+    <span data-label="open">Open TextPier</span>
+    <span data-label="compact">Compact window</span>
+    <span data-label="pause_hour">Pause notifications for 1 hour</span>
+    <span data-label="check_updates">Check for updates</span>
+    <span data-label="quit">Quit TextPier</span>
+  </div>
+  <template data-site-art=".taskbar"></template>
+</div>
 
-<div id="tray" class="panel"></div>
+<div id="toast" class="desktop picture">
+  <template data-site-art=".toast"></template>
+  <div class="duration-menu">
+    <span data-label="mute_one_hour">1 hour</span>
+    <span data-label="mute_eight_hours">8 hours</span>
+    <span data-label="mute_tomorrow">Until tomorrow</span>
+    <span data-label="mute_always">Always</span>
+  </div>
+</div>
 
-<div id="update" class="panel">
+<div id="settings" class="desktop picture">
+  <div class="window">
+    <div class="win-bar" data-window-title="settings_title"></div>
+    <iframe title="Settings" src="../src-tauri/settings/index.html" scrolling="no"></iframe>
+  </div>
+</div>
+
+<div id="accounts" class="desktop picture">
+  <div class="account-windows">
+    <div class="window">
+      <div class="win-bar" data-window-title="TextPier"></div>
+      <div class="msgs">
+        <p class="in">Maya: See you at 7?</p>
+        <p class="out">See you there.</p>
+      </div>
+    </div>
+    <div class="window">
+      <div class="win-bar" data-window-title="TextPier (2)"></div>
+      <div class="msgs">
+        <p class="in">Sam: Is the book club meeting on Friday?</p>
+        <p class="out">Yes, at the library.</p>
+      </div>
+    </div>
+    <div class="toast">
+      <div class="toast-head"><img src="../site/icon.svg" alt="" width="16" height="16"> TextPier</div>
+      <strong>Sam (2)</strong>
+      <p>Is the book club meeting on Friday?</p>
+    </div>
+  </div>
+  <div class="lock">
+    <strong data-label="hello_unlock">Unlock TextPier</strong>
+    <input type="password" placeholder="PIN" aria-label="PIN" readonly>
+  </div>
+</div>
+
+<div id="update" class="desktop picture">
   <div class="dialog">
     <div class="dialog-title" data-text="update_title"></div>
     <div class="dialog-copy">
@@ -116,9 +271,15 @@
     </div>
     <div class="dialog-buttons"><span data-text="later"></span><span data-text="install"></span><span data-text="release_notes"></span></div>
   </div>
+  <div class="window">
+    <div class="win-bar" data-window-title="about"></div>
+    <iframe title="About TextPier" src="../src-tauri/about/index.html" scrolling="no"></iframe>
+  </div>
 </div>
 
-<div id="toast" class="panel"></div>
+<div id="tray" class="desktop picture">
+  <template data-site-art=".tray-menu"></template>
+</div>
 
 <div id="social">
   <img src="../site/icon.svg" alt="" width="136" height="136">

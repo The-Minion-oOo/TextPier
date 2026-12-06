@@ -23,10 +23,10 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-    <img src="docs/images/hero-light.png" alt="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge" width="980">
+    <img src="docs/images/hero-light.png" alt="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge">
   </picture>
 </p>
-<p align="center"><sub>Illustration with made-up messages. TextPier displays Google's own Messages for Web page, which looks different.</sub></p>
+<p align="center"><sub>These illustrations use made-up messages. TextPier displays Google's own Messages for Web page, which looks different.</sub></p>
 
 TextPier adds a tray icon, an unread badge and Windows notifications for your texts.
 It displays the official Google Messages for Web page in its own window.
@@ -64,7 +64,6 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 - Close the window to keep TextPier in the tray. Select **Quit TextPier** to exit.
 - Launch TextPier again to focus the existing window.
-- Open **Second account** from the tray to pair a different phone or sign in with another Google account.
 - Choose a global shortcut to show or hide TextPier from any app.
 - See the tray icon switch when the Windows taskbar changes between light and dark.
 - Use a resizable compact window that stays above other apps, or keep the full-size window on top.
@@ -73,8 +72,14 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Use the Mica title bar on Windows 11 22H2 or later.
 - Choose a text size in Settings and keep it between launches.
 - Use the taskbar menu to open TextPier, switch compact mode, pause notifications, check for updates or quit.
-- Hide TextPier automatically when Windows locks.
-- Require Windows Hello to open TextPier on Windows 11. Choose when the lock engages in Settings.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
+    <img src="docs/images/taskbar-light.png" alt="TextPier taskbar preview with pause and compact controls next to the five taskbar menu actions" width="720">
+  </picture><br>
+  <sub>Hover over the taskbar icon for preview controls, or right-click for the taskbar menu.</sub>
+</p>
 
 ### Notifications
 
@@ -88,51 +93,63 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Set **Quiet hours** in Settings for a daily schedule or use **Pause notifications** from the tray. Unread counts still update.
 - Choose the default Windows sound, the message sound or silence.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/toast-dark.png">
+    <img src="docs/images/toast-light.png" alt="TextPier notification with Copy code, Mute and an open picker showing four mute durations" width="720">
+  </picture><br>
+  <sub>Copy a one-time code or choose how long to mute a conversation.</sub>
+</p>
+
+### Settings
+
+- **Notifications:** choose previews, sound, quiet hours and which conversations to unmute.
+- **Window:** change text size, the Mica title bar, lock-screen behavior and the show or hide shortcut.
+- **Privacy and security:** choose when the Windows Hello lock engages.
+- **Accounts:** turn the second account on or off, or remove its pairing and browsing data.
+- **Startup and updates:** start at login, set automatic update checks or check for updates now.
+- **Troubleshooting:** clear cached content and reload an account while keeping its pairing.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
+    <img src="docs/images/settings-light.png" alt="TextPier Settings with overnight quiet hours, two muted conversations, Windows Hello and the second account enabled" width="720">
+  </picture><br>
+  <sub>Change quiet hours, muted conversations, account preferences and other settings from the tray.</sub>
+</p>
+
+### Privacy and security
+
+- Keep your pairing in a local WebView2 profile across restarts.
+- Sign in on Google's own page inside TextPier.
+- Open **Second account** from the tray to pair a different phone or sign in with another Google account.
+- Hide TextPier automatically when Windows locks.
+- Require Windows Hello to open TextPier on Windows 11. Choose when the lock engages in Settings. Notification previews stay off while the lock is on.
+- Open other HTTPS links in the default browser.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-dark.png">
+    <img src="docs/images/accounts-light.png" alt="Two TextPier windows, a second-account notification and an illustrated Windows Hello PIN field" width="720">
+  </picture><br>
+  <sub>Each account opens in its own window. Windows Hello can lock access to TextPier.</sub>
+</p>
+
 ### Updates
 
 - Check GitHub Releases on startup at most once every 24 hours, or check from the tray.
 - Read **What's new** before choosing **Install**, **Later** or **Release notes**.
 - Install only after you choose **Install** and TextPier verifies the update signature.
 
-### Privacy and security
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/update-dark.png">
+    <img src="docs/images/update-light.png" alt="TextPier update dialog with release notes next to About TextPier and its Open log folder link" width="720">
+  </picture><br>
+  <sub>Read the changes before installing. About shows your version and update status.</sub>
+</p>
 
-- Keep your pairing in a local WebView2 profile across restarts.
-- Sign in on Google's own page inside TextPier.
-- Open other HTTPS links in the default browser.
-
-<table>
-  <tr>
-    <td align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-dark.png">
-        <img src="docs/images/tray-light.png" alt="TextPier tray menu illustration" width="384">
-      </picture><br><strong>Tray menu</strong>
-    </td>
-    <td align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/update-dark.png">
-        <img src="docs/images/update-light.png" alt="Update dialog illustration showing the v0.5.0 changes" width="384">
-      </picture><br><strong>What's new in an update</strong>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/about-dark.png">
-        <img src="docs/images/about-light.png" alt="About TextPier window with update status, current settings and the Open log folder link" width="384">
-      </picture><br><strong>About TextPier</strong>
-    </td>
-    <td align="center">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/images/toast-dark.png">
-        <img src="docs/images/toast-light.png" alt="TextPier notification illustration with Copy code, a duration picker and Mute" width="384">
-      </picture><br><strong>Windows notification</strong>
-    </td>
-  </tr>
-</table>
-<p align="center"><sub>Illustrations of TextPier's controls and a Windows notification with a made-up message.</sub></p>
-
-## Tray menu and shortcuts
+### Tray menu and shortcuts
 
 | Item | Action |
 | --- | --- |
@@ -159,15 +176,15 @@ Hover over the taskbar button to see the preview for each Messages window.
 Use its buttons to pause notifications for one hour, resume them during a
 pause, or switch that window between compact and normal size.
 
-## Settings
+The default show or hide shortcut is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>.
 
-| Section | Options |
-| --- | --- |
-| **Notifications** | Show previews, choose a sound or quiet hours, and view or clear individual mutes or all mutes. |
-| **Window** | Set the default text size, Mica title bar, lock-screen behavior and show or hide shortcut. The shortcut starts as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
-| **Privacy and security** | Use Windows Hello at launch, after 5 or 15 minutes away, or every time the window opens. Previews stay off while the lock is on. |
-| **Accounts** | Turn the second account on or off, or remove its pairing and browsing data after confirming. |
-| **Startup and updates** | Start at login, change automatic update checks or check for updates now. |
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/tray-dark.png">
+    <img src="docs/images/tray-light.png" alt="TextPier tray menu with window, notification, account, Settings and update actions" width="720">
+  </picture><br>
+  <sub>Right-click the tray icon to open TextPier's controls even when its window is closed.</sub>
+</p>
 
 ## Pair your phone
 

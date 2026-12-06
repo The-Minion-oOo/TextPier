@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -82,6 +82,11 @@ function* destinations(markdown) {
     for (const [, name, doubleQuoted, singleQuoted, bare] of tag.matchAll(attrs)) {
       if (/^(?:src|href)$/i.test(name)) {
         yield doubleQuoted ?? singleQuoted ?? bare ?? '';
+      } else if (/^srcset$/i.test(name)) {
+        const sources = doubleQuoted ?? singleQuoted ?? bare ?? '';
+        for (const candidate of sources.split(',')) {
+          yield candidate.trim().split(/\s+/, 1)[0];
+        }
       }
     }
   }
@@ -125,6 +130,60 @@ function linkError(destination, file, releaseNote) {
   if (!existsSync(target)) return 'destination does not exist';
 }
 
+function* illustrationErrors() {
+  const contents = (file) => readFileSync(path.join(root, file), 'utf8');
+  const english = JSON.parse(contents('src-tauri/locales/en.json'));
+  const preview = contents('tools/readme-preview.html');
+  const site = contents('site/index.html');
+  const readme = contents('README.md');
+  const settings = contents('src-tauri/settings/index.html');
+
+  const labels = [...preview.matchAll(/data-label="(\w+)"\s*>([^<]*)<\//g)];
+  const expectedLabels = [
+    'pause_hour', 'compact',
+    'open', 'compact', 'pause_hour', 'check_updates', 'quit',
+    'mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
+    'hello_unlock',
+  ];
+  if (labels.map(([, key]) => key).join() !== expectedLabels.join()) {
+    yield 'The taskbar, mute picker or lock illustration has missing, extra or reordered labels.';
+  }
+  for (const [, key, label] of labels) {
+    if (english[key] !== label) yield 'The illustrated ' + key + ' must match the English app label.';
+  }
+
+  const toast = [...site.matchAll(/class="toast-button(?: toast-duration)?">([^<]*)<\//g)];
+  if (toast.map(([, label]) => label).join() !== [english.copy_code, english.mute_one_hour, english.mute].join()) {
+    yield 'The illustrated toast buttons must match the English app labels.';
+  }
+
+  // Settings uses the bundled page, whose script reads its labels by key.
+  const settingsLabels = [...settings.matchAll(/data-label="(\w+)"/g)].map(([, key]) => key);
+  for (const key of [...settingsLabels, 'hello_away_five', 'hello_settings_hint', 'muted_until', 'mute_always']) {
+    if (!english[key]) yield 'The Settings illustration needs an English value for ' + key + '.';
+  }
+  for (const key of ['settings_notifications', 'settings_window', 'settings_privacy',
+    'settings_accounts', 'settings_startup_updates', 'settings_troubleshooting']) {
+    if (!settingsLabels.includes(key)) yield 'The Settings illustration is missing the ' + key + ' section label.';
+  }
+
+  const heroLabel = site.match(/class="desktop" role="img" aria-label="([^"]+)"/)?.[1];
+  const heroAlt = readme.match(/src="docs\/images\/hero-light\.png" alt="([^"]+)"/)?.[1];
+  if (!heroLabel || heroLabel !== heroAlt) yield 'The website hero label and README hero alt text must match.';
+
+  for (const panel of ['hero', 'taskbar', 'toast', 'settings', 'accounts', 'update', 'tray']) {
+    for (const theme of ['light', 'dark']) {
+      const file = 'docs/images/' + panel + '-' + theme + '.png';
+      const limit = panel === 'hero' ? 250_000 : 150_000;
+      if (!existsSync(path.join(root, file))) {
+        yield file + ' is missing.';
+        continue;
+      }
+      if (statSync(path.join(root, file)).size >= limit) yield file + ' must be under ' + limit + ' bytes.';
+    }
+  }
+}
+
 function checkDocumentation() {
   let failures = 0;
   let files = 0;
@@ -139,11 +198,15 @@ function checkDocumentation() {
       }
     }
   }
+  for (const error of illustrationErrors()) {
+    console.error(error);
+    failures++;
+  }
 
   if (failures) {
     process.exitCode = 1;
   } else {
-    console.log('Documentation links pass (' + files + ' Markdown files).');
+    console.log('Documentation links and illustrations pass (' + files + ' Markdown files).');
   }
 }
 

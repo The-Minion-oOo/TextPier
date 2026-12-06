@@ -57,20 +57,25 @@ verified for GitHub Pages on the maintainer's account.
 
 ## README illustrations
 
-Use Chrome and the pinned Playwright renderer from the repository root.
-The renderer combines the window and desktop illustrations from `site/` and
-renders the gallery from the [sample panels](../tools/readme-preview.html).
-All messages and version labels in the images are examples.
+The renderer captures the website's desktop illustration at a 1200 px
+viewport. It uses the [feature panels](../tools/readme-preview.html) for the
+720 px section images and renders the bundled Settings and About pages with
+example data. It captures both themes at double resolution and uses Oxipng
+for lossless compression when an image exceeds its size limit. All messages
+in the illustrations are made up.
 
 ```powershell
 $renderTools = Join-Path $env:TEMP 'textpier-readme-render'
 npm install --prefix $renderTools --no-audit --no-fund --package-lock=false playwright-core@1.65.2
+node (Join-Path $renderTools 'node_modules/playwright-core/cli.js') install firefox
+cargo install oxipng --version 9.1.5 --locked
 node tools/render-readme.mjs $renderTools
 ```
 
-The PNGs go to `docs/images/`. The About images come from the app window with
-made-up diagnostics and update status. Upload [the social preview](images/social-preview.png)
-under **Settings → General → Social preview** in the GitHub repository.
+The PNGs go to `docs/images/`. To refresh the
+[social preview](images/social-preview.png) as well, install Chrome and add
+`--social` after `$renderTools`. Upload the social preview under **Settings →
+General → Social preview** in the GitHub repository.
 
 ## Installer artwork
 
