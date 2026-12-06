@@ -69,6 +69,9 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - TextPier menus and dialogs follow your Windows display language. English, Spanish, French, German, Brazilian Portuguese, Italian, Japanese, Simplified Chinese and Hindi are available.
 - Keep your window position and size between launches and follow the Windows theme.
 - Use the Mica title bar on Windows 11 22H2 or later.
+- Choose a text size from the tray and keep it between launches.
+- Use the taskbar menu to open TextPier, switch compact mode, pause notifications, check for updates or quit.
+- Hide TextPier automatically when Windows locks.
 
 ### Notifications
 
@@ -80,6 +83,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Choose **Mute for 1 hour** on a notification banner with a sender preview. The conversation still counts as unread.
 - Turn off **Show message previews** to hide the sender and message text from new notifications.
 - Set **Quiet hours** to pause toasts on a schedule or take a one-off break. Unread counts still update.
+- Choose the default Windows sound, the message sound or silence.
 
 ### Updates
 
@@ -104,7 +108,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/update-dark.png">
-        <img src="docs/images/update-light.png" alt="Update dialog illustration with two example changes" width="384">
+        <img src="docs/images/update-light.png" alt="Update dialog illustration showing the v0.3.5 changes" width="384">
       </picture><br><strong>What's new in an update</strong>
     </td>
   </tr>
