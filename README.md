@@ -198,6 +198,13 @@ See [Privacy](PRIVACY.md) and [Architecture](docs/ARCHITECTURE.md).
 
 ## FAQ
 
+### What should I try if Messages gets stuck?
+
+Choose **Reload** in the tray. If the page still shows an old version or
+stops responding, open **Settings → Troubleshooting** and choose
+**Clear cache and reload…** for the affected account. Confirm to clear its
+cached files and reload Messages. This keeps your phone pairing.
+
 ### Is TextPier official?
 
 It's an independent app that displays Google's official Messages for Web client. See the [disclaimer](#license-and-disclaimer).

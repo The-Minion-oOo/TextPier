@@ -33,6 +33,9 @@ function render(next) {
   document.getElementById("portable-warning").hidden = !initial.portable;
   renderMutes(state.muted);
   action("remove-second").disabled = !state.has_second_profile;
+  document.getElementById("troubleshooting").hidden = !state.clear_main_cache && !state.clear_second_cache;
+  document.querySelector("[data-account=main]").hidden = !state.clear_main_cache;
+  document.querySelector("[data-account=second]").hidden = !state.clear_second_cache;
 
   const pause = document.getElementById("paused");
   pause.hidden = !state.paused_until;

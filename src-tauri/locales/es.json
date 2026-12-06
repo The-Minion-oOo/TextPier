@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "Solución de problemas",
+  "clear_cache_reload": "Borrar caché y recargar…",
+  "clear_second_cache_reload": "Borrar caché de la segunda cuenta y recargar…",
+  "clear_cache_confirm": "¿Borrar los archivos y datos del sitio almacenados en caché para esta cuenta? Tu teléfono seguirá vinculado.",
+  "clear_cache_failed": "No se pudo borrar la caché y recargar Mensajes. Inténtalo más tarde.",
   "resume_notifications": "Reanudar notificaciones",
   "normal_window": "Ventana normal",
   "settings_title": "Configuración",

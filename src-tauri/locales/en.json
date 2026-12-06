@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "Troubleshooting",
+  "clear_cache_reload": "Clear cache and reload…",
+  "clear_second_cache_reload": "Clear second account cache and reload…",
+  "clear_cache_confirm": "Clear cached files and site data for this account? Your phone will stay paired.",
+  "clear_cache_failed": "Could not clear the cache and reload Messages. Try again later.",
   "resume_notifications": "Resume notifications",
   "normal_window": "Normal window",
   "settings_title": "Settings",

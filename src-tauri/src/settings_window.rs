@@ -98,6 +98,7 @@ enum Action {
     UnmuteAll,
     Unmute(String),
     RemoveSecond,
+    ClearCache(Account),
     CheckUpdate,
 }
 
@@ -115,6 +116,8 @@ fn parse_action(url: &Url) -> Option<Action> {
         "textpier-settings://unmute-all" => return Some(UnmuteAll),
         "textpier-settings://remove-second" => return Some(RemoveSecond),
         "textpier-settings://check-now" => return Some(CheckUpdate),
+        "textpier-settings://clear-cache/main" => return Some(ClearCache(Account::Main)),
+        "textpier-settings://clear-cache/second" => return Some(ClearCache(Account::Second)),
         _ => {}
     }
     if let Some(tag) = url.as_str().strip_prefix("textpier-settings://unmute/") {
@@ -203,6 +206,8 @@ struct State {
     hello_available: bool,
     hello_hint: &'static str,
     has_second_profile: bool,
+    clear_main_cache: bool,
+    clear_second_cache: bool,
     start_at_login: Option<bool>,
     muted: Vec<MutedConversation>,
     paused_until: Option<String>,
@@ -237,6 +242,8 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
             _ => "hello_settings_hint",
         }),
         has_second_profile: accounts::has_second_profile(app),
+        clear_main_cache: cfg!(windows) && Account::Main.window(app).is_some(),
+        clear_second_cache: cfg!(windows) && Account::Second.window(app).is_some(),
         start_at_login: autostart::is_enabled(app).ok(),
         muted,
         paused_until,
@@ -355,6 +362,9 @@ const LABELS: &[&str] = &[
     "automatic_updates",
     "about_check_now",
     "portable_login_warning",
+    "settings_troubleshooting",
+    "clear_cache_reload",
+    "clear_second_cache_reload",
 ];
 
 pub fn refresh(app: &AppHandle) {
@@ -447,6 +457,10 @@ fn apply(app: &AppHandle, action: Action) {
         Action::RemoveSecond if accounts::has_second_profile(app) => accounts::remove_second(app),
         Action::RemoveSecond => {}
         Action::CheckUpdate => update::check(app, update::CheckMode::Manual),
+        #[cfg(windows)]
+        Action::ClearCache(account) => crate::cache::confirm(app, account),
+        #[cfg(not(windows))]
+        Action::ClearCache(_) => {}
     }
 }
 
@@ -618,6 +632,8 @@ mod tests {
             ("unmute/0123456789ABCDEF", Unmute("0123456789abcdef".into())),
             ("remove-second", RemoveSecond),
             ("check-now", CheckUpdate),
+            ("clear-cache/main", ClearCache(Account::Main)),
+            ("clear-cache/second", ClearCache(Account::Second)),
         ] {
             let url = Url::parse(&format!("textpier-settings://{path}"))?;
             assert_eq!(parse_action(&url), Some(expected), "{path}");
@@ -646,6 +662,11 @@ mod tests {
             "textpier-settings://unmute/a%620123456789abcd",
             "textpier-settings://remove-second/",
             "textpier-settings://check-now?url=https://example.com",
+            "textpier-settings://clear-cache/main?",
+            "textpier-settings://clear-cache/second/trail",
+            "textpier-settings://clear-cache/main#fragment",
+            "textpier-settings://clear-cache/other",
+            "textpier-settings://clear-cache/%6dain",
             PAGE,
             WINDOWS_PAGE,
         ] {

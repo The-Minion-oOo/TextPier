@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "Solução de problemas",
+  "clear_cache_reload": "Limpar cache e recarregar…",
+  "clear_second_cache_reload": "Limpar cache da segunda conta e recarregar…",
+  "clear_cache_confirm": "Limpar os arquivos e dados do site armazenados em cache para esta conta? Seu telefone continuará pareado.",
+  "clear_cache_failed": "Não foi possível limpar o cache e recarregar o Mensagens. Tente novamente mais tarde.",
   "resume_notifications": "Retomar notificações",
   "normal_window": "Janela normal",
   "settings_title": "Configurações",

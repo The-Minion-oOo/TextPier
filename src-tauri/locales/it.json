@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "Risoluzione dei problemi",
+  "clear_cache_reload": "Svuota cache e ricarica…",
+  "clear_second_cache_reload": "Svuota la cache del secondo account e ricarica…",
+  "clear_cache_confirm": "Eliminare i file e i dati del sito memorizzati nella cache di questo account? Il telefono resterà associato.",
+  "clear_cache_failed": "Impossibile svuotare la cache e ricaricare Messaggi. Riprova più tardi.",
   "resume_notifications": "Riprendi le notifiche",
   "normal_window": "Finestra normale",
   "settings_title": "Impostazioni",

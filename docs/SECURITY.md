@@ -95,6 +95,13 @@ Individual unmute actions carry a 16-character hexadecimal tag. Rust
 sends the updated state back to the window as JSON. HTTPS links use the
 same browser opener and rate limit as Messages.
 
+## Clear cache and reload
+
+Settings asks for confirmation before clearing the selected account's
+WebView2 disk cache and Cache Storage. It keeps cookies, local storage,
+IndexedDB and service worker registrations. On success, TextPier loads
+the official Messages page in the same window with the saved pairing.
+
 ## Updates
 
 TextPier checks the manifest at this project's GitHub Releases endpoint with

@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Clear the cache and reload a Messages window while keeping its phone pairing.
+
 - Pause notifications or change window size from the taskbar preview.
 
 - Choose how long to mute a conversation and unmute individual senders in Settings.
