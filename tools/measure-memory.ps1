@@ -24,8 +24,9 @@ using System.Runtime.InteropServices;
 
 public static class MemoryWindows
 {
+    private delegate bool EnumWindow(IntPtr hwnd, IntPtr state);
     [DllImport("user32.dll")]
-    private static extern bool EnumWindows(Func<IntPtr, IntPtr, bool> callback, IntPtr state);
+    private static extern bool EnumWindows(EnumWindow callback, IntPtr state);
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(IntPtr hwnd);
     [DllImport("user32.dll")]
@@ -198,7 +199,7 @@ function Read-PageState {
             id = 1
             method = 'Runtime.evaluate'
             params = @{
-                expression = 'document.readyState === "complete" && location.origin === "https://messages.google.com" && /^\/web(?:\/authentication)?\/?$/.test(location.pathname) && performance.getEntriesByType("navigation")[0]?.loadEventEnd || 0'
+                expression = 'document.readyState === "complete" && location.origin === "https://messages.google.com" && /^\/web(?:\/(?:authentication|welcome))?\/?$/.test(location.pathname) && performance.getEntriesByType("navigation")[0]?.loadEventEnd || 0'
                 returnByValue = $true
             }
         } | ConvertTo-Json -Depth 4 -Compress
