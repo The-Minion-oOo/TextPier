@@ -43,7 +43,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 25 | Taskbar jump list | [#117](https://github.com/The-Minion-oOo/TextPier/issues/117) | Done |
 | 26 | Unread dot on the tray icon | [#119](https://github.com/The-Minion-oOo/TextPier/issues/119) | Done |
 | 27 | Hide when Windows locks | [#121](https://github.com/The-Minion-oOo/TextPier/issues/121) | Done |
-| 28 | Themed About window | — | Planned |
+| 28 | Themed About window | [#123](https://github.com/The-Minion-oOo/TextPier/issues/123) | Done |
 | 29 | Windows Hello lock | — | Planned |
 | 30 | Second account window | — | Planned |
 | 31 | Native ARM64 installers | — | Planned |

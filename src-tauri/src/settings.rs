@@ -32,6 +32,7 @@ pub struct Settings {
     pub hotkey: Option<HotkeyPreset>,
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
+    pub last_release_version: Option<String>,
     pub mica_title_bar: bool,
     pub hide_on_lock: bool,
     pub text_size: zoom::Preset,
@@ -52,6 +53,7 @@ impl Default for Settings {
             hotkey: Some(HotkeyPreset::default()),
             automatic_update_checks: true,
             last_update_check: None,
+            last_release_version: None,
             mica_title_bar: true,
             hide_on_lock: true,
             text_size: zoom::Preset::default(),
@@ -313,6 +315,22 @@ impl SettingsStore {
         }
     }
 
+    pub fn last_release_version(&self) -> Option<String> {
+        self.current
+            .lock()
+            .ok()
+            .and_then(|settings| settings.last_release_version.clone())
+    }
+
+    pub fn record_release_version(&self, version: String) {
+        if let Ok(mut settings) = self.current.lock()
+            && settings.last_release_version.as_ref() != Some(&version)
+        {
+            settings.last_release_version = Some(version);
+            self.persist(&settings);
+        }
+    }
+
     pub fn take_tray_hint(&self) -> bool {
         let Ok(mut settings) = self.current.lock() else {
             return false;
@@ -364,6 +382,7 @@ mod tests {
         store.set_text_size(zoom::Preset::Percent125);
         store.set_notification_sound(Sound::Message);
         store.record_update_check(123);
+        store.record_release_version("0.3.5".into());
         assert!(store.take_tray_hint());
         assert!(!store.take_tray_hint());
 
@@ -371,6 +390,7 @@ mod tests {
         assert!(!reopened.show_message_previews());
         assert_eq!(reopened.hotkey(), Some(HotkeyPreset::CtrlAltM));
         assert_eq!(reopened.update_preferences(), (false, Some(123)));
+        assert_eq!(reopened.last_release_version().as_deref(), Some("0.3.5"));
         assert!(!reopened.mica_title_bar());
         assert!(!reopened.hide_on_lock());
         assert_eq!(reopened.text_size(), zoom::Preset::Percent125);

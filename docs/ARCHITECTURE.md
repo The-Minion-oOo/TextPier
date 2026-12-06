@@ -49,6 +49,11 @@ Rust sends Windows toasts using the name and icon registered by the installer.
 Windows reports clicks on visible banners to TextPier. Clicks in Notification
 Center do not reach the app.
 
+The About window loads bundled HTML, CSS and JavaScript through a separate
+local protocol. Rust supplies a read-only snapshot of diagnostics, preferences
+and the last successful update check when the window opens. The About page
+has no command access. Rust handles its two native actions and external links.
+
 The main window listens for lock events from its Windows session. With
 **Hide when Windows locks** on, a lock event hides the window. It stays hidden
 when you return to Windows, and the background notification paths stay active.

@@ -37,9 +37,24 @@ clears the clipboard after 60 seconds only if its copy is still current.
 The action arguments carry no code, and the app omits codes from its logs.
 
 The page has no permissions for Tauri core commands, plugins, files, the shell
-or events. Rust handles external links, Windows notifications, the About box
+or events. Rust handles external links, Windows notifications, the About window
 and Start at login. Rust also checks for and installs updates through a native
 dialog. The webview has no updater permission.
+
+## About window
+
+The `about` window loads bundled assets through its own local protocol. It has
+no Tauri capability or commands. Its content security policy allows local
+scripts and styles and local or data images. Rust injects one frozen object
+with the settings snapshot, version, update status and diagnostic fields.
+
+Rust cancels navigation after the initial local page loads. HTTPS links use
+the same rate-limited browser opener as Messages. The exact
+`textpier-about://copy-details` action copies the displayed diagnostics.
+`textpier-about://install` runs the existing update check and confirmation
+flow from **Check now** or **Install**. The clipboard details contain the app
+and Windows versions, edition, build, architecture and WebView2 version.
+They omit paths, Windows user names and account details.
 
 ## Updates
 

@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light;
+  --page: #f7f5f1;
+  --panel: #fff;
+  --text: #0f2a31;
+  --muted: #55686e;
+  --line: #d8dddb;
+  --accent: #1a535f;
+  --button: #15343c;
+  --button-text: #fdf6ea;
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0c1214;
+    --panel: #151e20;
+    --text: #eef2f2;
+    --muted: #a5b4b7;
+    --line: #344347;
+    --accent: #ffd096;
+    --button: #ffd096;
+    --button-text: #15343c;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); }
+main { max-width: 510px; padding: 23px 24px; margin: auto; }
+h1, h2, p, dl, dd { margin: 0; }
+h1 { font-size: 24px; line-height: 1.12; }
+h2 { font-size: 14px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.identity { display: flex; align-items: center; gap: 13px; margin-bottom: 18px; }
+.identity img { flex: none; border-radius: 10px; }
+.version { color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 3px; }
+.update { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.update p { font-weight: 600; }
+.button { padding: 4px 10px; border-radius: 5px; background: var(--button); color: var(--button-text); font-weight: 600; text-decoration: none; }
+.button:hover { text-decoration: underline; }
+
+.settings { padding: 12px 0; margin: 4px 0; }
+dl { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px 12px; margin-top: 7px; }
+dt { color: var(--muted); }
+dd { text-align: right; overflow-wrap: anywhere; }
+.diagnostics { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 10px 0; border-block: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; }
+details[open] { grid-column: 1 / -1; }
+details[open] + .copy { grid-column: 2; }
+.copy { text-align: right; }
+
+footer { margin-top: 13px; }
+footer nav { display: flex; flex-wrap: wrap; gap: 4px 13px; margin-bottom: 10px; }
+footer p { color: var(--muted); font-size: 12px; }
+footer p + p { margin-top: 4px; }

@@ -56,8 +56,6 @@ try {
     for (const element of document.querySelectorAll('[data-text]')) {
       element.textContent = text(element.dataset.text);
     }
-    const about = document.querySelector('[data-paragraphs]');
-    for (const paragraph of text(about.dataset.paragraphs).split('\n\n')) appendText(about, 'p', paragraph);
     const changes = document.querySelector('#update ul');
     for (const note of notes) appendText(changes, 'li', note);
   }, { art: illustrations, strings, values, notes });
@@ -84,7 +82,7 @@ try {
         toast.bottom <= taskbar.top && taskbar.bottom <= desktop.bottom;
     });
     if (!aligned) throw new Error('The hero window does not align with the tray menu and toast.');
-    for (const panel of ['hero', 'tray', 'update', 'about', 'toast']) {
+    for (const panel of ['hero', 'tray', 'update', 'toast']) {
       await capture('#' + panel, panel + '-' + theme);
     }
   }

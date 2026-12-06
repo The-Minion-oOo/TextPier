@@ -75,6 +75,20 @@ impl Locale {
             .map_or(key, String::as_str)
     }
 
+    pub fn tag(self) -> &'static str {
+        match self {
+            Self::English => "en",
+            Self::Spanish => "es",
+            Self::French => "fr",
+            Self::German => "de",
+            Self::BrazilianPortuguese => "pt-BR",
+            Self::Italian => "it",
+            Self::Japanese => "ja",
+            Self::SimplifiedChinese => "zh-Hans",
+            Self::Hindi => "hi",
+        }
+    }
+
     pub fn format(self, key: &'static str, args: &[(&str, &str)]) -> String {
         let mut result = String::new();
         for part in self.text(key).split_inclusive('}') {
