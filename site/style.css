@@ -536,6 +536,18 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   color: var(--muted);
 }
 .tb-tray-icon { fill: var(--tray-icon); }
+.tb-tray-mark { display: grid; position: relative; }
+.tb-tray-mark::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--tray-icon);
+  border-radius: 50%;
+  background: #c71e37;
+}
 .tb-clock { display: grid; text-align: right; line-height: 1.24; font-variant-numeric: tabular-nums; }
 
 /* Bento cards */

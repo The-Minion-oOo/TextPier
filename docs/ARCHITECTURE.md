@@ -37,6 +37,7 @@ flowchart LR
 | `bridge` | Check the caller, validate the unread count and preview text, and rate-limit toasts |
 | `badge` | Draw the Windows taskbar overlay |
 | `tray` | Manage the menu, window visibility, startup option and unread and quiet time tooltip |
+| `tray_theme` | Select the light or dark tray icon and draw an unread dot when the count is positive |
 | `settings` | Save preview, quiet hours and shortcut preferences and whether the tray hint has shown |
 | `quiet` | Compare daily ranges with the local clock and one-off pauses with their saved end time |
 | `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
