@@ -15,7 +15,7 @@ use crate::{
     settings::{QuietPreferences, SettingsStore},
     shortcut::{self, HotkeyPreset},
     tray_theme::{self, TrayTheme},
-    update, window_frame,
+    update, window_frame, zoom,
 };
 
 const TRAY_ID: &str = "textpier";
@@ -51,6 +51,7 @@ struct MenuChecks {
     automatic_updates: CheckMenuItem<tauri::Wry>,
     quiet: QuietMenu,
     muted: MutedMenu,
+    zoom: ZoomMenu,
 }
 
 struct WindowMenu {
@@ -96,6 +97,11 @@ struct QuietMenu {
 struct MutedMenu {
     count: MenuItem<tauri::Wry>,
     unmute_all: MenuItem<tauri::Wry>,
+}
+
+#[derive(Clone)]
+struct ZoomMenu {
+    choices: Vec<(CheckMenuItem<tauri::Wry>, zoom::Preset)>,
 }
 
 struct ShortcutMenu {
@@ -264,6 +270,72 @@ impl MutedMenu {
     }
 }
 
+impl ZoomMenu {
+    fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
+        let locale = Locale::current();
+        let menu = Submenu::new(app, locale.text("text_size"), true)?;
+        let saved = zoom::saved(app);
+        let mut choices = Vec::new();
+        for preset in zoom::Preset::ALL {
+            let percent = preset.percent();
+            let item = CheckMenuItem::with_id(
+                app,
+                format!("text-size-{percent}"),
+                format!("{percent}%"),
+                true,
+                preset == saved,
+                None::<&str>,
+            )?;
+            menu.append(&item)?;
+            choices.push((item, preset));
+        }
+        Ok((menu, Self { choices }))
+    }
+
+    fn select(&self, app: &AppHandle, id: &str) {
+        if let Some((_, preset)) = self
+            .choices
+            .iter()
+            .find(|(item, _)| item.id().as_ref() == id)
+            && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+            && zoom::apply(&window, *preset)
+        {
+            if let Some(settings) = app.try_state::<SettingsStore>() {
+                settings.set_text_size(*preset);
+            }
+            self.refresh(Some(*preset));
+        }
+    }
+
+    fn refresh(&self, selected: Option<zoom::Preset>) {
+        for (item, preset) in &self.choices {
+            if item.set_checked(selected == Some(*preset)).is_err() {
+                log::warn!("Could not update the text size menu.");
+            }
+        }
+    }
+
+    fn refresh_from_window(&self, app: &AppHandle) {
+        #[cfg(windows)]
+        if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+            let menu = self.clone();
+            if window
+                .with_webview(move |view| {
+                    let mut factor = 0.0;
+                    // Tauri runs this callback on the thread that owns the controller.
+                    if unsafe { view.controller().ZoomFactor(&mut factor) }.is_ok() {
+                        menu.refresh(zoom::Preset::from_factor(factor));
+                    }
+                })
+                .is_ok()
+            {
+                return;
+            }
+        }
+        self.refresh(Some(zoom::saved(app)));
+    }
+}
+
 pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle();
     let theme = TrayTheme::current();
@@ -273,6 +345,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let login_check = checks.start_at_login.clone();
     let quiet_check = checks.quiet.clone();
     let muted_check = checks.muted.clone();
+    let zoom_check = checks.zoom.clone();
     app.manage(TrayUnread::default());
 
     TrayIconBuilder::with_id(TRAY_ID)
@@ -290,10 +363,11 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
         .on_menu_event(move |app, event| match event.id().as_ref() {
             OPEN => focus_existing_window(app),
             RELOAD => {
-                if let Some(window) = app.get_webview_window(MAIN_WINDOW)
-                    && window.reload().is_err()
-                {
-                    log::warn!("Could not reload the main window.");
+                if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+                    zoom::apply_saved(&window);
+                    if window.reload().is_err() {
+                        log::warn!("Could not reload the main window.");
+                    }
                 }
             }
             COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
@@ -337,6 +411,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             ABOUT => show_about(app),
             QUIT => app.exit(0),
             id if id.starts_with("shortcut-") => checks.hotkey.select(app, id),
+            id if id.starts_with("text-size-") => checks.zoom.select(app, id),
             id => checks.quiet.select(app, id),
         })
         .on_tray_icon_event(move |tray, event| {
@@ -358,6 +433,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                         quiet_check.refresh(app);
                         muted_check.refresh(app);
                         refresh_tooltip(app);
+                        zoom_check.refresh_from_window(app);
                         if tray.show_menu().is_err() {
                             log::warn!("Could not open the tray menu.");
                         }
@@ -445,6 +521,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let quit = MenuItem::with_id(app, QUIT, locale.text("quit"), true, None::<&str>)?;
     let (quiet_hours, quiet) = QuietMenu::build(app)?;
     let (muted_conversations, muted) = MutedMenu::build(app)?;
+    let (text_size, zoom) = ZoomMenu::build(app)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -456,6 +533,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &previews,
             &quiet_hours,
             &muted_conversations,
+            &text_size,
             &shortcut_menu,
             &start_at_login,
             &PredefinedMenuItem::separator(app)?,
@@ -496,6 +574,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             automatic_updates,
             quiet,
             muted,
+            zoom,
         },
     ))
 }

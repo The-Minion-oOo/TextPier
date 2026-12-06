@@ -137,11 +137,16 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
 | **Muted conversations** | See how many conversations are muted or choose **Unmute all**. |
+| **Text size** | Set the default size for Messages to 90%, 100%, 110%, 125% or 150%. |
 | **Show or hide shortcut** | Choose the keys that show or hide TextPier, or choose **Off**. The default is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
 | **Start at login** | Open TextPier in the tray when you sign in to Windows. |
 | **Check for updates** | Check GitHub Releases now. |
 | **Check for updates automatically** | Enable or disable the startup check. |
 | **About TextPier** or **Quit TextPier** | Show the installed version or exit the app. |
+
+Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the
+size for the current page. <kbd>Ctrl</kbd>+<kbd>0</kbd> and **Reload** restore
+the size saved in the tray menu.
 
 ## Pair your phone
 

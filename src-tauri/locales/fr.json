@@ -1,4 +1,5 @@
 {
+  "text_size": "Taille du texte",
   "mute_hour": "Mettre en silencieux pendant 1 heure",
   "muted_conversations": "Conversations en silencieux",
   "muted_count": "{count} en silencieux",

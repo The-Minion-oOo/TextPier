@@ -1,4 +1,5 @@
 {
+  "text_size": "文字サイズ",
   "mute_hour": "1 時間ミュート",
   "muted_conversations": "ミュート中の会話",
   "muted_count": "{count} 件ミュート中",

@@ -20,6 +20,7 @@ mod tray_theme;
 mod unread_fallback;
 mod update;
 mod window_frame;
+mod zoom;
 
 use std::sync::{
     Arc, Mutex,
@@ -99,6 +100,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     shortcut::restore(app.handle());
     let window = create_main_window(app)?;
+    zoom::apply_saved(&window);
     window_frame::apply(&window);
     let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {
@@ -132,6 +134,7 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     .center()
     .visible(false)
     .theme(None)
+    .zoom_hotkeys_enabled(true)
     .data_directory(profile)
     .initialization_script(include_str!("../inject/bridge.js"))
     .on_navigation(move |url| {
