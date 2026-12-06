@@ -204,6 +204,9 @@ pub fn remove_second(app: &AppHandle) {
         {
             return;
         }
+        if !crate::hello::settings_access_allowed(&app) {
+            return;
+        }
         if delete_second(&app).is_err() {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)

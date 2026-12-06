@@ -332,7 +332,7 @@ fn dispatch(app: &AppHandle, url: &Url) {
         let handle = app.clone();
         if app
             .run_on_main_thread(move || {
-                if hello::settings_session_unlocked(&handle)
+                if hello::settings_access_allowed(&handle)
                     && handle.get_webview_window(WINDOW).is_some()
                 {
                     apply(&handle, action);
@@ -421,14 +421,30 @@ fn set_start_at_login(app: &AppHandle, enabled: bool) {
                 .set_description(locale.text("portable_login_warning"))
                 .set_buttons(rfd::MessageButtons::OkCancel)
                 .show();
-            if choice == rfd::MessageDialogResult::Ok && autostart::set_enabled(true).is_err() {
-                log::warn!("Could not change start at login.");
-            }
             let handle = app.clone();
-            let _ = app.run_on_main_thread(move || refresh(&handle));
+            let accepted = choice == rfd::MessageDialogResult::Ok;
+            let _ = app.run_on_main_thread(move || {
+                if accepted
+                    && hello::settings_access_allowed(&handle)
+                    && autostart::set_enabled(true).is_err()
+                {
+                    log::warn!("Could not change start at login.");
+                }
+                refresh(&handle);
+            });
         });
     } else if autostart::set_enabled(enabled).is_err() {
         log::warn!("Could not change start at login.");
+    }
+}
+
+#[cfg(windows)]
+pub fn close(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(WINDOW) {
+        let _ = window.hide();
+        if window.close().is_err() {
+            log::warn!("Could not close Settings.");
+        }
     }
 }
 
@@ -513,11 +529,11 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
 fn show(window: WebviewWindow) -> tauri::Result<()> {
     window.clone().run_on_main_thread(move || {
         let app = window.app_handle();
-        if !hello::settings_session_unlocked(app) {
+        refresh(app);
+        if !hello::settings_access_allowed(app) {
             let _ = window.close();
             return;
         }
-        refresh(app);
         if window.show().and_then(|()| window.set_focus()).is_err() {
             log::warn!("Could not show Settings.");
         }

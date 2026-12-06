@@ -53,7 +53,8 @@ before showing a locked TextPier window. The lock is off by default. It can
 engage at launch, after 5 or 15 minutes with the window hidden or the PC idle,
 or whenever the window is hidden. Canceling verification leaves the window
 hidden. Settings also requires verification if an account window is locked.
-Verify each locked account window before changing the lock mode.
+Settings closes when an account window locks or Windows locks. Verify each
+locked account window before changing the lock mode.
 
 Windows handles PINs and biometrics. TextPier saves the selected lock setting
 and keeps no verification record. While the setting is on, new toasts omit
