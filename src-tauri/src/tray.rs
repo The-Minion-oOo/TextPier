@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::Mutex;
 
 use chrono::{DateTime, Local, TimeZone};
 use tauri::{
@@ -8,7 +8,9 @@ use tauri::{
 };
 
 use crate::{
-    MAIN_WINDOW, about, autostart, focus_existing_window, hello,
+    MAIN_WINDOW, about,
+    accounts::{self, Account},
+    autostart, focus_account, focus_existing_window, hello,
     locale::{APP_NAME, Locale},
     notify, placement,
     quiet::{self, Pause, QuietUntil},
@@ -26,6 +28,8 @@ const COMPACT: &str = "compact-window";
 const KEEP_ON_TOP: &str = "keep-on-top";
 const MICA: &str = "mica-title-bar";
 const HIDE_ON_LOCK: &str = "hide-on-lock";
+const SECOND_ACCOUNT: &str = "second-account";
+const REMOVE_SECOND: &str = "remove-second";
 const START_AT_LOGIN: &str = "start-at-login";
 const CHECK_UPDATES: &str = "check-updates";
 const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
@@ -46,6 +50,8 @@ struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
     mica: Option<CheckMenuItem<tauri::Wry>>,
     hide_on_lock: CheckMenuItem<tauri::Wry>,
+    second_account: CheckMenuItem<tauri::Wry>,
+    remove_second: MenuItem<tauri::Wry>,
     hello: HelloMenu,
     window: WindowMenu,
     hotkey: ShortcutMenu,
@@ -150,7 +156,7 @@ struct WindowMenu {
 
 impl WindowMenu {
     fn select(&self, app: &AppHandle, id: &str) {
-        if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        if let Some(window) = accounts::active(app).window(app) {
             let result = if id == COMPACT {
                 placement::toggle_compact(&window)
             } else {
@@ -166,7 +172,7 @@ impl WindowMenu {
     fn refresh(&self, app: &AppHandle) {
         let preferences = app
             .try_state::<SettingsStore>()
-            .map(|settings| settings.window_preferences())
+            .map(|settings| settings.window_preferences(accounts::active(app)))
             .unwrap_or_default();
         if let Err(error) = self
             .compact
@@ -206,7 +212,22 @@ struct ShortcutMenu {
 }
 
 #[derive(Default)]
-struct TrayUnread(AtomicU32);
+pub struct TrayUnread(Mutex<UnreadCounts>);
+
+#[derive(Clone, Copy, Default)]
+struct UnreadCounts([u32; 2]);
+
+impl UnreadCounts {
+    fn total(self) -> u32 {
+        self.0.iter().sum()
+    }
+
+    fn update(&mut self, account: Account, count: u32) -> (u32, u32) {
+        let before = self.total();
+        self.0[account.index()] = count;
+        (before, self.total())
+    }
+}
 
 impl ShortcutMenu {
     fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
@@ -394,11 +415,19 @@ impl ZoomMenu {
             .choices
             .iter()
             .find(|(item, _)| item.id().as_ref() == id)
-            && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+            && let Some(window) = accounts::active(app).window(app)
             && zoom::apply(&window, *preset)
         {
             if let Some(settings) = app.try_state::<SettingsStore>() {
                 settings.set_text_size(*preset);
+            }
+            for other in Account::ALL
+                .into_iter()
+                .filter_map(|account| account.window(app))
+            {
+                if other.label() != window.label() {
+                    zoom::apply(&other, *preset);
+                }
             }
             self.refresh(Some(*preset));
         }
@@ -414,7 +443,7 @@ impl ZoomMenu {
 
     fn refresh_from_window(&self, app: &AppHandle) {
         #[cfg(windows)]
-        if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        if let Some(window) = accounts::active(app).window(app) {
             let menu = self.clone();
             if window
                 .with_webview(move |view| {
@@ -485,13 +514,15 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let zoom_check = checks.zoom.clone();
     let hello_check = checks.hello.clone();
     let preview_check = checks.previews.clone();
-    app.manage(TrayUnread::default());
+    let second_check = checks.second_account.clone();
+    let remove_check = checks.remove_second.clone();
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .tooltip(tooltip(
             Locale::current(),
-            0,
+            UnreadCounts::default(),
+            accounts::second_enabled(app),
             &Local::now(),
             quiet_preferences(app),
             shortcut::active(app),
@@ -500,9 +531,9 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .show_menu_on_right_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
-            OPEN => focus_existing_window(app),
+            OPEN => focus_account(app, accounts::active(app)),
             RELOAD => {
-                if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+                if let Some(window) = accounts::active(app).window(app) {
                     zoom::apply_saved(&window);
                     if window.reload().is_err() {
                         log::warn!("Could not reload the main window.");
@@ -519,6 +550,9 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     settings.set_mica_title_bar(enabled);
                     window_frame::apply(&window);
                     if let Some(window) = app.get_webview_window(about::WINDOW) {
+                        window_frame::apply(&window);
+                    }
+                    if let Some(window) = Account::Second.window(app) {
                         window_frame::apply(&window);
                     }
                 }
@@ -540,6 +574,8 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     settings.set_hide_on_lock(enabled);
                 }
             }
+            SECOND_ACCOUNT => accounts::set_second(app, !accounts::second_enabled(app), true),
+            REMOVE_SECOND => accounts::remove_second(app),
             UNMUTE_ALL => {
                 if let Some(settings) = app.try_state::<SettingsStore>() {
                     settings.unmute_all();
@@ -592,6 +628,8 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                         refresh_tooltip(app);
                         zoom_check.refresh_from_window(app);
                         hello_check.refresh(app, &preview_check);
+                        let _ = second_check.set_checked(accounts::second_enabled(app));
+                        let _ = remove_check.set_enabled(accounts::has_second_profile(app));
                         if tray.show_menu().is_err() {
                             log::warn!("Could not open the tray menu.");
                         }
@@ -620,7 +658,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let settings = app.try_state::<SettingsStore>();
     let preferences = settings
         .as_ref()
-        .map(|settings| settings.window_preferences())
+        .map(|settings| settings.window_preferences(Account::Main))
         .unwrap_or_default();
     let compact = CheckMenuItem::with_id(
         app,
@@ -649,6 +687,21 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         settings
             .as_ref()
             .is_none_or(|settings| settings.hide_on_lock()),
+        None::<&str>,
+    )?;
+    let second_account = CheckMenuItem::with_id(
+        app,
+        SECOND_ACCOUNT,
+        locale.text("second_account"),
+        true,
+        accounts::second_enabled(app),
+        None::<&str>,
+    )?;
+    let remove_second = MenuItem::with_id(
+        app,
+        REMOVE_SECOND,
+        locale.text("remove_second"),
+        accounts::has_second_profile(app),
         None::<&str>,
     )?;
     let previews = CheckMenuItem::with_id(
@@ -702,6 +755,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &keep_on_top,
             &hide_on_lock,
             &hello_lock,
+            &second_account,
+            &remove_second,
             &PredefinedMenuItem::separator(app)?,
             &previews,
             &notification_sound,
@@ -740,6 +795,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             previews,
             mica,
             hide_on_lock,
+            second_account,
+            remove_second,
             hello,
             window: WindowMenu {
                 compact,
@@ -781,15 +838,22 @@ fn refresh_start_at_login(item: &CheckMenuItem<tauri::Wry>) {
 
 pub fn handle_close(window: &WebviewWindow) {
     let app = window.app_handle().clone();
+    let Some(account) = Account::from_label(window.label()) else {
+        return;
+    };
     window.on_window_event(move |event| {
         if let WindowEvent::CloseRequested { api, .. } = event
             && app.tray_by_id(TRAY_ID).is_some()
-            && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+            && let Some(window) = account.window(&app)
             && hide_window(&window)
         {
             api.prevent_close();
         }
     });
+}
+
+pub fn watch_window(window: &WebviewWindow) {
+    tray_theme::watch_secondary(window, TRAY_ID);
 }
 
 pub fn is_visible_and_focused(window: &WebviewWindow) -> tauri::Result<bool> {
@@ -820,6 +884,7 @@ fn hide_window(window: &WebviewWindow) -> bool {
     {
         notify::show(
             app,
+            Account::Main,
             None,
             APP_NAME,
             Locale::current().text("tray_hint"),
@@ -830,19 +895,37 @@ fn hide_window(window: &WebviewWindow) -> bool {
     true
 }
 
-pub fn set_unread(app: &AppHandle, count: u32) {
-    if let Some(unread) = app.try_state::<TrayUnread>() {
-        let previous = unread.0.swap(count, Ordering::Relaxed);
-        if (previous > 0) != (count > 0) {
-            refresh_theme(app);
-        }
-        refresh_tooltip(app);
+pub fn set_unread(app: &AppHandle, account: Account, count: u32) {
+    let Some(state) = app.try_state::<TrayUnread>() else {
+        return;
+    };
+    let Some((before, after)) = state
+        .0
+        .lock()
+        .ok()
+        .map(|mut counts| counts.update(account, count))
+    else {
+        return;
+    };
+    if (before == 0) != (after == 0) {
+        refresh_theme(app);
     }
+    #[cfg(windows)]
+    if before > 0 && after == 0 {
+        notify::clear_history(app);
+    }
+    crate::bridge::refresh_badges(app);
+    refresh_tooltip(app);
+}
+
+pub fn total_unread(app: &AppHandle) -> u32 {
+    app.try_state::<TrayUnread>()
+        .and_then(|state| state.0.lock().ok().map(|counts| counts.total()))
+        .unwrap_or_default()
 }
 
 pub fn has_unread(app: &AppHandle) -> bool {
-    app.try_state::<TrayUnread>()
-        .is_some_and(|unread| unread.0.load(Ordering::Relaxed) > 0)
+    total_unread(app) > 0
 }
 
 fn quiet_preferences(app: &AppHandle) -> QuietPreferences {
@@ -853,10 +936,13 @@ fn quiet_preferences(app: &AppHandle) -> QuietPreferences {
 
 pub fn refresh_tooltip(app: &AppHandle) {
     if let (Some(tray), Some(unread)) = (app.tray_by_id(TRAY_ID), app.try_state::<TrayUnread>()) {
-        let count = unread.0.load(Ordering::Relaxed);
+        let Some(counts) = unread.0.lock().ok().map(|counts| *counts) else {
+            return;
+        };
         let tooltip = tooltip(
             Locale::current(),
-            count,
+            counts,
+            accounts::second_enabled(app),
             &Local::now(),
             quiet_preferences(app),
             shortcut::active(app),
@@ -869,12 +955,23 @@ pub fn refresh_tooltip(app: &AppHandle) {
 
 fn tooltip<Tz: TimeZone>(
     locale: Locale,
-    count: u32,
+    counts: UnreadCounts,
+    two_accounts: bool,
     now: &DateTime<Tz>,
     preferences: QuietPreferences,
     hotkey: Option<HotkeyPreset>,
 ) -> String {
-    let mut text = if count == 0 {
+    let count = counts.total();
+    let mut text = if two_accounts {
+        locale.format(
+            "tray_two_counts",
+            &[
+                ("count", &count.to_string()),
+                ("main", &counts.0[0].to_string()),
+                ("second", &counts.0[1].to_string()),
+            ],
+        )
+    } else if count == 0 {
         APP_NAME.into()
     } else {
         locale.format("tray_unread", &[("count", &count.to_string())])
@@ -911,6 +1008,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn combines_two_unread_counts_and_keeps_each_account_in_the_tooltip() -> chrono::ParseResult<()>
+    {
+        let mut counts = UnreadCounts::default();
+        assert_eq!(counts.update(Account::Main, 2), (0, 2));
+        assert_eq!(counts.update(Account::Second, 4), (2, 6));
+        let now = DateTime::parse_from_rfc3339("2026-01-02T12:00:00+00:00")?;
+        assert_eq!(
+            tooltip(
+                Locale::English,
+                counts,
+                true,
+                &now,
+                QuietPreferences::default(),
+                None
+            ),
+            "TextPier: 6 unread · 1: 2 · 2: 4 · Shortcut off",
+        );
+        assert_eq!(counts.update(Account::Main, 0), (6, 4));
+        assert_eq!(counts.update(Account::Second, 0), (4, 0));
+        Ok(())
+    }
+
+    #[test]
     fn tooltip_keeps_the_unread_count_during_quiet_time() -> chrono::ParseResult<()> {
         let now = DateTime::parse_from_rfc3339("2026-01-02T01:00:00+00:00")?;
         let preferences = QuietPreferences {
@@ -920,7 +1040,8 @@ mod tests {
         assert_eq!(
             tooltip(
                 Locale::English,
-                3,
+                UnreadCounts([3, 0]),
+                false,
                 &now,
                 preferences,
                 Some(HotkeyPreset::CtrlAltM)
@@ -932,7 +1053,14 @@ mod tests {
             ..preferences
         };
         assert_eq!(
-            tooltip(Locale::English, 3, &now, paused, None),
+            tooltip(
+                Locale::English,
+                UnreadCounts([3, 0]),
+                false,
+                &now,
+                paused,
+                None
+            ),
             "TextPier: 3 unread · Paused until 02:00 · Shortcut off"
         );
         Ok(())

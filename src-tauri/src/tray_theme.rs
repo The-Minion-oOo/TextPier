@@ -112,6 +112,15 @@ pub fn install(window: &WebviewWindow, id: &'static str, theme: TrayTheme) {
     }
 }
 
+pub fn watch_secondary(window: &WebviewWindow, id: &'static str) {
+    #[cfg(windows)]
+    if !windows::install(window, id) {
+        log::warn!("Could not listen for second window changes.");
+    }
+    #[cfg(not(windows))]
+    let _ = (window, id);
+}
+
 pub fn queue_refresh(app: &AppHandle, id: &'static str) -> tauri::Result<()> {
     let handle = app.clone();
     app.run_on_main_thread(move || refresh(&handle, id))
@@ -160,28 +169,30 @@ mod windows {
         },
     };
 
-    use crate::{MAIN_WINDOW, hello, settings::SettingsStore};
+    use crate::{accounts::Account, hello, settings::SettingsStore};
 
     const SUBCLASS_ID: usize = 1;
 
     struct Listener {
         app: AppHandle,
+        account: Account,
         tray_id: &'static str,
         session_registered: bool,
     }
 
     pub fn install(window: &WebviewWindow, tray_id: &'static str) -> bool {
-        let Ok(hwnd) = window.hwnd() else {
+        let (Ok(hwnd), Some(account)) = (window.hwnd(), Account::from_label(window.label())) else {
             return false;
         };
         // Subscribe only to the Windows session that owns this window.
-        let session_registered =
-            unsafe { WTSRegisterSessionNotification(hwnd.0, NOTIFY_FOR_THIS_SESSION) } != 0;
-        if !session_registered {
+        let session_registered = account == Account::Main
+            && unsafe { WTSRegisterSessionNotification(hwnd.0, NOTIFY_FOR_THIS_SESSION) } != 0;
+        if account == Account::Main && !session_registered {
             log::warn!("Could not register for Windows session changes.");
         }
         let listener = Box::into_raw(Box::new(Listener {
             app: window.app_handle().clone(),
+            account,
             tray_id,
             session_registered,
         }));
@@ -239,7 +250,7 @@ mod windows {
             if app
                 .try_state::<SettingsStore>()
                 .is_some_and(|settings| settings.hello_lock().enabled())
-                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+                && let Some(window) = listener.account.window(app)
                 && window.hide().is_ok()
             {
                 hello::observe_hidden(&window);
@@ -251,7 +262,7 @@ mod windows {
             if app
                 .try_state::<SettingsStore>()
                 .is_some_and(|settings| settings.hello_lock().enabled())
-                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+                && let Some(window) = listener.account.window(app)
             {
                 hello::observe_hidden(&window);
                 let _ = app.run_on_main_thread(move || {
@@ -264,20 +275,24 @@ mod windows {
             // The window thread retains the subclass data until removal.
             let listener = unsafe { &*(data as *const Listener) };
             let app = listener.app.clone();
-            if wparam == WTS_SESSION_LOCK as WPARAM || wparam == WTS_SESSION_UNLOCK as WPARAM {
+            if listener.session_registered
+                && (wparam == WTS_SESSION_LOCK as WPARAM || wparam == WTS_SESSION_UNLOCK as WPARAM)
+            {
                 hello::session_changed(&app, wparam == WTS_SESSION_LOCK as WPARAM);
             }
             let enabled = app
                 .try_state::<SettingsStore>()
                 .is_some_and(|settings| settings.hide_on_lock());
-            if listener.session_registered
-                && should_hide_on_session_change(wparam, enabled)
-                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
-            {
-                if window.hide().is_ok() {
-                    hello::observe_hidden(&window);
-                } else {
-                    log::warn!("Could not hide the window when Windows locked.");
+            if listener.session_registered && should_hide_on_session_change(wparam, enabled) {
+                for window in Account::ALL
+                    .into_iter()
+                    .filter_map(|account| account.window(&app))
+                {
+                    if window.hide().is_ok() {
+                        hello::observe_hidden(&window);
+                    } else {
+                        log::warn!("Could not hide a window when Windows locked.");
+                    }
                 }
             }
         } else if message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) } {
@@ -285,12 +300,13 @@ mod windows {
             let listener = unsafe { &*(data as *const Listener) };
             let app = listener.app.clone();
             let tray_id = listener.tray_id;
+            let account = listener.account;
             // Let Tao update the window's app theme before reading it for the title bar.
             let result = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
                 super::refresh(&handle, tray_id);
-                if let Some(window) = handle.get_webview_window(crate::MAIN_WINDOW) {
+                if let Some(window) = account.window(&handle) {
                     crate::window_frame::apply(&window);
                 }
             });

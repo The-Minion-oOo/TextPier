@@ -2,7 +2,7 @@
   "identifier": "messages",
   "description": "Unread counts and notifications from Messages for Web",
   "local": false,
-  "windows": ["main"],
+  "windows": ["main", "second"],
   "remote": {
     "urls": ["https://messages.google.com/*"]
   },

@@ -5,7 +5,7 @@ use std::{
 
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-use crate::{MAIN_WINDOW, bridge, notify, settings::SettingsStore};
+use crate::{accounts::Account, bridge, notify, settings::SettingsStore};
 
 const DELAY: Duration = Duration::from_secs(3);
 
@@ -25,16 +25,11 @@ struct Rise {
 enum Change {
     Unchanged,
     ScheduleToast,
-    ClearHistory,
 }
 
 impl UnreadFallback {
     fn observe(&mut self, count: u32, now: Instant, eligible: bool) -> Change {
         let previous = self.count.replace(count);
-        if count == 0 && previous.is_some_and(|previous| previous > 0) {
-            self.cancel();
-            return Change::ClearHistory;
-        }
         if !eligible || previous.is_some_and(|previous| count < previous) {
             self.cancel();
             return Change::Unchanged;
@@ -80,10 +75,14 @@ impl UnreadFallback {
     }
 }
 
-fn with_state<T>(app: &AppHandle, update: impl FnOnce(&mut UnreadFallback) -> T) -> Option<T> {
-    let state = app.try_state::<Mutex<UnreadFallback>>()?;
+fn with_state<T>(
+    app: &AppHandle,
+    account: Account,
+    update: impl FnOnce(&mut UnreadFallback) -> T,
+) -> Option<T> {
+    let state = app.try_state::<Mutex<[UnreadFallback; 2]>>()?;
     let mut state = state.lock().ok()?;
-    Some(update(&mut state))
+    Some(update(&mut state[account.index()]))
 }
 
 fn eligible(window: &WebviewWindow) -> bool {
@@ -92,50 +91,49 @@ fn eligible(window: &WebviewWindow) -> bool {
         .is_some_and(|settings| bridge::allows_notification(window, &settings))
 }
 
-pub fn observe(window: &WebviewWindow, count: u32) {
+pub fn observe(window: &WebviewWindow, account: Account, count: u32) {
     let app = window.app_handle();
     let can_notify = eligible(window);
-    match with_state(app, |state| {
+    if let Some(Change::ScheduleToast) = with_state(app, account, |state| {
         state.observe(count, Instant::now(), can_notify)
     }) {
-        Some(Change::ClearHistory) => notify::clear_history(app),
-        Some(Change::ScheduleToast) => {
-            let app = app.clone();
-            tauri::async_runtime::spawn(async move {
-                tokio::time::sleep(DELAY).await;
-                let handle = app.clone();
-                if app.run_on_main_thread(move || send_due(&handle)).is_err() {
-                    log::warn!("Could not schedule an unread notification.");
-                }
-            });
-        }
-        Some(Change::Unchanged) | None => {}
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(DELAY).await;
+            let handle = app.clone();
+            if app
+                .run_on_main_thread(move || send_due(&handle, account))
+                .is_err()
+            {
+                log::warn!("Could not schedule an unread notification.");
+            }
+        });
     }
 }
 
-fn send_due(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+fn send_due(app: &AppHandle, account: Account) {
+    let Some(window) = account.window(app) else {
         return;
     };
     let now = Instant::now();
     let can_notify = bridge::from_messages(&window) && eligible(&window);
-    if let Some(Some(increase)) = with_state(app, |state| state.due(now, can_notify))
+    if let Some(Some(increase)) = with_state(app, account, |state| state.due(now, can_notify))
         && bridge::take_notification_slot(app, now)
     {
-        notify::show_unread(app, increase);
+        notify::show_unread(app, account, increase);
     }
 }
 
-pub fn record_page_toast(app: &AppHandle, now: Instant) {
-    with_state(app, |state| state.page_toast(now));
+pub fn record_page_toast(app: &AppHandle, account: Account, now: Instant) {
+    with_state(app, account, |state| state.page_toast(now));
 }
 
-pub fn cancel(app: &AppHandle) {
-    with_state(app, UnreadFallback::cancel);
+pub fn cancel(app: &AppHandle, account: Account) {
+    with_state(app, account, UnreadFallback::cancel);
 }
 
-pub fn reset(app: &AppHandle) {
-    with_state(app, |state| *state = UnreadFallback::default());
+pub fn reset(app: &AppHandle, account: Account) {
+    with_state(app, account, |state| *state = UnreadFallback::default());
 }
 
 #[cfg(test)]
@@ -208,14 +206,13 @@ mod tests {
     }
 
     #[test]
-    fn clears_history_only_when_a_positive_count_reaches_zero() {
+    fn dropping_to_zero_cancels_the_pending_toast() {
         let mut fallback = UnreadFallback::default();
         let start = Instant::now();
         assert_eq!(fallback.observe(0, start, true), Unchanged);
         assert_eq!(fallback.observe(1, start, true), ScheduleToast);
         assert_eq!(fallback.observe(2, start, true), Unchanged);
-        // Clearing still applies when the window is focused or quiet time is active.
-        assert_eq!(fallback.observe(0, start, false), ClearHistory);
+        assert_eq!(fallback.observe(0, start, false), Unchanged);
         assert_eq!(fallback.observe(0, start, true), Unchanged);
         assert_eq!(fallback.due(start + DELAY, true), None);
     }

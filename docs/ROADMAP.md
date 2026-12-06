@@ -45,7 +45,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 27 | Hide when Windows locks | [#121](https://github.com/The-Minion-oOo/TextPier/issues/121) | Done |
 | 28 | Themed About window | [#123](https://github.com/The-Minion-oOo/TextPier/issues/123) | Done |
 | 29 | Windows Hello lock | [#128](https://github.com/The-Minion-oOo/TextPier/issues/128) | Done |
-| 30 | Second account window | — | Planned |
+| 30 | Second account window | [#131](https://github.com/The-Minion-oOo/TextPier/issues/131) | Done |
 | 31 | Native ARM64 installers | — | Planned |
 | 32 | Portable zip and Scoop manifest | — | Planned |
 

@@ -10,6 +10,11 @@ the app.
   `%LOCALAPPDATA%\io.github.theminionooo.textpier` on Windows. TextPier writes
   local diagnostic logs in the `logs` subfolder. Its log messages omit URLs
   and message contents.
+- **Second account** uses a separate WebView2 profile under
+  `%LOCALAPPDATA%\io.github.theminionooo.textpier\profiles\second`.
+  Turning off the second account keeps that profile. Choose
+  **Remove second account data…** and confirm to delete it. The first
+  account's pairing and browsing data stay in place.
 - Only the official Messages for Web origin can update the unread count or pass
   a notification to TextPier. The app sends notifications to Windows locally
   and omits their contents from its logs. Windows may show previews on the

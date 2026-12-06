@@ -2,6 +2,7 @@
 
 ## Next release
 
+- Open a second account in its own window with a separate pairing profile.
 - Lock the TextPier window with Windows Hello and hide message previews while the lock is on.
 
 ## v0.3.5 — 2026-12-06

@@ -9,6 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    accounts::Account,
     hello::Mode as HelloMode,
     notify::Sound,
     placement::WindowPreferences,
@@ -37,6 +38,8 @@ pub struct Settings {
     pub mica_title_bar: bool,
     pub hide_on_lock: bool,
     pub hello_lock: HelloMode,
+    pub second_enabled: bool,
+    second_window: WindowPreferences,
     pub text_size: zoom::Preset,
     pub notification_sound: Sound,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -59,6 +62,8 @@ impl Default for Settings {
             mica_title_bar: true,
             hide_on_lock: true,
             hello_lock: HelloMode::Off,
+            second_enabled: false,
+            second_window: WindowPreferences::default(),
             text_size: zoom::Preset::default(),
             notification_sound: Sound::default(),
             muted_senders: BTreeMap::new(),
@@ -246,11 +251,27 @@ impl SettingsStore {
             .unwrap_or_default()
     }
 
-    pub fn window_preferences(&self) -> WindowPreferences {
+    pub fn window_preferences(&self, account: Account) -> WindowPreferences {
         self.current
             .lock()
-            .map(|settings| settings.window)
+            .map(|settings| match account {
+                Account::Main => settings.window,
+                Account::Second => settings.second_window,
+            })
             .unwrap_or_default()
+    }
+
+    pub fn second_enabled(&self) -> bool {
+        self.current
+            .lock()
+            .is_ok_and(|settings| settings.second_enabled)
+    }
+
+    pub fn set_second_enabled(&self, enabled: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.second_enabled = enabled;
+            self.persist(&settings);
+        }
     }
 
     pub fn mica_title_bar(&self) -> bool {
@@ -280,9 +301,12 @@ impl SettingsStore {
         }
     }
 
-    pub fn set_window_preferences(&self, preferences: WindowPreferences) {
+    pub fn set_window_preferences(&self, account: Account, preferences: WindowPreferences) {
         if let Ok(mut settings) = self.current.lock() {
-            settings.window = preferences;
+            match account {
+                Account::Main => settings.window = preferences,
+                Account::Second => settings.second_window = preferences,
+            }
             self.persist(&settings);
         }
     }
@@ -371,6 +395,25 @@ impl SettingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn preserves_each_window_preferences_between_launches() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        assert!(!store.second_enabled());
+        let mut main = WindowPreferences::default();
+        main.compact = true;
+        let mut second = WindowPreferences::default();
+        second.keep_on_top = true;
+        store.set_window_preferences(Account::Main, main);
+        store.set_window_preferences(Account::Second, second);
+        store.set_second_enabled(true);
+        let reopened = SettingsStore::open(dir.path().into());
+        assert!(reopened.second_enabled());
+        assert_eq!(reopened.window_preferences(Account::Main), main);
+        assert_eq!(reopened.window_preferences(Account::Second), second);
+        Ok(())
+    }
 
     #[test]
     fn missing_file_uses_defaults() -> io::Result<()> {

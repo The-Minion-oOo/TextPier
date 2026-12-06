@@ -7,7 +7,7 @@ use tauri::{
 };
 use tauri_plugin_window_state::AppHandleExt;
 
-use crate::settings::SettingsStore;
+use crate::{accounts::Account, settings::SettingsStore};
 
 pub const MIN_WIDTH: f64 = 480.0;
 pub const MIN_HEIGHT: f64 = 600.0;
@@ -66,7 +66,8 @@ impl WindowPreferences {
 }
 
 // A change to the window can deliver move or resize events synchronously.
-struct NormalState(Mutex<Option<NormalLayout>>);
+#[derive(Default)]
+pub struct NormalState([Mutex<Option<NormalLayout>>; 2]);
 
 #[derive(Deserialize)]
 struct LegacyLayout {
@@ -99,9 +100,12 @@ impl From<LegacyLayout> for NormalLayout {
 }
 
 pub fn prepare(window: &WebviewWindow) {
+    let Some(account) = Account::from_label(window.label()) else {
+        return;
+    };
     let preferences = window
         .try_state::<SettingsStore>()
-        .map(|settings| settings.window_preferences())
+        .map(|settings| settings.window_preferences(account))
         .unwrap_or_default();
     let normal = preferences.normal_layout.or_else(|| legacy_layout(window));
     let restored = restore_normal(window, normal, !preferences.compact);
@@ -113,10 +117,14 @@ pub fn prepare(window: &WebviewWindow) {
         }
     };
     let app = window.app_handle().clone();
-    app.manage(NormalState(Mutex::new(bounds.map(|bounds| NormalLayout {
-        bounds,
-        maximized: normal.is_some_and(|layout| layout.maximized),
-    }))));
+    if let Some(state) = app.try_state::<NormalState>()
+        && let Ok(mut saved) = state.0[account.index()].try_lock()
+    {
+        *saved = bounds.map(|bounds| NormalLayout {
+            bounds,
+            maximized: normal.is_some_and(|layout| layout.maximized),
+        });
+    }
 
     if preferences.compact {
         if let Err(error) = apply_compact(window, preferences.compact_bounds) {
@@ -143,15 +151,17 @@ pub fn prepare(window: &WebviewWindow) {
 }
 
 pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
+    let Some(account) = Account::from_label(window.label()) else {
+        return Ok(());
+    };
     let settings = window
         .try_state::<SettingsStore>()
         .ok_or_else(|| std::io::Error::other("Settings are unavailable."))?;
-    let mut preferences = settings.window_preferences();
+    let mut preferences = settings.window_preferences(account);
     let normal = window
         .try_state::<NormalState>()
         .ok_or_else(|| std::io::Error::other("Window placement is unavailable."))?;
-    let mut normal = normal
-        .0
+    let mut normal = normal.0[account.index()]
         .try_lock()
         .map_err(|_| std::io::Error::other("The window placement is changing."))?;
 
@@ -192,30 +202,34 @@ pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
     }
 
     preferences.compact = !preferences.compact;
-    settings.set_window_preferences(preferences);
+    settings.set_window_preferences(account, preferences);
     Ok(())
 }
 
 pub fn toggle_on_top(window: &WebviewWindow) -> tauri::Result<()> {
+    let Some(account) = Account::from_label(window.label()) else {
+        return Ok(());
+    };
     let settings = window
         .try_state::<SettingsStore>()
         .ok_or_else(|| std::io::Error::other("Settings are unavailable."))?;
-    let mut preferences = settings.window_preferences();
+    let mut preferences = settings.window_preferences(account);
     if !preferences.compact {
         let keep_on_top = !preferences.keep_on_top;
         window.set_always_on_top(keep_on_top)?;
         preferences.keep_on_top = keep_on_top;
-        settings.set_window_preferences(preferences);
+        settings.set_window_preferences(account, preferences);
     }
     Ok(())
 }
 
 fn remember_normal(window: &WebviewWindow) {
-    if let (Some(settings), Some(normal)) = (
+    if let (Some(settings), Some(normal), Some(account)) = (
         window.try_state::<SettingsStore>(),
         window.try_state::<NormalState>(),
-    ) && let Ok(mut normal) = normal.0.try_lock()
-        && !settings.window_preferences().compact
+        Account::from_label(window.label()),
+    ) && let Ok(mut normal) = normal.0[account.index()].try_lock()
+        && !settings.window_preferences(account).compact
         && let Ok(layout) = capture_normal(window, *normal, None)
     {
         *normal = layout;
@@ -223,16 +237,17 @@ fn remember_normal(window: &WebviewWindow) {
 }
 
 pub fn save(window: &WebviewWindow) {
-    let (Some(settings), Some(normal)) = (
+    let (Some(settings), Some(normal), Some(account)) = (
         window.try_state::<SettingsStore>(),
         window.try_state::<NormalState>(),
+        Account::from_label(window.label()),
     ) else {
         return;
     };
-    let Ok(normal) = normal.0.try_lock() else {
+    let Ok(normal) = normal.0[account.index()].try_lock() else {
         return;
     };
-    let mut preferences = settings.window_preferences();
+    let mut preferences = settings.window_preferences(account);
     if preferences.compact {
         if matches!(window.is_minimized(), Ok(false)) && matches!(window.is_maximized(), Ok(false))
         {
@@ -241,7 +256,7 @@ pub fn save(window: &WebviewWindow) {
     } else if let Ok(layout) = capture_normal(window, *normal, preferences.normal_layout) {
         preferences.normal_layout = layout;
     }
-    settings.set_window_preferences(preferences);
+    settings.set_window_preferences(account, preferences);
 }
 
 fn capture_normal(

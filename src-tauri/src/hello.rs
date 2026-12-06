@@ -141,6 +141,15 @@ mod gate {
                 self.attempt = None;
             }
         }
+
+        #[cfg(windows)]
+        pub fn reset_window(&mut self, now: Instant) {
+            *self = Self {
+                next_attempt: self.next_attempt,
+                session_locked: self.session_locked,
+                ..Self::new(self.mode, now)
+            };
+        }
     }
 
     #[cfg(test)]
@@ -217,7 +226,9 @@ mod gate {
 }
 
 #[cfg(windows)]
-pub use native::{check_open, observe_hidden, option, select, session_changed, start};
+pub use native::{
+    check_open, observe_hidden, option, reset_second, select, session_changed, start,
+};
 
 #[cfg(not(windows))]
 pub fn start(_: &WebviewWindow) {}
@@ -226,8 +237,11 @@ pub fn start(_: &WebviewWindow) {}
 pub fn observe_hidden(_: &WebviewWindow) {}
 
 #[cfg(not(windows))]
+pub fn reset_second(_: &AppHandle) {}
+
+#[cfg(not(windows))]
 pub fn check_open(window: &WebviewWindow) {
-    crate::show_main_window(window);
+    crate::show_messages_window(window);
 }
 
 #[cfg(not(windows))]
@@ -263,12 +277,34 @@ mod native {
         AppHandle, Mode, Status, WebviewWindow,
         gate::{Gate, Open},
     };
-    use crate::{MAIN_WINDOW, code_clipboard, locale::Locale, notify, settings::SettingsStore};
+    use crate::{
+        accounts::Account, code_clipboard, locale::Locale, notify, settings::SettingsStore,
+    };
 
     struct Runtime {
-        gate: Gate,
+        gates: [Gate; 2],
         availability: Status,
-        waiting_for_availability: bool,
+        waiting_for_availability: Option<Account>,
+        verifying: Option<(Account, u64)>,
+    }
+
+    impl Runtime {
+        fn mode(&self) -> Mode {
+            self.gates[Account::Main.index()].mode
+        }
+
+        fn set_mode(&mut self, mode: Mode) {
+            let now = Instant::now();
+            for gate in &mut self.gates {
+                gate.set_mode(mode, now);
+            }
+            self.verifying = None;
+        }
+
+        fn has_locked_window(&self, second_exists: bool) -> bool {
+            self.gates[Account::Main.index()].locked
+                || (second_exists && self.gates[Account::Second.index()].locked)
+        }
     }
 
     pub fn start(window: &WebviewWindow) {
@@ -277,10 +313,12 @@ mod native {
             return;
         };
         let mode = settings.hello_lock();
+        let now = Instant::now();
         app.manage(Mutex::new(Runtime {
-            gate: Gate::new(mode, Instant::now()),
+            gates: [Gate::new(mode, now), Gate::new(mode, now)],
             availability: Status::Checking,
-            waiting_for_availability: false,
+            waiting_for_availability: None,
+            verifying: None,
         }));
         if mode.enabled() {
             notify::clear_history(app);
@@ -304,7 +342,7 @@ mod native {
                 };
                 let timed = state
                     .lock()
-                    .is_ok_and(|runtime| runtime.gate.mode.away_limit().is_some());
+                    .is_ok_and(|runtime| runtime.mode().away_limit().is_some());
                 if timed {
                     let app = handle.clone();
                     if handle
@@ -357,10 +395,10 @@ mod native {
             Status::Unavailable
         };
         let waiting = std::mem::take(&mut runtime.waiting_for_availability);
-        let fell_back = !available && runtime.gate.mode.enabled();
+        let fell_back = !available && runtime.mode().enabled();
         if fell_back {
             settings.set_hello_lock(Mode::Off);
-            runtime.gate.set_mode(Mode::Off, Instant::now());
+            runtime.set_mode(Mode::Off);
         }
         drop(runtime);
         if fell_back {
@@ -373,8 +411,8 @@ mod native {
                     .await;
             });
         }
-        if waiting {
-            crate::focus_existing_window(app);
+        if let Some(account) = waiting {
+            crate::focus_account(app, account);
         }
     }
 
@@ -383,10 +421,11 @@ mod native {
         let Some(state) = app.try_state::<Mutex<Runtime>>() else {
             return Status::Unavailable;
         };
+        let second_exists = Account::Second.window(app).is_some();
         state
             .lock()
             .map_or(Status::Unavailable, |runtime| match runtime.availability {
-                Status::Ready if runtime.gate.locked => Status::Locked,
+                Status::Ready if runtime.has_locked_window(second_exists) => Status::Locked,
                 status => status,
             })
     }
@@ -403,14 +442,14 @@ mod native {
             return;
         };
         if !matches!(runtime.availability, Status::Ready)
-            || runtime.gate.locked
-            || runtime.gate.mode == mode
+            || runtime.has_locked_window(Account::Second.window(app).is_some())
+            || runtime.mode() == mode
         {
             return;
         }
-        let was_enabled = runtime.gate.mode.enabled();
+        let was_enabled = runtime.mode().enabled();
         settings.set_hello_lock(mode);
-        runtime.gate.set_mode(mode, Instant::now());
+        runtime.set_mode(mode);
         drop(runtime);
         if mode.enabled() && !was_enabled {
             notify::clear_history(app);
@@ -437,27 +476,51 @@ mod native {
     }
 
     pub fn observe_hidden(window: &WebviewWindow) {
-        if let Some(state) = window.try_state::<Mutex<Runtime>>()
+        if let (Some(state), Some(account)) = (
+            window.try_state::<Mutex<Runtime>>(),
+            Account::from_label(window.label()),
+        ) && let Ok(mut runtime) = state.lock()
+        {
+            runtime.gates[account.index()].observe(Instant::now(), true, idle());
+        }
+    }
+
+    pub fn reset_second(app: &AppHandle) {
+        if let Some(state) = app.try_state::<Mutex<Runtime>>()
             && let Ok(mut runtime) = state.lock()
         {
-            runtime.gate.observe(Instant::now(), true, idle());
+            runtime.gates[Account::Second.index()].reset_window(Instant::now());
+            if runtime
+                .verifying
+                .is_some_and(|(account, _)| account == Account::Second)
+            {
+                runtime.verifying = None;
+            }
+            if runtime.waiting_for_availability == Some(Account::Second) {
+                runtime.waiting_for_availability = None;
+            }
         }
     }
 
     fn hide_when_away(app: &AppHandle) {
-        let (Some(window), Some(state)) = (
-            app.get_webview_window(MAIN_WINDOW),
-            app.try_state::<Mutex<Runtime>>(),
-        ) else {
+        let Some(state) = app.try_state::<Mutex<Runtime>>() else {
             return;
         };
-        let is_hidden = hidden(&window);
-        let locked = state.lock().is_ok_and(|mut runtime| {
-            runtime.gate.observe(Instant::now(), is_hidden, idle());
-            runtime.gate.locked
-        });
-        if locked && !is_hidden && window.hide().is_ok() {
-            observe_hidden(&window);
+        let now = Instant::now();
+        let idle = idle();
+        for account in Account::ALL {
+            let Some(window) = account.window(app) else {
+                continue;
+            };
+            let is_hidden = hidden(&window);
+            let locked = state.lock().is_ok_and(|mut runtime| {
+                let gate = &mut runtime.gates[account.index()];
+                gate.observe(now, is_hidden, idle);
+                gate.locked
+            });
+            if locked && !is_hidden && window.hide().is_ok() {
+                observe_hidden(&window);
+            }
         }
     }
 
@@ -465,34 +528,46 @@ mod native {
         if let Some(state) = app.try_state::<Mutex<Runtime>>()
             && let Ok(mut runtime) = state.lock()
         {
-            let block_open = locked && runtime.gate.mode.enabled();
-            runtime.gate.session_changed(block_open);
+            let block_open = locked && runtime.mode().enabled();
+            for gate in &mut runtime.gates {
+                gate.session_changed(block_open);
+            }
             if locked {
-                runtime.waiting_for_availability = false;
+                runtime.waiting_for_availability = None;
+                runtime.verifying = None;
             }
         }
     }
 
     pub fn check_open(window: &WebviewWindow) {
-        let Some(state) = window.try_state::<Mutex<Runtime>>() else {
+        let (Some(state), Some(account)) = (
+            window.try_state::<Mutex<Runtime>>(),
+            Account::from_label(window.label()),
+        ) else {
             return;
         };
         let Ok(mut runtime) = state.lock() else {
             return;
         };
-        if runtime.gate.mode.enabled() && matches!(runtime.availability, Status::Checking) {
-            runtime.waiting_for_availability = true;
+        if runtime.mode().enabled() && matches!(runtime.availability, Status::Checking) {
+            runtime.waiting_for_availability = Some(account);
+            return;
+        }
+        if runtime.verifying.is_some() {
             return;
         }
         let is_hidden = hidden(window);
-        let action = runtime.gate.open(Instant::now(), is_hidden, idle());
+        let action = runtime.gates[account.index()].open(Instant::now(), is_hidden, idle());
+        if let Open::Verify(attempt) = action {
+            runtime.verifying = Some((account, attempt));
+        }
         drop(runtime);
         match action {
-            Open::Show => crate::show_main_window(window),
+            Open::Show => crate::show_messages_window(window),
             Open::Wait => {}
             Open::Verify(attempt) => {
                 if !matches!(window.is_visible(), Ok(false)) && window.hide().is_err() {
-                    finish(window, attempt, false);
+                    finish(window, account, attempt, false);
                     return;
                 }
                 let operation = window
@@ -506,7 +581,7 @@ mod native {
                         let verified =
                             operation.await == Ok(UserConsentVerificationResult::Verified);
                         if app
-                            .run_on_main_thread(move || finish(&window, attempt, verified))
+                            .run_on_main_thread(move || finish(&window, account, attempt, verified))
                             .is_err()
                         {
                             log::warn!("Could not finish the Windows Hello check.");
@@ -514,7 +589,7 @@ mod native {
                     });
                 } else {
                     log::warn!("Could not open Windows Hello.");
-                    finish(window, attempt, false);
+                    finish(window, account, attempt, false);
                 }
             }
         }
@@ -525,17 +600,21 @@ mod native {
     ) -> windows::core::Result<IAsyncOperation<UserConsentVerificationResult>> {
         let verifier = factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?;
         let message = HSTRING::from(Locale::current().text("hello_unlock"));
-        // The main window owns the system dialog and stays hidden during verification.
+        // The account window owns the system dialog and stays hidden during verification.
         unsafe { verifier.RequestVerificationForWindowAsync(hwnd, &message) }
     }
 
-    fn finish(window: &WebviewWindow, attempt: u64, verified: bool) {
+    fn finish(window: &WebviewWindow, account: Account, attempt: u64, verified: bool) {
         if let Some(state) = window.try_state::<Mutex<Runtime>>()
-            && state
-                .lock()
-                .is_ok_and(|mut runtime| runtime.gate.complete(attempt, verified, Instant::now()))
+            && state.lock().is_ok_and(|mut runtime| {
+                if runtime.verifying != Some((account, attempt)) {
+                    return false;
+                }
+                runtime.verifying = None;
+                runtime.gates[account.index()].complete(attempt, verified, Instant::now())
+            })
         {
-            crate::show_main_window(window);
+            crate::show_messages_window(window);
         }
     }
 

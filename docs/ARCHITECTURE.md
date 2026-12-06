@@ -16,8 +16,21 @@ Local storage: WebView2 ↔ TextPier’s Windows app data folder
 
 Both top-level navigation and new-window requests go through the same
 [security rules](SECURITY.md). A new-window request for an allowed destination
-navigates the main window. The Rust host is the only layer that can ask the OS
+navigates the window that requested it. The Rust host is the only layer that can ask the OS
 to open an external link.
+
+## Account windows
+
+`main` uses the existing WebView2 profile. `second` uses
+`profiles/second` below the same application data directory. Each window
+keeps its own navigation state, sign-in return limit and window layout. The
+Windows Hello policy applies to both, and each window verifies its own opening.
+
+The badge, tray icon and tooltip use the sum of both unread counts. The
+tooltip also shows each count. The fallback notification waits independently
+for each account. A second-account notification ends its title with ` (2)`
+and opens that window when clicked. Quiet hours and the preview setting apply
+to both. Sender tags keep one-hour mutes scoped to their account.
 
 ## Unread counts and notifications
 
@@ -44,7 +57,7 @@ flowchart LR
 | `unread_fallback` | Wait for a page toast before sending a generic notification for a rising unread count |
 | `shortcut` | Register the saved shortcut and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
-| `hello` | Keep the main window hidden until Windows verifies an opening that requires the lock |
+| `hello` | Keep an account window hidden until Windows verifies an opening that requires the lock |
 
 Rust sends Windows toasts using the name and icon registered by the installer.
 Windows reports clicks on visible banners to TextPier. Clicks in Notification
@@ -56,7 +69,7 @@ and the last successful update check when the window opens. The About page
 has no command access. Rust handles its two native actions and external links.
 
 The main window listens for lock events from its Windows session. With
-**Hide when Windows locks** on, a lock event hides the window. It stays hidden
+**Hide when Windows locks** on, a lock event hides both account windows. They stay hidden
 when you return to Windows, and the background notification paths stay active.
 
 When the Windows Hello lock is enabled, the tray, shortcut, second launch,
@@ -65,9 +78,10 @@ gate. The pending check runs through the Windows consent dialog. The
 WebView2 session and saved pairing are independent of this gate.
 
 Page toasts use a hash of the sanitized sender title as the Windows tag. A
-new toast with the same title replaces the previous one, even with previews
-off. Two conversations with the same title share a tag. When the page's unread
-count drops to zero, Rust clears TextPier's notification history.
+new toast with the same title from the same account replaces the previous one,
+even with previews off. Two conversations with the same title in one account
+share a tag. When the combined unread count drops to zero, Rust clears
+TextPier's notification history.
 
 **Mute for 1 hour** uses the same tag. Rust keeps the tag and expiry in
 settings across restarts. Muting suppresses the sender's toast and leaves the
