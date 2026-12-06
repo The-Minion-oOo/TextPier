@@ -3,6 +3,9 @@ use tauri::AppHandle;
 use crate::{quiet, settings::SettingsStore};
 
 #[cfg(any(windows, test))]
+use crate::locale::Locale;
+
+#[cfg(any(windows, test))]
 const COPY_CODE: &str = "copy-code";
 
 #[cfg(any(windows, test))]
@@ -20,6 +23,11 @@ fn toast_action<'a>(argument: Option<&str>, code: Option<&'a str>) -> ToastActio
         (None, _) => ToastAction::Focus,
         _ => ToastAction::Ignore,
     }
+}
+
+#[cfg(any(windows, test))]
+fn copy_button(locale: Locale, code: Option<&str>) -> Option<(&'static str, &'static str)> {
+    code.map(|_| (locale.text("copy_code"), COPY_CODE))
 }
 
 pub fn notification_code(body: &str, show_previews: bool) -> Option<String> {
@@ -40,7 +48,7 @@ pub fn is_quiet(settings: &SettingsStore) -> bool {
 
 #[cfg(windows)]
 pub fn show(app: &AppHandle, title: &str, body: &str, code: Option<String>) {
-    use crate::{MAIN_WINDOW, code_clipboard, focus_existing_window, locale::Locale};
+    use crate::{MAIN_WINDOW, code_clipboard, focus_existing_window};
     use tauri::Manager;
 
     let handle = app.clone();
@@ -56,11 +64,12 @@ pub fn show(app: &AppHandle, title: &str, body: &str, code: Option<String>) {
         // The installer registers this ID with the TextPier Start menu icon.
         let notification = tauri_winrt_notification::Toast::new(&handle.config().identifier);
         // Windows receives only the action name. Its handler keeps the code in memory.
-        let notification = if code.is_some() {
-            notification.add_button(Locale::current().text("copy_code"), COPY_CODE)
-        } else {
-            notification
-        };
+        let notification =
+            if let Some((label, action)) = copy_button(Locale::current(), code.as_deref()) {
+                notification.add_button(label, action)
+            } else {
+                notification
+            };
         let callback_handle = handle.clone();
         if notification
             .title(&title)
@@ -103,13 +112,20 @@ pub fn show(_: &AppHandle, _: &str, _: &str, _: Option<String>) {}
 
 #[cfg(test)]
 mod tests {
-    use super::{COPY_CODE, ToastAction, notification_code, toast_action};
+    use super::{COPY_CODE, Locale, ToastAction, copy_button, notification_code, toast_action};
 
     #[test]
     fn offers_copy_only_for_visible_previews() {
         let body = "Your code is 142653.";
-        assert_eq!(notification_code(body, false), None);
-        assert_eq!(notification_code(body, true).as_deref(), Some("142653"));
+        let locale = Locale::German;
+        let preview = notification_code(body, true);
+        assert_eq!(preview.as_deref(), Some("142653"));
+        assert_eq!(
+            copy_button(locale, preview.as_deref()),
+            Some(("Code kopieren", COPY_CODE))
+        );
+        let redacted = notification_code(body, false);
+        assert_eq!(copy_button(locale, redacted.as_deref()), None);
     }
 
     #[test]
