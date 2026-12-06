@@ -23,7 +23,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-    <img src="docs/images/hero-light.png" alt="TextPier illustration with a Mica title bar, tray menu, Copy code notification and unread taskbar badge" width="980">
+    <img src="docs/images/hero-light.png" alt="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge" width="980">
   </picture>
 </p>
 <p align="center"><sub>Illustration with made-up messages. TextPier displays Google's own Messages for Web page, which looks different.</sub></p>
@@ -74,9 +74,10 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 - See the unread count on the taskbar and in the tray tooltip.
 - Receive Windows notifications while the TextPier window is in the background.
-- See a generic notification when the unread count rises in the background and the page hasn't shown one.
+- See a generic notification when the unread count rises in the background and TextPier receives no page notification for the rise.
 - Keep the latest notification for each sender title. TextPier clears its notifications when the unread count drops to zero.
 - Copy a one-time code from its notification when message previews are on.
+- Choose **Mute for 1 hour** on a notification banner with a sender preview. The conversation still counts as unread.
 - Turn off **Show message previews** to hide the sender and message text from new notifications.
 - Set **Quiet hours** to pause toasts on a schedule or take a one-off break. Unread counts still update.
 
@@ -117,7 +118,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/toast-dark.png">
-        <img src="docs/images/toast-light.png" alt="TextPier notification illustration with a Copy code button" width="384">
+        <img src="docs/images/toast-light.png" alt="TextPier notification illustration with Copy code and Mute for 1 hour buttons" width="384">
       </picture><br><strong>Windows notification</strong>
     </td>
   </tr>
@@ -135,6 +136,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Mica title bar** | Use the Windows 11 backdrop on the title bar. On by default on Windows 11 22H2 or later. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
+| **Muted conversations** | See how many conversations are muted or choose **Unmute all**. |
 | **Show or hide shortcut** | Choose the keys that show or hide TextPier, or choose **Off**. The default is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
 | **Start at login** | Open TextPier in the tray when you sign in to Windows. |
 | **Check for updates** | Check GitHub Releases now. |

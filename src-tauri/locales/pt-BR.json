@@ -1,4 +1,8 @@
 {
+  "mute_hour": "Silenciar por 1 hora",
+  "muted_conversations": "Conversas silenciadas",
+  "muted_count": "{count} em silêncio",
+  "unmute_all": "Reativar todas as notificações",
   "open": "Abrir TextPier",
   "reload": "Recarregar",
   "compact": "Janela compacta",

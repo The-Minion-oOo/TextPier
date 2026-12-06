@@ -1,4 +1,8 @@
 {
+  "mute_hour": "静音 1 小时",
+  "muted_conversations": "已静音的对话",
+  "muted_count": "{count} 个已静音",
+  "unmute_all": "取消所有静音",
   "open": "打开 TextPier",
   "reload": "重新加载",
   "compact": "紧凑窗口",

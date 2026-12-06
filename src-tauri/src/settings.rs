@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeMap,
     fs::{self, File},
     io,
     path::{Path, PathBuf},
@@ -21,7 +22,7 @@ pub struct QuietPreferences {
     pub pause_kind: Option<Pause>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(default)]
 pub struct Settings {
     pub show_message_previews: bool,
@@ -30,6 +31,8 @@ pub struct Settings {
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
     pub mica_title_bar: bool,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    muted_senders: BTreeMap<String, i64>,
     #[serde(flatten)]
     pub quiet: QuietPreferences,
     #[serde(flatten)]
@@ -45,6 +48,7 @@ impl Default for Settings {
             automatic_update_checks: true,
             last_update_check: None,
             mica_title_bar: true,
+            muted_senders: BTreeMap::new(),
             quiet: QuietPreferences::default(),
             window: WindowPreferences::default(),
         }
@@ -87,6 +91,12 @@ impl Settings {
         temp.persist(path).map_err(|error| error.error)?;
         Ok(())
     }
+
+    fn prune_mutes(&mut self, now: i64) -> bool {
+        let previous = self.muted_senders.len();
+        self.muted_senders.retain(|_, expiry| *expiry > now);
+        self.muted_senders.len() != previous
+    }
 }
 
 pub struct SettingsStore {
@@ -110,6 +120,45 @@ impl SettingsStore {
     pub fn set_message_previews(&self, enabled: bool) {
         if let Ok(mut settings) = self.current.lock() {
             settings.show_message_previews = enabled;
+            self.persist(&settings);
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    pub fn mute_sender(&self, tag: String, now: i64) {
+        if let Ok(mut settings) = self.current.lock()
+            && let Some(expiry) = now.checked_add(3_600)
+        {
+            settings.prune_mutes(now);
+            settings.muted_senders.insert(tag, expiry);
+            self.persist(&settings);
+        }
+    }
+
+    pub fn is_sender_muted(&self, tag: &str, now: i64) -> bool {
+        self.current.lock().is_ok_and(|settings| {
+            settings
+                .muted_senders
+                .get(tag)
+                .is_some_and(|expiry| *expiry > now)
+        })
+    }
+
+    pub fn muted_sender_count(&self, now: i64) -> usize {
+        let Ok(mut settings) = self.current.lock() else {
+            return 0;
+        };
+        if settings.prune_mutes(now) {
+            self.persist(&settings);
+        }
+        settings.muted_senders.len()
+    }
+
+    pub fn unmute_all(&self) {
+        if let Ok(mut settings) = self.current.lock()
+            && !settings.muted_senders.is_empty()
+        {
+            settings.muted_senders.clear();
             self.persist(&settings);
         }
     }
@@ -336,6 +385,39 @@ mod tests {
                 ..Settings::default()
             }
         );
+        Ok(())
+    }
+
+    #[test]
+    fn keeps_only_sender_tags_and_expiries_across_restart() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let tag = "0123456789abcdef";
+        let store = SettingsStore::open(directory.path().to_path_buf());
+        store.mute_sender(tag.to_owned(), 100);
+        let saved: serde_json::Value = serde_json::from_reader(File::open(&store.path)?)?;
+        assert_eq!(saved["muted_senders"], serde_json::json!({tag: 3_700}));
+
+        let reopened = SettingsStore::open(directory.path().to_path_buf());
+        assert!(reopened.is_sender_muted(tag, 3_699));
+        assert!(!reopened.is_sender_muted("fedcba9876543210", 3_699));
+        assert_eq!(reopened.muted_sender_count(3_699), 1);
+        assert!(!reopened.is_sender_muted(tag, 3_700));
+        assert_eq!(reopened.muted_sender_count(3_700), 0);
+        assert!(Settings::load(&reopened.path).muted_senders.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn unmuting_all_takes_effect_immediately_and_survives_restart() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let store = SettingsStore::open(directory.path().to_path_buf());
+        store.mute_sender("0123456789abcdef".into(), 100);
+        store.mute_sender("fedcba9876543210".into(), 100);
+        assert_eq!(store.muted_sender_count(100), 2);
+        store.unmute_all();
+        assert_eq!(store.muted_sender_count(100), 0);
+        let reopened = SettingsStore::open(directory.path().to_path_buf());
+        assert_eq!(reopened.muted_sender_count(100), 0);
         Ok(())
     }
 }

@@ -4,6 +4,7 @@
 
 - Show a generic Windows notification when unread messages rise in the background without a page notification.
 - Replace older notifications with the same sender title and clear TextPier notifications when the unread count drops to zero.
+- Mute a conversation for one hour from its notification without changing the unread count.
 
 ## v0.3.4 — 2026-12-06
 

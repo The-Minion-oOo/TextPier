@@ -37,7 +37,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 19 | Copy one-time codes from notifications | [#99](https://github.com/The-Minion-oOo/TextPier/issues/99) | Done |
 | 20 | Notifications while the window is hidden | [#106](https://github.com/The-Minion-oOo/TextPier/issues/106) | Done |
 | 21 | One notification per conversation, cleared once read | [#109](https://github.com/The-Minion-oOo/TextPier/issues/109) | Done |
-| 22 | Mute a conversation for an hour | — | Planned |
+| 22 | Mute a conversation for an hour | [#111](https://github.com/The-Minion-oOo/TextPier/issues/111) | Done |
 | 23 | Text size presets | — | Planned |
 | 24 | Choice of notification sound | — | Planned |
 | 25 | Taskbar jump list | — | Planned |

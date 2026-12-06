@@ -409,7 +409,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   gap: 16px;
   padding: 24px var(--desktop-inset) 0;
   margin: 64px auto 0;
-  height: 548px;
+  min-height: 548px;
   text-align: left;
   border-radius: 18px;
   overflow: hidden;
@@ -434,9 +434,9 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .toast-actions svg { width: 16px; height: 16px; fill: currentColor; }
 .toast-actions path { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
 .toast p { margin: 2px 0 0; color: var(--muted); }
+.toast-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .toast-button {
-  display: block;
-  margin-top: 10px;
+  flex: 1 1 auto;
   padding: 5px 10px;
   text-align: center;
   border: 1px solid var(--border-strong);
@@ -656,7 +656,6 @@ footer p { max-width: 78ch; margin: 0; }
 
 @media (max-width: 860px) {
   .desktop {
-    height: auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto 50px;
     grid-template-areas:

@@ -14,27 +14,42 @@ use windows::{
 
 #[cfg(any(windows, test))]
 const COPY_CODE: &str = "copy-code";
+#[cfg(any(windows, test))]
+const MUTE_SENDER: &str = "mute-sender";
 
 #[cfg(any(windows, test))]
 #[derive(Debug, PartialEq, Eq)]
 enum ToastAction<'a> {
     Copy(&'a str),
+    Mute(&'a str),
     Focus,
     Ignore,
 }
 
 #[cfg(any(windows, test))]
-fn toast_action<'a>(argument: Option<&str>, code: Option<&'a str>) -> ToastAction<'a> {
-    match (argument, code) {
-        (Some(COPY_CODE), Some(code)) => ToastAction::Copy(code),
-        (None, _) => ToastAction::Focus,
+fn toast_action<'a>(
+    argument: Option<&str>,
+    code: Option<&'a str>,
+    mute_tag: Option<&'a str>,
+) -> ToastAction<'a> {
+    match (argument, code, mute_tag) {
+        (Some(COPY_CODE), Some(code), _) => ToastAction::Copy(code),
+        (Some(MUTE_SENDER), _, Some(tag)) => ToastAction::Mute(tag),
+        (None, _, _) => ToastAction::Focus,
         _ => ToastAction::Ignore,
     }
 }
 
 #[cfg(any(windows, test))]
-fn copy_button(locale: Locale, code: Option<&str>) -> Option<(&'static str, &'static str)> {
-    code.map(|_| (locale.text("copy_code"), COPY_CODE))
+fn message_buttons(
+    locale: Locale,
+    code: Option<&str>,
+    can_mute: bool,
+) -> [Option<(&'static str, &'static str)>; 2] {
+    [
+        code.map(|_| (locale.text("copy_code"), COPY_CODE)),
+        can_mute.then(|| (locale.text("mute_hour"), MUTE_SENDER)),
+    ]
 }
 
 pub fn notification_code(body: &str, show_previews: bool) -> Option<String> {
@@ -64,8 +79,7 @@ fn focus_from_banner(app: &AppHandle) {
     }
 }
 
-#[cfg(windows)]
-fn sender_tag(sender: &str) -> String {
+pub fn sender_tag(sender: &str) -> String {
     use sha2::{Digest, Sha256};
     use std::fmt::Write;
 
@@ -78,7 +92,14 @@ fn sender_tag(sender: &str) -> String {
 }
 
 #[cfg(windows)]
-pub fn show(app: &AppHandle, sender: Option<&str>, title: &str, body: &str, code: Option<String>) {
+pub fn show(
+    app: &AppHandle,
+    tag: Option<String>,
+    title: &str,
+    body: &str,
+    code: Option<String>,
+    can_mute: bool,
+) {
     use crate::{MAIN_WINDOW, code_clipboard};
     use tauri::Manager;
 
@@ -90,10 +111,12 @@ pub fn show(app: &AppHandle, sender: Option<&str>, title: &str, body: &str, code
     }
     let callback_handle = app.clone();
     let result = (|| {
-        let tag = sender.map(sender_tag);
-        let button = copy_button(Locale::current(), code.as_deref());
-        let toast = make_toast(title, body, tag.as_deref(), button)?;
-        // The code stays in the callback. Windows receives only the action name.
+        let locale = Locale::current();
+        let mute_tag = tag.as_ref().filter(|_| can_mute);
+        let buttons = message_buttons(locale, code.as_deref(), mute_tag.is_some());
+        let toast = make_toast(title, body, tag.as_deref(), &buttons)?;
+        let mute_tag = tag.filter(|_| can_mute);
+        // Windows receives action names without the code or sender tag in arguments.
         toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(
             move |_, args| {
                 let action = args
@@ -102,26 +125,36 @@ pub fn show(app: &AppHandle, sender: Option<&str>, title: &str, body: &str, code
                     .and_then(|args| args.Arguments().ok())
                     .filter(|arguments| !arguments.is_empty())
                     .map(|arguments| arguments.to_string_lossy());
-                let result = match toast_action(action.as_deref(), code.as_deref()) {
-                    ToastAction::Copy(code) => {
-                        let code = code.to_owned();
-                        let handle = callback_handle.clone();
-                        callback_handle.run_on_main_thread(move || {
-                            if handle
-                                .try_state::<SettingsStore>()
-                                .is_some_and(|settings| settings.show_message_previews())
-                                && let Some(window) = handle.get_webview_window(MAIN_WINDOW)
-                            {
-                                code_clipboard::copy(&window, &code);
-                            }
-                        })
-                    }
-                    ToastAction::Focus => {
-                        focus_from_banner(&callback_handle);
-                        Ok(())
-                    }
-                    ToastAction::Ignore => Ok(()),
-                };
+                let result =
+                    match toast_action(action.as_deref(), code.as_deref(), mute_tag.as_deref()) {
+                        ToastAction::Copy(code) => {
+                            let code = code.to_owned();
+                            let handle = callback_handle.clone();
+                            callback_handle.run_on_main_thread(move || {
+                                if handle
+                                    .try_state::<SettingsStore>()
+                                    .is_some_and(|settings| settings.show_message_previews())
+                                    && let Some(window) = handle.get_webview_window(MAIN_WINDOW)
+                                {
+                                    code_clipboard::copy(&window, &code);
+                                }
+                            })
+                        }
+                        ToastAction::Mute(tag) => {
+                            let tag = tag.to_owned();
+                            let handle = callback_handle.clone();
+                            callback_handle.run_on_main_thread(move || {
+                                if let Some(settings) = handle.try_state::<SettingsStore>() {
+                                    settings.mute_sender(tag, chrono::Utc::now().timestamp());
+                                }
+                            })
+                        }
+                        ToastAction::Focus => {
+                            focus_from_banner(&callback_handle);
+                            Ok(())
+                        }
+                        ToastAction::Ignore => Ok(()),
+                    };
                 if result.is_err() {
                     log::warn!("Could not schedule the notification action.");
                 }
@@ -136,7 +169,7 @@ pub fn show(app: &AppHandle, sender: Option<&str>, title: &str, body: &str, code
 }
 
 #[cfg(not(windows))]
-pub fn show(_: &AppHandle, _: Option<&str>, _: &str, _: &str, _: Option<String>) {}
+pub fn show(_: &AppHandle, _: Option<String>, _: &str, _: &str, _: Option<String>, _: bool) {}
 
 #[cfg(windows)]
 fn deliver(app: &AppHandle, toast: &ToastNotification) -> windows::core::Result<()> {
@@ -177,7 +210,7 @@ fn unread_toast(locale: Locale, increase: u32) -> windows::core::Result<ToastNot
     } else {
         locale.format("unread_messages", &[("count", &increase.to_string())])
     };
-    make_toast(crate::locale::APP_NAME, &text, Some("unread"), None)
+    make_toast(crate::locale::APP_NAME, &text, Some("unread"), &[])
 }
 
 #[cfg(windows)]
@@ -185,20 +218,22 @@ fn make_toast(
     title: &str,
     body: &str,
     tag: Option<&str>,
-    button: Option<(&str, &str)>,
+    buttons: &[Option<(&str, &str)>],
 ) -> windows::core::Result<ToastNotification> {
     let xml = XmlDocument::new()?;
     xml.LoadXml(h!(r#"<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>"#))?;
     let nodes = xml.GetElementsByTagName(h!("text"))?;
     nodes.Item(0)?.SetInnerText(&HSTRING::from(title))?;
     nodes.Item(1)?.SetInnerText(&HSTRING::from(body))?;
-    if let Some((label, action)) = button {
-        let buttons = xml.CreateElement(h!("actions"))?;
-        let button = xml.CreateElement(h!("action"))?;
-        button.SetAttribute(h!("content"), &HSTRING::from(label))?;
-        button.SetAttribute(h!("arguments"), &HSTRING::from(action))?;
-        buttons.AppendChild(&button)?;
-        xml.DocumentElement()?.AppendChild(&buttons)?;
+    if buttons.iter().any(Option::is_some) {
+        let actions = xml.CreateElement(h!("actions"))?;
+        for &(label, action) in buttons.iter().flatten() {
+            let button = xml.CreateElement(h!("action"))?;
+            button.SetAttribute(h!("content"), &HSTRING::from(label))?;
+            button.SetAttribute(h!("arguments"), &HSTRING::from(action))?;
+            actions.AppendChild(&button)?;
+        }
+        xml.DocumentElement()?.AppendChild(&actions)?;
     }
     let toast = ToastNotification::CreateToastNotification(&xml)?;
     if let Some(tag) = tag {
@@ -210,37 +245,69 @@ fn make_toast(
 
 #[cfg(test)]
 mod tests {
-    use super::{COPY_CODE, Locale, ToastAction, copy_button, notification_code, toast_action};
+    use super::{
+        COPY_CODE, Locale, MUTE_SENDER, ToastAction, message_buttons, notification_code,
+        toast_action,
+    };
 
     #[test]
-    fn offers_copy_only_for_visible_previews() {
+    fn offers_message_actions_only_for_visible_previews() {
         let body = "Your code is 142653.";
         let locale = Locale::German;
         let preview = notification_code(body, true);
         assert_eq!(preview.as_deref(), Some("142653"));
         assert_eq!(
-            copy_button(locale, preview.as_deref()),
-            Some(("Code kopieren", COPY_CODE))
+            message_buttons(locale, preview.as_deref(), true),
+            [
+                Some(("Code kopieren", COPY_CODE)),
+                Some(("1 Stunde stummschalten", MUTE_SENDER)),
+            ]
         );
         let redacted = notification_code(body, false);
-        assert_eq!(copy_button(locale, redacted.as_deref()), None);
+        assert_eq!(
+            message_buttons(locale, redacted.as_deref(), false),
+            [None, None]
+        );
+        assert_eq!(
+            message_buttons(locale, None, true),
+            [None, Some(("1 Stunde stummschalten", MUTE_SENDER))]
+        );
     }
 
     #[test]
     fn copies_only_the_in_memory_code_for_the_copy_action() {
-        assert_eq!(toast_action(None, Some("142653")), ToastAction::Focus);
+        assert_eq!(toast_action(None, Some("142653"), None), ToastAction::Focus);
         assert_eq!(
-            toast_action(Some(COPY_CODE), Some("142653")),
+            toast_action(Some(COPY_CODE), Some("142653"), None),
             ToastAction::Copy("142653")
         );
-        assert_eq!(toast_action(Some(COPY_CODE), None), ToastAction::Ignore);
         assert_eq!(
-            toast_action(Some("142653"), Some("724081")),
+            toast_action(Some(COPY_CODE), None, None),
+            ToastAction::Ignore
+        );
+        assert_eq!(
+            toast_action(Some("142653"), Some("724081"), None),
             ToastAction::Ignore
         );
     }
 
-    #[cfg(windows)]
+    #[test]
+    fn mute_uses_only_the_sender_tag_from_the_toast_callback() {
+        let tag = "0123456789abcdef";
+        assert_eq!(
+            toast_action(Some(MUTE_SENDER), None, Some(tag)),
+            ToastAction::Mute(tag)
+        );
+        assert_eq!(
+            toast_action(Some(MUTE_SENDER), None, None),
+            ToastAction::Ignore
+        );
+        assert_eq!(
+            toast_action(Some(tag), None, Some(tag)),
+            ToastAction::Ignore
+        );
+    }
+
     #[test]
     fn sender_tags_are_stable_distinct_and_contain_only_the_hash() {
         let sender = "Example Sender";
@@ -256,15 +323,20 @@ mod tests {
     #[test]
     fn page_toasts_keep_the_sender_tag_and_escape_preview_text() -> windows::core::Result<()> {
         let tag = super::sender_tag("Example Sender");
-        let button = Some(("Copy & paste", COPY_CODE));
-        let first = super::make_toast("Example Sender", "<first preview>", Some(&tag), button)?;
-        let second = super::make_toast("TextPier", "New message", Some(&tag), None)?;
+        let buttons = [
+            Some(("Copy & paste", COPY_CODE)),
+            Some(("Mute for 1 hour", MUTE_SENDER)),
+        ];
+        let first = super::make_toast("Example Sender", "<first preview>", Some(&tag), &buttons)?;
+        let second = super::make_toast("TextPier", "New message", Some(&tag), &[])?;
         assert_eq!(first.Tag()?, second.Tag()?);
         assert_eq!(first.Group()?.to_string_lossy(), "messages");
         let xml = first.Content()?.GetXml()?.to_string_lossy();
         assert!(xml.contains("&lt;first preview&gt;"));
         assert!(xml.contains("Copy &amp; paste"));
         assert!(xml.contains("arguments=\"copy-code\""));
+        assert!(xml.contains("arguments=\"mute-sender\""));
+        assert!(!xml.contains(&tag));
         Ok(())
     }
 

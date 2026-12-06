@@ -1,4 +1,8 @@
 {
+  "mute_hour": "1 時間ミュート",
+  "muted_conversations": "ミュート中の会話",
+  "muted_count": "{count} 件ミュート中",
+  "unmute_all": "すべてのミュートを解除",
   "open": "TextPier を開く",
   "reload": "再読み込み",
   "compact": "コンパクトウィンドウ",
