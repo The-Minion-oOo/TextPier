@@ -51,6 +51,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 33 | Settings window | [#140](https://github.com/The-Minion-oOo/TextPier/issues/140) | Done |
 | 34 | More mute choices | [#143](https://github.com/The-Minion-oOo/TextPier/issues/143) | Done |
 | 35 | Taskbar preview buttons | [#145](https://github.com/The-Minion-oOo/TextPier/issues/145) | Done |
+| 36 | Clear cache and reload | [#147](https://github.com/The-Minion-oOo/TextPier/issues/147) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →

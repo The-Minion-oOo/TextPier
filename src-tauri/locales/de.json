@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "Problembehandlung",
+  "clear_cache_reload": "Cache leeren und neu laden…",
+  "clear_second_cache_reload": "Cache des zweiten Kontos leeren und neu laden…",
+  "clear_cache_confirm": "Zwischengespeicherte Dateien und Websitedaten für dieses Konto löschen? Dein Handy bleibt gekoppelt.",
+  "clear_cache_failed": "Der Cache konnte nicht geleert und Messages nicht neu geladen werden. Versuche es später erneut.",
   "resume_notifications": "Benachrichtigungen fortsetzen",
   "normal_window": "Normales Fenster",
   "settings_title": "Einstellungen",

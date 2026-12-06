@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "故障排除",
+  "clear_cache_reload": "清除缓存并重新加载…",
+  "clear_second_cache_reload": "清除第二个帐号的缓存并重新加载…",
+  "clear_cache_confirm": "要清除此帐号的缓存文件和网站数据吗？手机将保持配对。",
+  "clear_cache_failed": "无法清除缓存并重新加载信息。请稍后重试。",
   "resume_notifications": "恢复通知",
   "normal_window": "普通窗口",
   "settings_title": "设置",

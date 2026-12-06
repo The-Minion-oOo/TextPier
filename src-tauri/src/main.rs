@@ -7,6 +7,8 @@ mod autostart;
 mod badge;
 mod bridge;
 #[cfg(windows)]
+mod cache;
+#[cfg(windows)]
 mod code_clipboard;
 mod hello;
 mod jump_list;

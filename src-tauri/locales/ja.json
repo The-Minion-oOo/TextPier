@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "トラブルシューティング",
+  "clear_cache_reload": "キャッシュを消去して再読み込み…",
+  "clear_second_cache_reload": "2 つ目のアカウントのキャッシュを消去して再読み込み…",
+  "clear_cache_confirm": "このアカウントのキャッシュ済みファイルとサイトデータを消去しますか？スマートフォンとのペア設定は維持されます。",
+  "clear_cache_failed": "キャッシュを消去してメッセージを再読み込みできませんでした。しばらくしてから再試行してください。",
   "resume_notifications": "通知を再開",
   "normal_window": "通常のウィンドウ",
   "settings_title": "設定",

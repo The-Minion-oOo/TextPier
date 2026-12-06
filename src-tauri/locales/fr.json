@@ -1,4 +1,9 @@
 {
+  "settings_troubleshooting": "Dépannage",
+  "clear_cache_reload": "Vider le cache et recharger…",
+  "clear_second_cache_reload": "Vider le cache du second compte et recharger…",
+  "clear_cache_confirm": "Effacer les fichiers et données du site en cache pour ce compte ? Votre téléphone restera associé.",
+  "clear_cache_failed": "Impossible de vider le cache et de recharger Messages. Réessayez plus tard.",
   "resume_notifications": "Reprendre les notifications",
   "normal_window": "Fenêtre normale",
   "settings_title": "Paramètres",
