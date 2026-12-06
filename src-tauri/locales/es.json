@@ -1,4 +1,5 @@
 {
+  "hide_on_lock": "Ocultar cuando se bloquee Windows",
   "notification_sound": "Sonido de notificación",
   "sound_windows_default": "Predeterminado de Windows",
   "sound_message": "Mensaje",
