@@ -3,6 +3,7 @@
   "reload": "再読み込み",
   "compact": "コンパクトウィンドウ",
   "keep_on_top": "常に手前に表示",
+  "mica_title_bar": "Mica タイトル バー",
   "previews": "メッセージのプレビューを表示",
   "quiet_hours": "通知を控える時間帯",
   "pause_hour": "通知を1時間停止",

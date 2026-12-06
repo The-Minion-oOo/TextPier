@@ -99,8 +99,10 @@ impl From<LegacyLayout> for NormalLayout {
 }
 
 pub fn prepare(window: &WebviewWindow) {
-    let settings = window.state::<SettingsStore>();
-    let preferences = settings.window_preferences();
+    let preferences = window
+        .try_state::<SettingsStore>()
+        .map(|settings| settings.window_preferences())
+        .unwrap_or_default();
     let normal = preferences.normal_layout.or_else(|| legacy_layout(window));
     let restored = restore_normal(window, normal, !preferences.compact);
     let bounds = match restored {
@@ -141,9 +143,13 @@ pub fn prepare(window: &WebviewWindow) {
 }
 
 pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
-    let settings = window.state::<SettingsStore>();
+    let settings = window
+        .try_state::<SettingsStore>()
+        .ok_or_else(|| std::io::Error::other("Settings are unavailable."))?;
     let mut preferences = settings.window_preferences();
-    let normal = window.state::<NormalState>();
+    let normal = window
+        .try_state::<NormalState>()
+        .ok_or_else(|| std::io::Error::other("Window placement is unavailable."))?;
     let mut normal = normal
         .0
         .try_lock()
@@ -191,7 +197,9 @@ pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 pub fn toggle_on_top(window: &WebviewWindow) -> tauri::Result<()> {
-    let settings = window.state::<SettingsStore>();
+    let settings = window
+        .try_state::<SettingsStore>()
+        .ok_or_else(|| std::io::Error::other("Settings are unavailable."))?;
     let mut preferences = settings.window_preferences();
     if !preferences.compact {
         let keep_on_top = !preferences.keep_on_top;
@@ -203,9 +211,10 @@ pub fn toggle_on_top(window: &WebviewWindow) -> tauri::Result<()> {
 }
 
 fn remember_normal(window: &WebviewWindow) {
-    let settings = window.state::<SettingsStore>();
-    let normal = window.state::<NormalState>();
-    if let Ok(mut normal) = normal.0.try_lock()
+    if let (Some(settings), Some(normal)) = (
+        window.try_state::<SettingsStore>(),
+        window.try_state::<NormalState>(),
+    ) && let Ok(mut normal) = normal.0.try_lock()
         && !settings.window_preferences().compact
         && let Ok(layout) = capture_normal(window, *normal, None)
     {
@@ -214,13 +223,15 @@ fn remember_normal(window: &WebviewWindow) {
 }
 
 pub fn save(window: &WebviewWindow) {
-    let Some(normal) = window.try_state::<NormalState>() else {
+    let (Some(settings), Some(normal)) = (
+        window.try_state::<SettingsStore>(),
+        window.try_state::<NormalState>(),
+    ) else {
         return;
     };
     let Ok(normal) = normal.0.try_lock() else {
         return;
     };
-    let settings = window.state::<SettingsStore>();
     let mut preferences = settings.window_preferences();
     if preferences.compact {
         if matches!(window.is_minimized(), Ok(false)) && matches!(window.is_maximized(), Ok(false))

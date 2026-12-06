@@ -214,7 +214,11 @@ test('the illustrated tray menu follows the app menu and English labels', () => 
 
   const order = builder[0].match(/let menu = Menu::with_items\(\s*app,\s*&\[([\s\S]*?)\]/);
   assert.ok(order, 'Could not find the tray menu item order');
-  const expected = order[1].split(',').map((item) => item.trim()).filter(Boolean).map((item) => {
+  const items = order[1].split(',').map((item) => item.trim()).filter(Boolean);
+  for (const [, item, index] of builder[0].matchAll(/menu\.insert\((&\w+), (\d+)\)\?;/g)) {
+    items.splice(Number(index), 0, item);
+  }
+  const expected = items.map((item) => {
     if (item === '&PredefinedMenuItem::separator(app)?') return '';
     const key = keys.get(item.slice(1));
     assert.ok(key && english[key], 'Could not find the English label for ' + item);
