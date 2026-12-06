@@ -1,4 +1,12 @@
 {
+  "settings_title": "Paramètres",
+  "settings_menu": "Paramètres…",
+  "settings_notifications": "Notifications",
+  "settings_window": "Fenêtre",
+  "settings_privacy": "Confidentialité et sécurité",
+  "settings_accounts": "Comptes",
+  "settings_startup_updates": "Démarrage et mises à jour",
+  "pause_notifications": "Mettre les notifications en pause",
   "about_at_a_glance": "En un coup d’œil",
   "about_details": "Détails",
   "about_copy_details": "Copier les détails",

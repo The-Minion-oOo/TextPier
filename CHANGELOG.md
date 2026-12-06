@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Move preferences into a Settings window and keep everyday actions in the tray.
+
 ## v0.4.0 — 2026-12-06
 
 - Lock TextPier with Windows Hello and hide message previews while the lock is on.

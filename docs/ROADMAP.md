@@ -48,6 +48,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 30 | Second account window | [#131](https://github.com/The-Minion-oOo/TextPier/issues/131) | Done |
 | 31 | Native ARM64 installers | [#133](https://github.com/The-Minion-oOo/TextPier/issues/133) | Done |
 | 32 | Portable zip and Scoop manifest | [#135](https://github.com/The-Minion-oOo/TextPier/issues/135) | Done |
+| 33 | Settings window | [#140](https://github.com/The-Minion-oOo/TextPier/issues/140) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →

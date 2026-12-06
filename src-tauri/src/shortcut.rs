@@ -23,7 +23,8 @@ pub enum HotkeyPreset {
 }
 
 impl HotkeyPreset {
-    pub const ALL: [Self; 5] = [
+    #[cfg(test)]
+    const ALL: [Self; 5] = [
         Self::CtrlAltShiftM,
         Self::CtrlAltM,
         Self::CtrlShiftSpace,

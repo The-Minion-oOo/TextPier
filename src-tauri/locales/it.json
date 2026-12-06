@@ -1,4 +1,12 @@
 {
+  "settings_title": "Impostazioni",
+  "settings_menu": "Impostazioni…",
+  "settings_notifications": "Notifiche",
+  "settings_window": "Finestra",
+  "settings_privacy": "Privacy e sicurezza",
+  "settings_accounts": "Account",
+  "settings_startup_updates": "Avvio e aggiornamenti",
+  "pause_notifications": "Sospendi le notifiche",
   "about_at_a_glance": "Riepilogo",
   "about_details": "Dettagli",
   "about_copy_details": "Copia dettagli",

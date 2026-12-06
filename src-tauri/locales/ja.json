@@ -1,4 +1,12 @@
 {
+  "settings_title": "設定",
+  "settings_menu": "設定…",
+  "settings_notifications": "通知",
+  "settings_window": "ウィンドウ",
+  "settings_privacy": "プライバシーとセキュリティ",
+  "settings_accounts": "アカウント",
+  "settings_startup_updates": "起動と更新",
+  "pause_notifications": "通知を一時停止",
   "about_at_a_glance": "設定の概要",
   "about_details": "詳細",
   "about_copy_details": "詳細をコピー",

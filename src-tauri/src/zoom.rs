@@ -41,8 +41,8 @@ impl Preset {
         f64::from(self.percent()) / 100.0
     }
 
-    #[cfg(any(windows, test))]
-    pub fn from_factor(factor: f64) -> Option<Self> {
+    #[cfg(test)]
+    fn from_factor(factor: f64) -> Option<Self> {
         Self::ALL
             .into_iter()
             .find(|preset| (preset.factor() - factor).abs() < 0.005)

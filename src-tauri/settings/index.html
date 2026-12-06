@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TextPier</title>
+  <link rel="stylesheet" href="settings.css">
+  <script src="settings.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1 data-label="settings_title"></h1>
+    <section aria-labelledby="notification-heading">
+      <h2 id="notification-heading" data-label="settings_notifications"></h2>
+      <label><span data-label="previews"></span><input type="checkbox" data-setting="previews"></label>
+      <label><span data-label="notification_sound"></span><select data-setting="sound"></select></label>
+      <label><span data-label="quiet_hours"></span><select data-setting="quiet-hours"></select></label>
+      <p id="paused" hidden></p>
+      <div class="action"><span id="muted"></span><button type="button" data-action="unmute-all" data-label="unmute_all"></button></div>
+    </section>
+    <section aria-labelledby="window-heading">
+      <h2 id="window-heading" data-label="settings_window"></h2>
+      <label><span data-label="text_size"></span><select data-setting="text-size"></select></label>
+      <label id="mica-row"><span data-label="mica_title_bar"></span><input type="checkbox" data-setting="mica"></label>
+      <label><span data-label="hide_on_lock"></span><input type="checkbox" data-setting="hide-on-lock"></label>
+      <label><span data-label="shortcut_menu"></span><select data-setting="shortcut"></select></label>
+    </section>
+    <section aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading" data-label="settings_privacy"></h2>
+      <label><span data-label="hello_title"></span><select data-setting="hello" aria-describedby="hello-hint hello-previews"></select></label>
+      <p id="hello-hint"></p>
+      <p id="hello-previews" data-label="hello_previews"></p>
+    </section>
+    <section aria-labelledby="accounts-heading">
+      <h2 id="accounts-heading" data-label="settings_accounts"></h2>
+      <label><span data-label="second_account"></span><input type="checkbox" data-setting="second-account"></label>
+      <div class="action"><button type="button" data-action="remove-second" data-label="remove_second"></button></div>
+    </section>
+    <section aria-labelledby="startup-heading">
+      <h2 id="startup-heading" data-label="settings_startup_updates"></h2>
+      <label><span data-label="start_at_login"></span><input type="checkbox" data-setting="start-at-login" aria-describedby="portable-warning"></label>
+      <p id="portable-warning" data-label="portable_login_warning" hidden></p>
+      <label><span data-label="automatic_updates"></span><input type="checkbox" data-setting="automatic-updates"></label>
+      <div class="action"><button type="button" data-action="check-now" data-label="about_check_now"></button></div>
+    </section>
+  </main>
+</body>
+</html>

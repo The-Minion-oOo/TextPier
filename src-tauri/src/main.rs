@@ -10,6 +10,7 @@ mod bridge;
 mod code_clipboard;
 mod hello;
 mod jump_list;
+mod local_window;
 mod locale;
 mod nav;
 mod notify;
@@ -17,6 +18,7 @@ mod one_time_code;
 mod placement;
 mod quiet;
 mod settings;
+mod settings_window;
 mod shortcut;
 mod storage;
 mod tray;
@@ -63,6 +65,7 @@ fn main() -> tauri::Result<()> {
     };
     let mut builder = tauri::Builder::default()
         .register_uri_scheme_protocol(about::PROTOCOL, about::serve)
+        .register_uri_scheme_protocol(settings_window::PROTOCOL, settings_window::serve)
         .plugin(tauri_plugin_single_instance::init(
             |app, args, _| match jump_list::launch(args.into_iter().skip(1)) {
                 jump_list::Launch::Normal => focus_existing_window(app),

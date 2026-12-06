@@ -180,6 +180,7 @@ fn refresh_controls(app: &AppHandle) {
         #[cfg(windows)]
         crate::jump_list::refresh(&handle.config().identifier, second_enabled(&handle));
         tray::refresh_tooltip(&handle);
+        crate::settings_window::refresh(&handle);
     });
 }
 
@@ -203,6 +204,9 @@ pub fn remove_second(app: &AppHandle) {
         {
             return;
         }
+        if !crate::hello::settings_access_allowed(&app) {
+            return;
+        }
         if delete_second(&app).is_err() {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)
@@ -210,6 +214,7 @@ pub fn remove_second(app: &AppHandle) {
                 .set_description(locale.text("remove_second_failed"))
                 .show();
         }
+        refresh_controls(&app);
     });
 }
 

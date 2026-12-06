@@ -102,7 +102,7 @@ weeks of inactivity.
 
 TextPier v0.2.0 and later check GitHub Releases when the app starts, at most
 once every 24 hours. Right-click the tray icon and choose **Check for updates**
-to check manually. Turn off **Check for updates automatically** in the same menu
+to check manually. Turn off **Check for updates automatically** in Settings
 to turn off the startup check.
 
 Starting with v0.2.2, the update dialog shows what's new. Choose **Release
@@ -120,7 +120,7 @@ session is valid.
 
 ## Uninstall and remove local data
 
-Turn off **Start at login** if you enabled it, then quit from the tray.
+Turn off **Start at login** in TextPier Settings if you enabled it, then quit from the tray.
 In Windows Settings, open **Apps**, find **TextPier**, and choose **Uninstall**.
 
 The setup uninstaller keeps your pairing by default. Select **Delete app

@@ -1,4 +1,12 @@
 {
+  "settings_title": "Settings",
+  "settings_menu": "Settings…",
+  "settings_notifications": "Notifications",
+  "settings_window": "Window",
+  "settings_privacy": "Privacy and security",
+  "settings_accounts": "Accounts",
+  "settings_startup_updates": "Startup and updates",
+  "pause_notifications": "Pause notifications",
   "about_at_a_glance": "At a glance",
   "about_details": "Details",
   "about_copy_details": "Copy details",

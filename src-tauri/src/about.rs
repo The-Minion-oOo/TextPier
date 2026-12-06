@@ -8,15 +8,15 @@ use std::{
 
 use semver::Version;
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, UriSchemeContext, Url, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent, Wry,
-    http::{Method, Request, Response, StatusCode, header},
+    AppHandle, Manager, UriSchemeContext, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
+    http::{Method, Request, Response},
     webview::NewWindowResponse,
 };
 
 use crate::{
-    MAIN_WINDOW, autostart,
+    autostart,
     bridge::clean_text,
+    local_window,
     locale::{APP_NAME, Locale},
     notify, open_in_browser, quiet,
     settings::SettingsStore,
@@ -29,7 +29,6 @@ const PAGE: &str = "textpier-about-ui://localhost/";
 const WINDOWS_PAGE: &str = "http://textpier-about-ui.localhost/";
 const COPY_DETAILS: &str = "textpier-about://copy-details";
 const CHECK_UPDATE: &str = "textpier-about://install";
-const CSP: &str = "default-src 'none'; style-src 'self'; img-src 'self' data:; script-src 'self'";
 
 const LABELS: &[&str] = &[
     "about",
@@ -97,23 +96,7 @@ pub fn serve(
         request.method(),
         request.uri().path(),
     );
-    let (status, kind, bytes) = resource.map_or(
-        (StatusCode::NOT_FOUND, "text/plain", &[][..]),
-        |(kind, bytes)| (StatusCode::OK, kind, bytes),
-    );
-    let mut response = Response::new(bytes);
-    *response.status_mut() = status;
-    let headers = response.headers_mut();
-    headers.insert(header::CONTENT_TYPE, header::HeaderValue::from_static(kind));
-    headers.insert(
-        header::CONTENT_SECURITY_POLICY,
-        header::HeaderValue::from_static(CSP),
-    );
-    headers.insert(
-        header::X_CONTENT_TYPE_OPTIONS,
-        header::HeaderValue::from_static("nosniff"),
-    );
-    response
+    local_window::asset_response(resource)
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -217,13 +200,13 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             NewWindowResponse::Deny
         })
         .build()?;
-    if center_on_main_monitor(app, &window).is_err() {
+    if local_window::center_on_main_monitor(app, &window).is_err() {
         log::warn!("Could not center About on the main window's monitor.");
         let _ = window.center();
     }
     window_frame::apply(&window);
     #[cfg(windows)]
-    close_with_escape(&window);
+    local_window::close_with_escape(&window);
     let themed = window.clone();
     window.on_window_event(move |event| {
         if matches!(event, WindowEvent::ThemeChanged(_)) {
@@ -232,81 +215,6 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     });
     window.show()?;
     window.set_focus()
-}
-
-#[cfg(windows)]
-fn close_with_escape(window: &WebviewWindow) {
-    use webview2_com::{
-        AcceleratorKeyPressedEventHandler,
-        Microsoft::Web::WebView2::Win32::COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN,
-    };
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::VK_ESCAPE;
-
-    let about = window.clone();
-    if window
-        .with_webview(move |view| {
-            let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |_, args| {
-                let Some(args) = args else {
-                    return Ok(());
-                };
-                let mut key = 0;
-                let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN;
-                let mut physical = Default::default();
-                // WebView2 supplies the event arguments on its owning thread.
-                unsafe {
-                    args.VirtualKey(&mut key)?;
-                    if key != u32::from(VK_ESCAPE) {
-                        return Ok(());
-                    }
-                    args.KeyEventKind(&mut kind)?;
-                    args.PhysicalKeyStatus(&mut physical)?;
-                    if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN || physical.WasKeyDown.as_bool()
-                    {
-                        return Ok(());
-                    }
-                    args.SetHandled(true)?;
-                }
-                let window = about.clone();
-                // Close after the synchronous keyboard callback unwinds.
-                tauri::async_runtime::spawn_blocking(move || {
-                    if window.close().is_err() {
-                        log::warn!("Could not close the About window.");
-                    }
-                });
-                Ok(())
-            }));
-            let mut token = Default::default();
-            // The controller owns the handler until the About webview closes.
-            if unsafe {
-                view.controller()
-                    .add_AcceleratorKeyPressed(&handler, &mut token)
-            }
-            .is_err()
-            {
-                log::warn!("Could not register Escape for the About window.");
-            }
-        })
-        .is_err()
-    {
-        log::warn!("Could not access the About webview to register Escape.");
-    }
-}
-
-fn center_on_main_monitor(app: &AppHandle, window: &WebviewWindow) -> tauri::Result<()> {
-    let Some(monitor) = app
-        .get_webview_window(MAIN_WINDOW)
-        .and_then(|main| main.current_monitor().ok().flatten())
-    else {
-        return window.center();
-    };
-    let area = monitor.work_area();
-    let size = window.outer_size()?;
-    let x = (area.size.width.saturating_sub(size.width) / 2) as i32;
-    let y = (area.size.height.saturating_sub(size.height) / 2) as i32;
-    window.set_position(PhysicalPosition::new(
-        area.position.x.saturating_add(x),
-        area.position.y.saturating_add(y),
-    ))
 }
 
 fn data(app: &AppHandle, locale: Locale) -> Data {
@@ -523,7 +431,7 @@ mod tests {
     #[test]
     fn serves_only_bundled_get_assets_to_the_about_window() {
         assert!(asset(WINDOW, &Method::GET, "/").is_some());
-        assert!(asset(MAIN_WINDOW, &Method::GET, "/").is_none());
+        assert!(asset(crate::MAIN_WINDOW, &Method::GET, "/").is_none());
         assert!(asset(WINDOW, &Method::POST, "/").is_none());
         assert!(asset(WINDOW, &Method::GET, "/../../settings.json").is_none());
     }

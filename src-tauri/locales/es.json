@@ -1,4 +1,12 @@
 {
+  "settings_title": "Configuración",
+  "settings_menu": "Configuración…",
+  "settings_notifications": "Notificaciones",
+  "settings_window": "Ventana",
+  "settings_privacy": "Privacidad y seguridad",
+  "settings_accounts": "Cuentas",
+  "settings_startup_updates": "Inicio y actualizaciones",
+  "pause_notifications": "Pausar notificaciones",
   "about_at_a_glance": "De un vistazo",
   "about_details": "Detalles",
   "about_copy_details": "Copiar detalles",

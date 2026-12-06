@@ -1,4 +1,12 @@
 {
+  "settings_title": "Configurações",
+  "settings_menu": "Configurações…",
+  "settings_notifications": "Notificações",
+  "settings_window": "Janela",
+  "settings_privacy": "Privacidade e segurança",
+  "settings_accounts": "Contas",
+  "settings_startup_updates": "Inicialização e atualizações",
+  "pause_notifications": "Pausar notificações",
   "about_at_a_glance": "Visão geral",
   "about_details": "Detalhes",
   "about_copy_details": "Copiar detalhes",

@@ -28,7 +28,8 @@ pub enum Sound {
 }
 
 impl Sound {
-    pub const ALL: [Self; 3] = [Self::WindowsDefault, Self::Message, Self::Silent];
+    #[cfg(all(test, windows))]
+    const ALL: [Self; 3] = [Self::WindowsDefault, Self::Message, Self::Silent];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -188,6 +189,7 @@ pub fn show(
                                     && !settings.hello_lock().enabled()
                                 {
                                     settings.mute_sender(tag, chrono::Utc::now().timestamp());
+                                    crate::settings_window::refresh(&handle);
                                 }
                             })
                         }
