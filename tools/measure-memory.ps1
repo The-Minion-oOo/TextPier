@@ -341,6 +341,7 @@ function Measure-Application {
                 if (Test-Path -LiteralPath $path) { throw 'A TextPier data folder already exists on the runner.' }
                 $target = Join-Path $Profile ('appdata-' + $profileLinks.Count)
                 New-Item -ItemType Directory -Path $target | Out-Null
+                '{"automatic_update_checks":false}' | Set-Content -LiteralPath (Join-Path $target 'settings.json') -Encoding utf8
                 $link = New-Item -ItemType Junction -Path $path -Target $target
                 $profileLinks[$link.FullName] = $target
             }

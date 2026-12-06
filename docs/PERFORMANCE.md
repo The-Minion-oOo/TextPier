@@ -3,6 +3,8 @@
 The [memory workflow](../.github/workflows/memory.yml) measures TextPier and
 Microsoft Edge in app mode on x64 and ARM64 Windows runners. Both open the
 signed-out Google Messages for Web pairing page with fresh profiles.
+Automatic update checks are off so an older version can run without an
+update dialog.
 
 The script waits 45 seconds, then checks for a renderer and three consecutive
 private working set samples within 2%. After another 60 seconds, it takes ten
