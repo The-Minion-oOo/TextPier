@@ -434,6 +434,15 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .toast-actions svg { width: 16px; height: 16px; fill: currentColor; }
 .toast-actions path { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; }
 .toast p { margin: 2px 0 0; color: var(--muted); }
+.toast-button {
+  display: block;
+  margin-top: 10px;
+  padding: 5px 10px;
+  text-align: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--code-bg);
+}
 .desktop > .toast { grid-area: toast; width: 100%; }
 
 .tray-menu {

@@ -99,7 +99,7 @@ pub fn restore(app: &AppHandle) {
         && let Err(error) = app.global_shortcut().register(preset.shortcut())
     {
         let message = registration_failure(preset, &error, None);
-        notify::show(app, APP_NAME, &message);
+        notify::show(app, APP_NAME, &message, None);
     }
 }
 

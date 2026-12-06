@@ -1,0 +1,19 @@
+(?ix)
+# English
+\b(?:code|otp|passcode|verification|verify|log[\x20-]?in|sign[\x20-]?in|pin)\b
+# Spanish
+| \b(?:código|codigo|verificación|verificacion|verificar|inicio\x20de\x20sesión|inicio\x20de\x20sesion|contraseña\x20de\x20un\x20solo\x20uso)\b
+# French
+| \b(?:code|vérification|verification|vérifier|connexion|mot\x20de\x20passe\x20à\x20usage\x20unique)\b
+# German
+| \b(?:code|sicherheitscode|bestätigungscode|verifizierungscode|anmeldecode|einmalcode|verifizierung|bestätigen|anmeldung|tan)\b
+# Brazilian Portuguese
+| \b(?:código|codigo|verificação|verificacao|verificar|acesso|senha\x20de\x20uso\x20único)\b
+# Italian
+| \b(?:codice|verifica|verificare|accesso|password\x20monouso)\b
+# Japanese
+| 確認コード|認証コード|セキュリティコード|ワンタイムパスワード|ログインコード|暗証番号
+# Simplified Chinese
+| 验证码|校验码|安全码|登录码|一次性密码|动态密码
+# Hindi
+| \b(?:कोड|ओटीपी|पासकोड|पिन|सत्यापन|लॉगिन|साइन[\x20-]?इन)\b
