@@ -147,26 +147,42 @@ mod windows {
     use tauri::{AppHandle, Manager, WebviewWindow};
     use windows_sys::Win32::{
         Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        System::RemoteDesktop::{
+            NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification,
+            WTSUnRegisterSessionNotification,
+        },
         UI::{
             Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass},
-            WindowsAndMessaging::{WM_NCDESTROY, WM_SETTINGCHANGE},
+            WindowsAndMessaging::{
+                WM_NCDESTROY, WM_SETTINGCHANGE, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK,
+            },
         },
     };
+
+    use crate::{MAIN_WINDOW, settings::SettingsStore};
 
     const SUBCLASS_ID: usize = 1;
 
     struct Listener {
         app: AppHandle,
         tray_id: &'static str,
+        session_registered: bool,
     }
 
     pub fn install(window: &WebviewWindow, tray_id: &'static str) -> bool {
         let Ok(hwnd) = window.hwnd() else {
             return false;
         };
+        // Subscribe only to the Windows session that owns this window.
+        let session_registered =
+            unsafe { WTSRegisterSessionNotification(hwnd.0, NOTIFY_FOR_THIS_SESSION) } != 0;
+        if !session_registered {
+            log::warn!("Could not register for Windows session changes.");
+        }
         let listener = Box::into_raw(Box::new(Listener {
             app: window.app_handle().clone(),
             tray_id,
+            session_registered,
         }));
         // Setup runs on the window's thread. The subclass owns this pointer on success.
         if unsafe { SetWindowSubclass(hwnd.0, Some(on_message), SUBCLASS_ID, listener as usize) }
@@ -174,6 +190,9 @@ mod windows {
         {
             // The subclass did not take ownership.
             drop(unsafe { Box::from_raw(listener) });
+            if session_registered {
+                let _ = unsafe { WTSUnRegisterSessionNotification(hwnd.0) };
+            }
             return false;
         }
         true
@@ -191,8 +210,15 @@ mod windows {
     fn remove(hwnd: HWND, id: usize, data: usize) {
         // After successful removal, the subclass can no longer use its reference data.
         if unsafe { RemoveWindowSubclass(hwnd, Some(on_message), id) } != 0 {
-            drop(unsafe { Box::from_raw(data as *mut Listener) });
+            let listener = unsafe { Box::from_raw(data as *mut Listener) };
+            if listener.session_registered {
+                let _ = unsafe { WTSUnRegisterSessionNotification(hwnd) };
+            }
         }
+    }
+
+    fn should_hide_on_session_change(event: WPARAM, enabled: bool) -> bool {
+        enabled && event == WTS_SESSION_LOCK as WPARAM
     }
 
     unsafe extern "system" fn on_message(
@@ -205,6 +231,20 @@ mod windows {
     ) -> LRESULT {
         if message == WM_NCDESTROY {
             remove(hwnd, id, data);
+        } else if message == WM_WTSSESSION_CHANGE {
+            // The window thread retains the subclass data until removal.
+            let listener = unsafe { &*(data as *const Listener) };
+            let app = listener.app.clone();
+            let enabled = app
+                .try_state::<SettingsStore>()
+                .is_some_and(|settings| settings.hide_on_lock());
+            if listener.session_registered
+                && should_hide_on_session_change(wparam, enabled)
+                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+                && window.hide().is_err()
+            {
+                log::warn!("Could not hide the window when Windows locked.");
+            }
         } else if message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) } {
             // The subclass keeps this data valid until removal on the window thread.
             let listener = unsafe { &*(data as *const Listener) };
@@ -237,7 +277,10 @@ mod windows {
 
     #[cfg(test)]
     mod tests {
-        use super::is_color_change;
+        use super::{is_color_change, should_hide_on_session_change};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            WTS_SESSION_LOCK, WTS_SESSION_LOGOFF, WTS_SESSION_UNLOCK,
+        };
 
         #[test]
         fn recognizes_only_the_color_setting() {
@@ -255,6 +298,26 @@ mod windows {
                     name == "ImmersiveColorSet"
                 );
             }
+        }
+
+        #[test]
+        fn hides_on_lock_only_when_enabled() {
+            assert!(should_hide_on_session_change(
+                WTS_SESSION_LOCK as usize,
+                true
+            ));
+            assert!(!should_hide_on_session_change(
+                WTS_SESSION_LOCK as usize,
+                false
+            ));
+            assert!(!should_hide_on_session_change(
+                WTS_SESSION_UNLOCK as usize,
+                true
+            ));
+            assert!(!should_hide_on_session_change(
+                WTS_SESSION_LOGOFF as usize,
+                true
+            ));
         }
     }
 }

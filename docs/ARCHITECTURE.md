@@ -49,6 +49,10 @@ Rust sends Windows toasts using the name and icon registered by the installer.
 Windows reports clicks on visible banners to TextPier. Clicks in Notification
 Center do not reach the app.
 
+The main window listens for lock events from its Windows session. With
+**Hide when Windows locks** on, a lock event hides the window. It stays hidden
+when you return to Windows, and the background notification paths stay active.
+
 Page toasts use a hash of the sanitized sender title as the Windows tag. A
 new toast with the same title replaces the previous one, even with previews
 off. Two conversations with the same title share a tag. When the page's unread

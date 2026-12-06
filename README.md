@@ -134,6 +134,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Compact window** | Move a smaller window to the bottom-right of the current display and keep it on top. Turn this off to restore the previous layout. |
 | **Keep on top** | Keep the window above other apps at its current size. Compact mode always stays on top. |
 | **Mica title bar** | Use the Windows 11 backdrop on the title bar. On by default on Windows 11 22H2 or later. |
+| **Hide when Windows locks** | Hide the window on lock. On by default. When you return, open it from the tray or with your shortcut. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Notification sound** | Choose **Windows default**, **Message** or **Silent**. Silent keeps the toast visible. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |

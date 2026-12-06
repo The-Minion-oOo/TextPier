@@ -33,6 +33,7 @@ pub struct Settings {
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
     pub mica_title_bar: bool,
+    pub hide_on_lock: bool,
     pub text_size: zoom::Preset,
     pub notification_sound: Sound,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -52,6 +53,7 @@ impl Default for Settings {
             automatic_update_checks: true,
             last_update_check: None,
             mica_title_bar: true,
+            hide_on_lock: true,
             text_size: zoom::Preset::default(),
             notification_sound: Sound::default(),
             muted_senders: BTreeMap::new(),
@@ -245,6 +247,20 @@ impl SettingsStore {
         }
     }
 
+    pub fn hide_on_lock(&self) -> bool {
+        self.current
+            .lock()
+            .map(|settings| settings.hide_on_lock)
+            .unwrap_or(true)
+    }
+
+    pub fn set_hide_on_lock(&self, enabled: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.hide_on_lock = enabled;
+            self.persist(&settings);
+        }
+    }
+
     pub fn set_window_preferences(&self, preferences: WindowPreferences) {
         if let Ok(mut settings) = self.current.lock() {
             settings.window = preferences;
@@ -330,6 +346,7 @@ mod tests {
         assert_eq!(settings.hotkey, Some(HotkeyPreset::default()));
         assert!(settings.automatic_update_checks);
         assert!(settings.mica_title_bar);
+        assert!(settings.hide_on_lock);
         assert_eq!(settings.notification_sound, Sound::WindowsDefault);
         assert!(settings.last_update_check.is_none());
         Ok(())
@@ -343,6 +360,7 @@ mod tests {
         store.set_hotkey(Some(HotkeyPreset::CtrlAltM));
         store.set_automatic_update_checks(false);
         store.set_mica_title_bar(false);
+        store.set_hide_on_lock(false);
         store.set_text_size(zoom::Preset::Percent125);
         store.set_notification_sound(Sound::Message);
         store.record_update_check(123);
@@ -354,6 +372,7 @@ mod tests {
         assert_eq!(reopened.hotkey(), Some(HotkeyPreset::CtrlAltM));
         assert_eq!(reopened.update_preferences(), (false, Some(123)));
         assert!(!reopened.mica_title_bar());
+        assert!(!reopened.hide_on_lock());
         assert_eq!(reopened.text_size(), zoom::Preset::Percent125);
         assert_eq!(reopened.notification_sound(), Sound::Message);
         assert!(!reopened.take_tray_hint());

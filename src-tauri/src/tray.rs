@@ -25,6 +25,7 @@ const PREVIEWS: &str = "message-previews";
 const COMPACT: &str = "compact-window";
 const KEEP_ON_TOP: &str = "keep-on-top";
 const MICA: &str = "mica-title-bar";
+const HIDE_ON_LOCK: &str = "hide-on-lock";
 const START_AT_LOGIN: &str = "start-at-login";
 const CHECK_UPDATES: &str = "check-updates";
 const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
@@ -45,6 +46,7 @@ const QUIET_PRESETS: [(&str, Option<quiet::Hours>); 5] = [
 struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
     mica: Option<CheckMenuItem<tauri::Wry>>,
+    hide_on_lock: CheckMenuItem<tauri::Wry>,
     window: WindowMenu,
     hotkey: ShortcutMenu,
     start_at_login: CheckMenuItem<tauri::Wry>,
@@ -439,6 +441,14 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     settings.set_message_previews(enabled);
                 }
             }
+            HIDE_ON_LOCK => {
+                if let (Some(settings), Ok(enabled)) = (
+                    app.try_state::<SettingsStore>(),
+                    checks.hide_on_lock.is_checked(),
+                ) {
+                    settings.set_hide_on_lock(enabled);
+                }
+            }
             UNMUTE_ALL => {
                 if let Some(settings) = app.try_state::<SettingsStore>() {
                     settings.unmute_all();
@@ -535,6 +545,16 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let enabled = settings
         .as_ref()
         .is_some_and(|settings| settings.show_message_previews());
+    let hide_on_lock = CheckMenuItem::with_id(
+        app,
+        HIDE_ON_LOCK,
+        locale.text("hide_on_lock"),
+        true,
+        settings
+            .as_ref()
+            .is_none_or(|settings| settings.hide_on_lock()),
+        None::<&str>,
+    )?;
     let previews = CheckMenuItem::with_id(
         app,
         PREVIEWS,
@@ -582,6 +602,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &reload,
             &compact,
             &keep_on_top,
+            &hide_on_lock,
             &PredefinedMenuItem::separator(app)?,
             &previews,
             &notification_sound,
@@ -619,6 +640,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
         MenuChecks {
             previews,
             mica,
+            hide_on_lock,
             window: WindowMenu {
                 compact,
                 keep_on_top,

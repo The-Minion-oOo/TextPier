@@ -15,6 +15,8 @@ the app.
   and omits their contents from its logs. Windows may show previews on the
   lock screen or retain them in Notification Center. TextPier clears its
   notifications when the unread count drops to zero.
+- **Hide when Windows locks** hides the window and leaves notifications on.
+  Windows notification settings still control what appears on the lock screen.
 - Previews are on by default. Turn off **Show message previews** in the tray
   menu to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
