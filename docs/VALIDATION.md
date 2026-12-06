@@ -49,16 +49,22 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.0)
+I published [TextPier v0.5.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.1)
 on 2026-12-06 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
 portable ZIPs and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47686695645).
-Both updater signatures match the public setups and the key built into
-TextPier. The Windows on Arm runner installed the ARM64 setup and launched
-TextPier with WebView2.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47705730900).
+The workflow verified the tag's ancestry on `main` and signed both setups
+after building them. Both updater signatures match the public setups, the
+embedded public key and the announced version. The Windows on Arm runner
+installed the ARM64 setup and launched TextPier with WebView2.
 
-I haven't checked v0.5.0 on my PC with my phone paired. The Settings lock,
-mute picker, taskbar preview and cache reload checks are in the
+I haven't checked v0.5.1 on my PC with my phone paired. The Windows Hello,
+taskbar, clipboard and media checks are in the
+[v0.5.1 checklist](https://github.com/The-Minion-oOo/TextPier/issues/161).
+
+On v0.5.0 with my phone paired, I checked Windows Hello in Settings, the
+notification mute picker and both taskbar preview buttons. Clearing the cache
+and reloading kept my phone paired. See the
 [v0.5.0 checklist](https://github.com/The-Minion-oOo/TextPier/issues/142).
 
 I haven't tested v0.4.0 on my PC with two accounts paired. The Windows
