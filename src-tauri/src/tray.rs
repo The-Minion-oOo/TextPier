@@ -512,7 +512,7 @@ pub fn handle_close(window: &WebviewWindow) {
 }
 
 pub fn is_visible_and_focused(window: &WebviewWindow) -> tauri::Result<bool> {
-    Ok(window.is_visible()? && window.is_focused()?)
+    Ok(window.is_visible()? && !window.is_minimized()? && window.is_focused()?)
 }
 
 pub fn toggle_main_window(app: &AppHandle) {

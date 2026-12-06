@@ -16,6 +16,8 @@ mod settings;
 mod shortcut;
 mod tray;
 mod tray_theme;
+#[cfg(windows)]
+mod unread_fallback;
 mod update;
 mod window_frame;
 
@@ -85,6 +87,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
     #[cfg(windows)]
     app.manage(code_clipboard::CopiedCode::default());
+    #[cfg(windows)]
+    app.manage(Mutex::new(unread_fallback::UnreadFallback::default()));
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
     app.manage(Mutex::new(nav::SignInReturns::default()));
     app.manage(Mutex::new(nav::ExternalLinks::default()));
@@ -141,6 +145,8 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
         if payload.event() != PageLoadEvent::Started {
             return;
         }
+        #[cfg(windows)]
+        unread_fallback::reset(window.app_handle());
         let url = payload.url();
         on_google_sign_in.store(nav::is_google_sign_in(url), Ordering::Relaxed);
         if !nav::is_messages_origin(url) {
@@ -158,6 +164,16 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
         NewWindowResponse::Deny
     })
     .build()?;
+
+    #[cfg(windows)]
+    {
+        let handle = window.app_handle().clone();
+        window.on_window_event(move |event| {
+            if matches!(event, tauri::WindowEvent::Focused(true)) {
+                unread_fallback::cancel(&handle);
+            }
+        });
+    }
 
     Ok(window)
 }

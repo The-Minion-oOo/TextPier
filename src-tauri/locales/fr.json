@@ -30,6 +30,7 @@
   "close": "Fermer",
   "tray_hint": "TextPier est toujours ouvert. Utilisez son icône dans la zone de notification pour le rouvrir ou le quitter.",
   "new_message": "Nouveau message",
+  "unread_messages": "{count} messages non lus",
   "shortcut_title": "Raccourci TextPier",
   "shortcut_change_failed": "Impossible de modifier le raccourci global.",
   "shortcut_in_use": "Une autre application utilise {shortcut}.",

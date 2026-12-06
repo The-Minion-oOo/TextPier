@@ -30,6 +30,7 @@
   "close": "Close",
   "tray_hint": "TextPier is still running. Use the tray icon to open it or quit.",
   "new_message": "New message",
+  "unread_messages": "{count} unread messages",
   "shortcut_title": "TextPier shortcut",
   "shortcut_change_failed": "Could not change the global shortcut.",
   "shortcut_in_use": "{shortcut} is used by another app.",

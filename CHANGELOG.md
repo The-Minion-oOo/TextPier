@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Show a generic Windows notification when unread messages rise in the background without a page notification.
+
 ## v0.3.4 — 2026-12-06
 
 - Use the Windows 11 Mica look for the title bar.

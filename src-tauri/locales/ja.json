@@ -30,6 +30,7 @@
   "close": "閉じる",
   "tray_hint": "TextPier は引き続き実行中です。通知領域のアイコンから開くか終了できます。",
   "new_message": "新着メッセージ",
+  "unread_messages": "未読メッセージ {count} 件",
   "shortcut_title": "TextPier のショートカット",
   "shortcut_change_failed": "グローバルショートカットを変更できませんでした。",
   "shortcut_in_use": "{shortcut} は別のアプリが使用しています。",

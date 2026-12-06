@@ -30,6 +30,7 @@
   "close": "बंद करें",
   "tray_hint": "TextPier अभी चल रहा है। खोलने या बंद करने के लिए सिस्टम ट्रे में इसके आइकन का उपयोग करें।",
   "new_message": "नया संदेश",
+  "unread_messages": "{count} अपठित संदेश",
   "shortcut_title": "TextPier शॉर्टकट",
   "shortcut_change_failed": "ग्लोबल शॉर्टकट नहीं बदला जा सका।",
   "shortcut_in_use": "{shortcut} का उपयोग कोई दूसरा ऐप कर रहा है।",

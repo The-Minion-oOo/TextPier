@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use tauri::{Manager, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::{
     MAIN_WINDOW,
@@ -44,7 +44,7 @@ impl NotificationBucket {
     }
 }
 
-fn from_messages(window: &WebviewWindow) -> bool {
+pub(crate) fn from_messages(window: &WebviewWindow) -> bool {
     let allowed = window.label() == MAIN_WINDOW
         && window.url().is_ok_and(|url| nav::is_messages_origin(&url));
     if !allowed {
@@ -60,7 +60,10 @@ fn clamp_count(count: u32) -> u32 {
 #[tauri::command]
 pub fn set_unread(window: WebviewWindow, count: u32) {
     if from_messages(&window) {
-        update_unread(&window, clamp_count(count));
+        let count = clamp_count(count);
+        update_unread(&window, count);
+        #[cfg(windows)]
+        crate::unread_fallback::observe(&window, count);
     }
 }
 
@@ -85,24 +88,31 @@ pub fn notify(
     title: String,
     body: String,
     settings: State<'_, SettingsStore>,
-    bucket: State<'_, Mutex<NotificationBucket>>,
 ) {
-    if !from_messages(&window) || !matches!(tray::is_visible_and_focused(&window), Ok(false)) {
+    if !from_messages(&window) || !allows_notification(&window, &settings) {
         return;
     }
-    if notify::is_quiet(&settings) {
+    let app = window.app_handle();
+    let now = Instant::now();
+    if !take_notification_slot(app, now) {
         return;
     }
 
-    let allowed = bucket
-        .lock()
-        .is_ok_and(|mut bucket| bucket.take(Instant::now()));
-    if allowed {
-        let show_previews = settings.show_message_previews();
-        let (title, body) = notification_text(Locale::current(), &title, &body, show_previews);
-        let code = notify::notification_code(&body, show_previews);
-        notify::show(window.app_handle(), &title, &body, code);
-    }
+    #[cfg(windows)]
+    crate::unread_fallback::record_page_toast(app, now);
+    let show_previews = settings.show_message_previews();
+    let (title, body) = notification_text(Locale::current(), &title, &body, show_previews);
+    let code = notify::notification_code(&body, show_previews);
+    notify::show(app, &title, &body, code);
+}
+
+pub(crate) fn allows_notification(window: &WebviewWindow, settings: &SettingsStore) -> bool {
+    matches!(tray::is_visible_and_focused(window), Ok(false)) && !notify::is_quiet(settings)
+}
+
+pub(crate) fn take_notification_slot(app: &AppHandle, now: Instant) -> bool {
+    app.try_state::<Mutex<NotificationBucket>>()
+        .is_some_and(|bucket| bucket.lock().is_ok_and(|mut bucket| bucket.take(now)))
 }
 
 fn notification_text(

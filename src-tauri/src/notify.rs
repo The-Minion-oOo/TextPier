@@ -47,8 +47,19 @@ pub fn is_quiet(settings: &SettingsStore) -> bool {
 }
 
 #[cfg(windows)]
+fn focus_from_banner(app: &AppHandle) {
+    let handle = app.clone();
+    if app
+        .run_on_main_thread(move || crate::focus_existing_window(&handle))
+        .is_err()
+    {
+        log::warn!("Could not restore the window after a notification click.");
+    }
+}
+
+#[cfg(windows)]
 pub fn show(app: &AppHandle, title: &str, body: &str, code: Option<String>) {
-    use crate::{MAIN_WINDOW, code_clipboard, focus_existing_window};
+    use crate::{MAIN_WINDOW, code_clipboard};
     use tauri::Manager;
 
     let handle = app.clone();
@@ -90,7 +101,8 @@ pub fn show(app: &AppHandle, title: &str, body: &str, code: Option<String>) {
                         })
                     }
                     ToastAction::Focus => {
-                        callback_handle.run_on_main_thread(move || focus_existing_window(&handle))
+                        focus_from_banner(&handle);
+                        Ok(())
                     }
                     ToastAction::Ignore => Ok(()),
                 };
@@ -109,6 +121,55 @@ pub fn show(app: &AppHandle, title: &str, body: &str, code: Option<String>) {
 
 #[cfg(not(windows))]
 pub fn show(_: &AppHandle, _: &str, _: &str, _: Option<String>) {}
+
+#[cfg(windows)]
+pub fn show_unread(app: &AppHandle, increase: u32) {
+    use windows::{
+        Foundation::TypedEventHandler, UI::Notifications::ToastNotificationManager, core::HSTRING,
+    };
+
+    let handle = app.clone();
+    let result = (|| {
+        let toast = unread_toast(Locale::current(), increase)?;
+        toast.Activated(&TypedEventHandler::new(move |_, _| {
+            focus_from_banner(&handle);
+            Ok(())
+        }))?;
+        let notifier = ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(
+            &app.config().identifier,
+        ))?;
+        notifier.Show(&toast)
+    })();
+    if result.is_err() {
+        log::warn!("Could not show an unread notification.");
+    }
+}
+
+#[cfg(windows)]
+fn unread_toast(
+    locale: Locale,
+    increase: u32,
+) -> windows::core::Result<windows::UI::Notifications::ToastNotification> {
+    use windows::{
+        Data::Xml::Dom::XmlDocument,
+        UI::Notifications::ToastNotification,
+        core::{HSTRING, h},
+    };
+
+    let text = if increase == 1 {
+        locale.text("new_message").into()
+    } else {
+        locale.format("unread_messages", &[("count", &increase.to_string())])
+    };
+    let xml = XmlDocument::new()?;
+    xml.LoadXml(h!(r#"<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>"#))?;
+    let nodes = xml.GetElementsByTagName(h!("text"))?;
+    nodes.Item(0)?.SetInnerText(h!("TextPier"))?;
+    nodes.Item(1)?.SetInnerText(&HSTRING::from(text))?;
+    let toast = ToastNotification::CreateToastNotification(&xml)?;
+    toast.SetTag(h!("unread"))?;
+    Ok(toast)
+}
 
 #[cfg(test)]
 mod tests {
@@ -140,5 +201,18 @@ mod tests {
             toast_action(Some("142653"), Some("724081")),
             ToastAction::Ignore
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn unread_toasts_share_a_tag_and_have_no_preview_or_actions() -> windows::core::Result<()> {
+        for (count, expected) in [(1, "New message"), (3, "3 unread messages")] {
+            let toast = super::unread_toast(Locale::English, count)?;
+            assert_eq!(toast.Tag()?.to_string_lossy(), "unread");
+            let xml = toast.Content()?.GetXml()?.to_string_lossy();
+            assert!(xml.contains(expected));
+            assert!(!xml.contains("<actions"));
+        }
+        Ok(())
     }
 }
