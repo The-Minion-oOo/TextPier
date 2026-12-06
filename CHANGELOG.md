@@ -6,6 +6,7 @@
 - Replace older notifications with the same sender title and clear TextPier notifications when the unread count drops to zero.
 - Mute a conversation for one hour from its notification without changing the unread count.
 - Choose a text size from the tray and keep it between launches.
+- Choose the default Windows notification sound, the message sound or silence.
 
 ## v0.3.4 — 2026-12-06
 

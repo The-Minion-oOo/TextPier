@@ -1,4 +1,8 @@
 {
+  "notification_sound": "Som das notificações",
+  "sound_windows_default": "Padrão do Windows",
+  "sound_message": "Mensagem",
+  "sound_silent": "Silencioso",
   "text_size": "Tamanho do texto",
   "mute_hour": "Silenciar por 1 hora",
   "muted_conversations": "Conversas silenciadas",

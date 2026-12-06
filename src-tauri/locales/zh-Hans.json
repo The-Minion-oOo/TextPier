@@ -1,4 +1,8 @@
 {
+  "notification_sound": "通知声音",
+  "sound_windows_default": "Windows 默认",
+  "sound_message": "消息",
+  "sound_silent": "静音",
   "text_size": "文字大小",
   "mute_hour": "静音 1 小时",
   "muted_conversations": "已静音的对话",

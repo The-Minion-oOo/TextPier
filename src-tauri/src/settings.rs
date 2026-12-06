@@ -9,6 +9,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    notify::Sound,
     placement::WindowPreferences,
     quiet::{self, Pause},
     shortcut::HotkeyPreset,
@@ -33,6 +34,7 @@ pub struct Settings {
     pub last_update_check: Option<u64>,
     pub mica_title_bar: bool,
     pub text_size: zoom::Preset,
+    pub notification_sound: Sound,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     muted_senders: BTreeMap<String, i64>,
     #[serde(flatten)]
@@ -51,6 +53,7 @@ impl Default for Settings {
             last_update_check: None,
             mica_title_bar: true,
             text_size: zoom::Preset::default(),
+            notification_sound: Sound::default(),
             muted_senders: BTreeMap::new(),
             quiet: QuietPreferences::default(),
             window: WindowPreferences::default(),
@@ -187,6 +190,20 @@ impl SettingsStore {
         }
     }
 
+    pub fn notification_sound(&self) -> Sound {
+        self.current
+            .lock()
+            .map(|settings| settings.notification_sound)
+            .unwrap_or_default()
+    }
+
+    pub fn set_notification_sound(&self, sound: Sound) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.notification_sound = sound;
+            self.persist(&settings);
+        }
+    }
+
     pub fn set_hotkey(&self, hotkey: Option<HotkeyPreset>) {
         if let Ok(mut settings) = self.current.lock() {
             settings.hotkey = hotkey;
@@ -305,6 +322,7 @@ mod tests {
         assert_eq!(settings.hotkey, Some(HotkeyPreset::default()));
         assert!(settings.automatic_update_checks);
         assert!(settings.mica_title_bar);
+        assert_eq!(settings.notification_sound, Sound::WindowsDefault);
         assert!(settings.last_update_check.is_none());
         Ok(())
     }
@@ -318,6 +336,7 @@ mod tests {
         store.set_automatic_update_checks(false);
         store.set_mica_title_bar(false);
         store.set_text_size(zoom::Preset::Percent125);
+        store.set_notification_sound(Sound::Message);
         store.record_update_check(123);
         assert!(store.take_tray_hint());
         assert!(!store.take_tray_hint());
@@ -328,6 +347,7 @@ mod tests {
         assert_eq!(reopened.update_preferences(), (false, Some(123)));
         assert!(!reopened.mica_title_bar());
         assert_eq!(reopened.text_size(), zoom::Preset::Percent125);
+        assert_eq!(reopened.notification_sound(), Sound::Message);
         assert!(!reopened.take_tray_hint());
         assert_eq!(fs::read_dir(directory.path())?.count(), 1);
         Ok(())

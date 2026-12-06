@@ -74,6 +74,10 @@ sender or message text, this notification can still appear while a conversation
 is muted. Both paths respect quiet time and share the same rate limit. The
 unread badge and tray tooltip keep updating during quiet time.
 
+The saved **Notification sound** setting applies to page and generic toasts.
+**Silent** sends the same toast with audio muted. Quiet hours still suppress
+the toast itself.
+
 The global shortcut, autostart, window-state and dialog plugins run from Rust.
 The tray reads start-at-login status from the autostart plugin each time the
 menu opens. A startup launch passes `--minimized` so WebView2 loads with the
