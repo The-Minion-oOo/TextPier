@@ -80,3 +80,8 @@ menu opens. A startup launch passes `--minimized` so WebView2 loads with the
 window hidden. Settings keep the normal and compact layouts separately.
 TextPier reads the previous window-state file when no normal layout has been
 saved in settings. An off-screen normal window moves to the primary display.
+
+Rust applies the saved **Text size** preset through the webview's zoom API.
+WebView2 handles zoom shortcuts directly. When the tray menu opens, Rust reads
+the current zoom and checks a matching preset if there is one. A shortcut
+changes the current page's zoom. The saved preset stays the default.

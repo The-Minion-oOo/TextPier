@@ -1,4 +1,5 @@
 {
+  "text_size": "文字大小",
   "mute_hour": "静音 1 小时",
   "muted_conversations": "已静音的对话",
   "muted_count": "{count} 个已静音",

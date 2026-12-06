@@ -12,6 +12,7 @@ use crate::{
     placement::WindowPreferences,
     quiet::{self, Pause},
     shortcut::HotkeyPreset,
+    zoom,
 };
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -31,6 +32,7 @@ pub struct Settings {
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
     pub mica_title_bar: bool,
+    pub text_size: zoom::Preset,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     muted_senders: BTreeMap<String, i64>,
     #[serde(flatten)]
@@ -48,6 +50,7 @@ impl Default for Settings {
             automatic_update_checks: true,
             last_update_check: None,
             mica_title_bar: true,
+            text_size: zoom::Preset::default(),
             muted_senders: BTreeMap::new(),
             quiet: QuietPreferences::default(),
             window: WindowPreferences::default(),
@@ -168,6 +171,20 @@ impl SettingsStore {
             .lock()
             .ok()
             .and_then(|settings| settings.hotkey)
+    }
+
+    pub fn text_size(&self) -> zoom::Preset {
+        self.current
+            .lock()
+            .map(|settings| settings.text_size)
+            .unwrap_or_default()
+    }
+
+    pub fn set_text_size(&self, preset: zoom::Preset) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.text_size = preset;
+            self.persist(&settings);
+        }
     }
 
     pub fn set_hotkey(&self, hotkey: Option<HotkeyPreset>) {
@@ -300,6 +317,7 @@ mod tests {
         store.set_hotkey(Some(HotkeyPreset::CtrlAltM));
         store.set_automatic_update_checks(false);
         store.set_mica_title_bar(false);
+        store.set_text_size(zoom::Preset::Percent125);
         store.record_update_check(123);
         assert!(store.take_tray_hint());
         assert!(!store.take_tray_hint());
@@ -309,6 +327,7 @@ mod tests {
         assert_eq!(reopened.hotkey(), Some(HotkeyPreset::CtrlAltM));
         assert_eq!(reopened.update_preferences(), (false, Some(123)));
         assert!(!reopened.mica_title_bar());
+        assert_eq!(reopened.text_size(), zoom::Preset::Percent125);
         assert!(!reopened.take_tray_hint());
         assert_eq!(fs::read_dir(directory.path())?.count(), 1);
         Ok(())

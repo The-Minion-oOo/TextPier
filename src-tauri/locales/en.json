@@ -1,4 +1,5 @@
 {
+  "text_size": "Text size",
   "mute_hour": "Mute for 1 hour",
   "muted_conversations": "Muted conversations",
   "muted_count": "{count} muted",
