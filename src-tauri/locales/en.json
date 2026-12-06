@@ -1,4 +1,8 @@
 {
+  "mute_hour": "Mute for 1 hour",
+  "muted_conversations": "Muted conversations",
+  "muted_count": "{count} muted",
+  "unmute_all": "Unmute all",
   "open": "Open TextPier",
   "reload": "Reload",
   "compact": "Compact window",

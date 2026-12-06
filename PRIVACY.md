@@ -19,6 +19,9 @@ the app.
   menu to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
+- A one-hour conversation mute saves a hash of the sender title and an expiry
+  time in the local settings file. The tray menu shows the number of active
+  mutes. It omits sender names.
 - **Copy code** copies only the one-time code and asks Windows to keep it out of
   clipboard history and sync. TextPier clears its copy after 60 seconds if you
   haven't replaced the clipboard contents. The code stays on your PC.

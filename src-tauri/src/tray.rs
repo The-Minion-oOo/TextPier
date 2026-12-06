@@ -33,6 +33,7 @@ const QUIT: &str = "quit";
 const PROJECT_URL: &str = "https://github.com/The-Minion-oOo/TextPier";
 const PAUSE_HOUR: &str = "pause-hour";
 const PAUSE_TOMORROW: &str = "pause-tomorrow";
+const UNMUTE_ALL: &str = "unmute-all";
 const QUIET_PRESETS: [(&str, Option<quiet::Hours>); 5] = [
     ("quiet-off", None),
     ("quiet-22-07", Some((22, 7))),
@@ -49,6 +50,7 @@ struct MenuChecks {
     start_at_login: CheckMenuItem<tauri::Wry>,
     automatic_updates: CheckMenuItem<tauri::Wry>,
     quiet: QuietMenu,
+    muted: MutedMenu,
 }
 
 struct WindowMenu {
@@ -88,6 +90,12 @@ struct QuietMenu {
     presets: Vec<CheckMenuItem<tauri::Wry>>,
     hour: CheckMenuItem<tauri::Wry>,
     tomorrow: CheckMenuItem<tauri::Wry>,
+}
+
+#[derive(Clone)]
+struct MutedMenu {
+    count: MenuItem<tauri::Wry>,
+    unmute_all: MenuItem<tauri::Wry>,
 }
 
 struct ShortcutMenu {
@@ -222,6 +230,40 @@ impl QuietMenu {
     }
 }
 
+impl MutedMenu {
+    fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
+        let locale = Locale::current();
+        let menu = Submenu::new(app, locale.text("muted_conversations"), true)?;
+        let count = MenuItem::new(app, "", false, None::<&str>)?;
+        let unmute_all = MenuItem::with_id(
+            app,
+            UNMUTE_ALL,
+            locale.text("unmute_all"),
+            false,
+            None::<&str>,
+        )?;
+        menu.append_items(&[&count, &unmute_all])?;
+        let items = Self { count, unmute_all };
+        items.refresh(app);
+        Ok((menu, items))
+    }
+
+    fn refresh(&self, app: &AppHandle) {
+        let count = app.try_state::<SettingsStore>().map_or(0, |settings| {
+            settings.muted_sender_count(chrono::Utc::now().timestamp())
+        });
+        let label = Locale::current().format("muted_count", &[("count", &count.to_string())]);
+        if self
+            .count
+            .set_text(label)
+            .and_then(|()| self.unmute_all.set_enabled(count > 0))
+            .is_err()
+        {
+            log::warn!("Could not update the muted conversations menu.");
+        }
+    }
+}
+
 pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle();
     let theme = TrayTheme::current();
@@ -230,6 +272,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let (menu, checks) = build_menu(app)?;
     let login_check = checks.start_at_login.clone();
     let quiet_check = checks.quiet.clone();
+    let muted_check = checks.muted.clone();
     app.manage(TrayUnread::default());
 
     TrayIconBuilder::with_id(TRAY_ID)
@@ -272,6 +315,12 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     settings.set_message_previews(enabled);
                 }
             }
+            UNMUTE_ALL => {
+                if let Some(settings) = app.try_state::<SettingsStore>() {
+                    settings.unmute_all();
+                    checks.muted.refresh(app);
+                }
+            }
             START_AT_LOGIN => {
                 toggle_start_at_login();
                 refresh_start_at_login(&checks.start_at_login);
@@ -307,6 +356,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                         tray_theme::refresh(app, TRAY_ID);
                         refresh_start_at_login(&login_check);
                         quiet_check.refresh(app);
+                        muted_check.refresh(app);
                         refresh_tooltip(app);
                         if tray.show_menu().is_err() {
                             log::warn!("Could not open the tray menu.");
@@ -394,6 +444,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     )?;
     let quit = MenuItem::with_id(app, QUIT, locale.text("quit"), true, None::<&str>)?;
     let (quiet_hours, quiet) = QuietMenu::build(app)?;
+    let (muted_conversations, muted) = MutedMenu::build(app)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -404,6 +455,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &PredefinedMenuItem::separator(app)?,
             &previews,
             &quiet_hours,
+            &muted_conversations,
             &shortcut_menu,
             &start_at_login,
             &PredefinedMenuItem::separator(app)?,
@@ -443,6 +495,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             start_at_login,
             automatic_updates,
             quiet,
+            muted,
         },
     ))
 }
@@ -542,6 +595,7 @@ fn hide_window(window: &WebviewWindow) -> bool {
             APP_NAME,
             Locale::current().text("tray_hint"),
             None,
+            false,
         );
     }
     true

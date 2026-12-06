@@ -78,7 +78,10 @@ try {
       const appWindow = hero.querySelector('.window').getBoundingClientRect();
       const tray = hero.querySelector('.tray-menu').getBoundingClientRect();
       const toast = hero.querySelector('.toast').getBoundingClientRect();
-      return Math.abs(appWindow.top - tray.top) < 1 && Math.abs(appWindow.bottom - toast.bottom) < 1;
+      const taskbar = hero.querySelector('.taskbar').getBoundingClientRect();
+      const desktop = hero.querySelector('.desktop').getBoundingClientRect();
+      return Math.abs(appWindow.top - tray.top) < 1 && Math.abs(appWindow.bottom - toast.bottom) < 1 &&
+        toast.bottom <= taskbar.top && taskbar.bottom <= desktop.bottom;
     });
     if (!aligned) throw new Error('The hero window does not align with the tray menu and toast.');
     for (const panel of ['hero', 'tray', 'update', 'about', 'toast']) {

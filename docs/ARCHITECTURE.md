@@ -53,6 +53,11 @@ new toast with the same title replaces the previous one, even with previews
 off. Two conversations with the same title share a tag. When the page's unread
 count drops to zero, Rust clears TextPier's notification history.
 
+**Mute for 1 hour** uses the same tag. Rust keeps the tag and expiry in
+settings across restarts. Muting suppresses the sender's toast and leaves the
+unread count alone. The tray menu shows the count of active mutes and an
+**Unmute all** action.
+
 The WebView2 notification event covers page notifications created with
 `Notification()`. It does not expose persistent notifications created with
 `ServiceWorkerRegistration.showNotification()` inside a service worker.
@@ -64,8 +69,9 @@ The window can be minimized or hidden without suspending WebView2. The title
 watcher keeps sending unread counts. When the count rises in the background,
 Rust waits three seconds for a page notification. If no page toast covers
 the rise, TextPier shows a generic notification that replaces the previous
-generic one. This notification contains no sender or message text. Both
-paths respect quiet time and share the same rate limit. The unread badge and
+generic one. This notification contains no sender or message text, so TextPier
+skips it while any conversation is muted. Both paths respect quiet time and
+share the same rate limit. The unread badge and
 tray tooltip keep updating during quiet time.
 
 The global shortcut, autostart, window-state and dialog plugins run from Rust.

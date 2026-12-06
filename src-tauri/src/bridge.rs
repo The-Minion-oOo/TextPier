@@ -92,6 +92,11 @@ pub fn notify(
     if !from_messages(&window) || !allows_notification(&window, &settings) {
         return;
     }
+    let sender = clean_text(&title, MAX_TITLE, false);
+    let tag = notify::sender_tag(&sender);
+    if settings.is_sender_muted(&tag, chrono::Utc::now().timestamp()) {
+        return;
+    }
     let app = window.app_handle();
     let now = Instant::now();
     if !take_notification_slot(app, now) {
@@ -101,10 +106,16 @@ pub fn notify(
     #[cfg(windows)]
     crate::unread_fallback::record_page_toast(app, now);
     let show_previews = settings.show_message_previews();
-    let sender = clean_text(&title, MAX_TITLE, false);
     let (title, body) = notification_text(Locale::current(), &sender, &body, show_previews);
     let code = notify::notification_code(&body, show_previews);
-    notify::show(app, Some(&sender), title, &body, code);
+    notify::show(
+        app,
+        Some(tag),
+        title,
+        &body,
+        code,
+        show_previews && !sender.is_empty(),
+    );
 }
 
 pub(crate) fn allows_notification(window: &WebviewWindow, settings: &SettingsStore) -> bool {

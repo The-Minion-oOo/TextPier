@@ -1,4 +1,8 @@
 {
+  "mute_hour": "1 Stunde stummschalten",
+  "muted_conversations": "Stummgeschaltete Unterhaltungen",
+  "muted_count": "{count} stummgeschaltet",
+  "unmute_all": "Alle Stummschaltungen aufheben",
   "open": "TextPier öffnen",
   "reload": "Neu laden",
   "compact": "Kompaktes Fenster",

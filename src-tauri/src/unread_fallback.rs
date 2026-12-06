@@ -87,9 +87,11 @@ fn with_state<T>(app: &AppHandle, update: impl FnOnce(&mut UnreadFallback) -> T)
 }
 
 fn eligible(window: &WebviewWindow) -> bool {
-    window
-        .try_state::<SettingsStore>()
-        .is_some_and(|settings| bridge::allows_notification(window, &settings))
+    window.try_state::<SettingsStore>().is_some_and(|settings| {
+        // An unread count cannot identify whether a rise came from a muted conversation.
+        bridge::allows_notification(window, &settings)
+            && settings.muted_sender_count(chrono::Utc::now().timestamp()) == 0
+    })
 }
 
 pub fn observe(window: &WebviewWindow, count: u32) {
