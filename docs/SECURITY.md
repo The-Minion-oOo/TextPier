@@ -80,7 +80,8 @@ the same rate-limited browser opener as Messages. The exact
 `textpier-about://install` runs the existing update check and confirmation
 flow from **Check now** or **Install**. The clipboard details contain the app
 and Windows versions, edition, build, architecture and WebView2 version.
-They omit paths, Windows user names and account details.
+They omit paths, Windows user names and account details. The fixed
+`textpier-about://open-logs` action opens the log folder resolved by Rust.
 
 ## Settings window
 

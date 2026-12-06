@@ -53,8 +53,8 @@ impl WindowMenu {
             } else {
                 placement::toggle_on_top(&window)
             };
-            if let Err(error) = result {
-                log::warn!("Could not change the window mode: {error}");
+            if result.is_err() {
+                log::warn!("Could not change the window mode.");
             }
         }
         self.refresh(app);
@@ -65,13 +65,14 @@ impl WindowMenu {
             .try_state::<SettingsStore>()
             .map(|settings| settings.window_preferences(accounts::active(app)))
             .unwrap_or_default();
-        if let Err(error) = self
+        if self
             .compact
             .set_checked(preferences.compact)
             .and_then(|()| self.keep_on_top.set_checked(preferences.is_on_top()))
             .and_then(|()| self.keep_on_top.set_enabled(!preferences.compact))
+            .is_err()
         {
-            log::warn!("Could not update the window mode menu: {error}");
+            log::warn!("Could not update the window mode menu.");
         }
     }
 }

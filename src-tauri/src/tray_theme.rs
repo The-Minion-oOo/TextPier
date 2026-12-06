@@ -146,7 +146,7 @@ pub fn refresh(app: &AppHandle, id: &str) {
             .and_then(|icon| tray.set_icon(Some(icon)))
         {
             Ok(()) => *applied = current,
-            Err(error) => log::warn!("Could not update the tray icon: {error}"),
+            Err(_) => log::warn!("Could not update the tray icon."),
         }
     }
 }

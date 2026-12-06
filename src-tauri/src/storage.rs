@@ -25,6 +25,10 @@ impl Storage {
         }
     }
 
+    pub fn portable_log_dir(&self) -> Option<PathBuf> {
+        self.portable_root().map(|root| root.join("logs"))
+    }
+
     pub fn portable_root(&self) -> Option<&Path> {
         self.portable.as_deref()
     }
@@ -37,6 +41,12 @@ pub fn is_portable(app: &AppHandle) -> bool {
 
 pub fn settings_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
     resolve(app, || app.path().app_config_dir())
+}
+
+pub fn log_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
+    app.try_state::<Storage>()
+        .and_then(|storage| storage.portable_log_dir())
+        .map_or_else(|| app.path().app_log_dir(), Ok)
 }
 
 pub fn profile_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
@@ -78,6 +88,11 @@ mod tests {
             Storage::detect(&exe)?.portable_root(),
             Some(install.join("data").as_path())
         );
+        assert_eq!(
+            Storage::detect(&exe)?.portable_log_dir(),
+            Some(install.join("data").join("logs"))
+        );
+        assert!(Storage::default().portable_log_dir().is_none());
         Ok(())
     }
 }

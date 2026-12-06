@@ -111,8 +111,8 @@ pub fn prepare(window: &WebviewWindow) {
     let restored = restore_normal(window, normal, !preferences.compact);
     let bounds = match restored {
         Ok(bounds) => Some(bounds),
-        Err(error) => {
-            log::warn!("Could not restore the saved window placement: {error}");
+        Err(_) => {
+            log::warn!("Could not restore the saved window placement.");
             normal.map(|layout| layout.bounds)
         }
     };
@@ -127,11 +127,11 @@ pub fn prepare(window: &WebviewWindow) {
     }
 
     if preferences.compact {
-        if let Err(error) = apply_compact(window, preferences.compact_bounds) {
-            log::warn!("Could not restore the compact window: {error}");
+        if apply_compact(window, preferences.compact_bounds).is_err() {
+            log::warn!("Could not restore the compact window.");
         }
-    } else if let Err(error) = window.set_always_on_top(preferences.keep_on_top) {
-        log::warn!("Could not restore Keep on top: {error}");
+    } else if window.set_always_on_top(preferences.keep_on_top).is_err() {
+        log::warn!("Could not restore Keep on top.");
     }
 
     if let Ok(theme) = window.theme() {
@@ -181,8 +181,8 @@ pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
                 });
             }
             Err(error) => {
-                if let Err(recovery) = apply_compact(window, Some(compact_bounds)) {
-                    log::warn!("Could not recover the compact window: {recovery}");
+                if apply_compact(window, Some(compact_bounds)).is_err() {
+                    log::warn!("Could not recover the compact window.");
                 }
                 return Err(error);
             }
@@ -191,10 +191,11 @@ pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
     } else {
         let layout = capture_normal(window, *normal, preferences.normal_layout)?;
         if let Err(error) = apply_compact(window, None) {
-            if let Err(recovery) = restore_normal(window, layout, true)
+            if restore_normal(window, layout, true)
                 .and_then(|_| window.set_always_on_top(preferences.keep_on_top))
+                .is_err()
             {
-                log::warn!("Could not recover the normal window: {recovery}");
+                log::warn!("Could not recover the normal window.");
             }
             return Err(error);
         }

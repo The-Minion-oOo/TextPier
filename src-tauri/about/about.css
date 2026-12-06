@@ -46,11 +46,11 @@ a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outli
 dl { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 4px 12px; margin-top: 7px; }
 dt { color: var(--muted); }
 dd { text-align: right; overflow-wrap: anywhere; }
-.diagnostics { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 10px 0; border-block: 1px solid var(--line); }
+.diagnostics { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); align-items: start; gap: 12px; padding: 10px 0; border-block: 1px solid var(--line); }
 summary { cursor: pointer; font-weight: 600; }
 details[open] { grid-column: 1 / -1; }
-details[open] + .copy { grid-column: 2; }
-.copy { text-align: right; }
+details[open] + .diagnostic-actions { grid-column: 1 / -1; }
+.diagnostic-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
 
 footer { margin-top: 13px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 4px 13px; margin-bottom: 10px; }
