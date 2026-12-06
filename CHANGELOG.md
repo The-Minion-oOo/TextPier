@@ -8,6 +8,7 @@
 - Choose a text size from the tray and keep it between launches.
 - Choose the default Windows notification sound, the message sound or silence.
 - Open TextPier, switch compact mode, pause notifications, check for updates or quit from the Windows taskbar menu.
+- Show a red dot on the tray icon while messages are unread.
 
 ## v0.3.4 — 2026-12-06
 

@@ -389,7 +389,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle();
     let theme = TrayTheme::current();
     tray_theme::install(window, TRAY_ID, theme);
-    let icon = theme.icon()?;
+    let icon = theme.icon(false)?;
     let (menu, checks) = build_menu(app)?;
     let login_check = checks.start_at_login.clone();
     let quiet_check = checks.quiet.clone();
@@ -737,9 +737,17 @@ fn hide_window(window: &WebviewWindow) -> bool {
 
 pub fn set_unread(app: &AppHandle, count: u32) {
     if let Some(unread) = app.try_state::<TrayUnread>() {
-        unread.0.store(count, Ordering::Relaxed);
+        let previous = unread.0.swap(count, Ordering::Relaxed);
+        if (previous > 0) != (count > 0) {
+            refresh_theme(app);
+        }
         refresh_tooltip(app);
     }
+}
+
+pub fn has_unread(app: &AppHandle) -> bool {
+    app.try_state::<TrayUnread>()
+        .is_some_and(|unread| unread.0.load(Ordering::Relaxed) > 0)
 }
 
 fn quiet_preferences(app: &AppHandle) -> QuietPreferences {

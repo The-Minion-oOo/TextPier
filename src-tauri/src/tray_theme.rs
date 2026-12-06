@@ -11,6 +11,18 @@ pub enum TrayTheme {
     Dark,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct Appearance {
+    theme: TrayTheme,
+    unread: bool,
+}
+
+const ICON_SIZE: usize = 32;
+const DOT_CENTER: usize = 26;
+const DOT_RADIUS: usize = 4;
+const RING_RADIUS: usize = DOT_RADIUS + 1;
+const RED: [u8; 4] = [199, 30, 55, 255];
+
 impl TrayTheme {
     fn from_registry(value: Option<u32>) -> Self {
         match value {
@@ -35,18 +47,48 @@ impl TrayTheme {
         Self::from_registry(None)
     }
 
-    pub fn icon(self) -> tauri::Result<Image<'static>> {
+    pub fn icon(self, unread: bool) -> tauri::Result<Image<'static>> {
         let png = match self {
             Self::Light => include_bytes!("../icons/tray-light/32x32.png").as_slice(),
             Self::Dark => include_bytes!("../icons/tray-dark/32x32.png").as_slice(),
         };
-        Image::from_bytes(png)
+        let icon = Image::from_bytes(png)?;
+        if !unread {
+            return Ok(icon);
+        }
+        let ring = match self {
+            Self::Light => [15, 20, 24, 255],
+            Self::Dark => [244, 245, 246, 255],
+        };
+        let pixels = unread_icon(icon.rgba(), ring);
+        Ok(Image::new_owned(pixels, icon.width(), icon.height()))
     }
+}
+
+fn unread_icon(base: &[u8], ring: [u8; 4]) -> Vec<u8> {
+    let mut pixels = base.to_vec();
+    let (texels, _) = pixels.as_chunks_mut::<4>();
+    for (index, pixel) in texels.iter_mut().take(ICON_SIZE * ICON_SIZE).enumerate() {
+        let dx = (index % ICON_SIZE).abs_diff(DOT_CENTER);
+        let dy = (index / ICON_SIZE).abs_diff(DOT_CENTER);
+        let distance = dx * dx + dy * dy;
+        if distance <= RING_RADIUS * RING_RADIUS {
+            *pixel = if distance <= DOT_RADIUS * DOT_RADIUS {
+                RED
+            } else {
+                ring
+            };
+        }
+    }
+    pixels
 }
 
 pub fn install(window: &WebviewWindow, id: &'static str, theme: TrayTheme) {
     let app = window.app_handle();
-    app.manage(Mutex::new(theme));
+    app.manage(Mutex::new(Appearance {
+        theme,
+        unread: false,
+    }));
     #[cfg(windows)]
     if !windows::install(window, id) {
         log::warn!("Could not listen for taskbar theme changes.");
@@ -76,17 +118,24 @@ pub fn queue_refresh(app: &AppHandle, id: &'static str) -> tauri::Result<()> {
 }
 
 pub fn refresh(app: &AppHandle, id: &str) {
-    let Some(applied) = app.try_state::<Mutex<TrayTheme>>() else {
+    let Some(applied) = app.try_state::<Mutex<Appearance>>() else {
         return;
     };
     let Ok(mut applied) = applied.lock() else {
         return;
     };
-    let current = TrayTheme::current();
+    let current = Appearance {
+        theme: TrayTheme::current(),
+        unread: crate::tray::has_unread(app),
+    };
     if current != *applied
         && let Some(tray) = app.tray_by_id(id)
     {
-        match current.icon().and_then(|icon| tray.set_icon(Some(icon))) {
+        match current
+            .theme
+            .icon(current.unread)
+            .and_then(|icon| tray.set_icon(Some(icon)))
+        {
             Ok(()) => *applied = current,
             Err(error) => log::warn!("Could not update the tray icon: {error}"),
         }
@@ -212,7 +261,7 @@ mod windows {
 
 #[cfg(test)]
 mod tests {
-    use super::TrayTheme;
+    use super::{DOT_CENTER, DOT_RADIUS, ICON_SIZE, RED, RING_RADIUS, TrayTheme};
 
     #[test]
     fn uses_light_only_when_windows_reports_one() {
@@ -224,11 +273,39 @@ mod tests {
 
     #[test]
     fn loads_distinct_icons_for_both_themes() -> tauri::Result<()> {
-        let light = TrayTheme::Light.icon()?;
-        let dark = TrayTheme::Dark.icon()?;
+        let light = TrayTheme::Light.icon(false)?;
+        let dark = TrayTheme::Dark.icon(false)?;
         assert_eq!((light.width(), light.height()), (32, 32));
         assert_eq!((dark.width(), dark.height()), (32, 32));
         assert_ne!(light.rgba(), dark.rgba());
+        Ok(())
+    }
+
+    #[test]
+    fn paints_a_bottom_right_dot_and_ring_without_changing_the_corners() -> tauri::Result<()> {
+        let offset = |x, y| (y * ICON_SIZE + x) * 4;
+        for (theme, ring) in [
+            (TrayTheme::Light, [15, 20, 24, 255]),
+            (TrayTheme::Dark, [244, 245, 246, 255]),
+        ] {
+            let plain = theme.icon(false)?;
+            let marked = theme.icon(true)?;
+            let center = offset(DOT_CENTER, DOT_CENTER);
+            let inside = offset(DOT_CENTER + DOT_RADIUS, DOT_CENTER);
+            let outer = offset(DOT_CENTER + RING_RADIUS, DOT_CENTER);
+            assert_eq!(&marked.rgba()[center..center + 4], &RED);
+            assert_eq!(&marked.rgba()[inside..inside + 4], &RED);
+            assert_eq!(&marked.rgba()[outer..outer + 4], &ring);
+            for (x, y) in [(0, 0), (31, 0), (0, 31), (31, 31)] {
+                let i = offset(x, y);
+                assert_eq!(marked.rgba()[i + 3], 0);
+                assert_eq!(marked.rgba()[i + 3], plain.rgba()[i + 3]);
+            }
+            assert_eq!(
+                &marked.rgba()[..offset(0, 21)],
+                &plain.rgba()[..offset(0, 21)]
+            );
+        }
         Ok(())
     }
 }

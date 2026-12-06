@@ -72,7 +72,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 ### Notifications
 
-- See the unread count on the taskbar and in the tray tooltip.
+- See a red dot on the tray icon while messages are unread, with the count on the taskbar and in the tray tooltip.
 - Receive Windows notifications while the TextPier window is in the background.
 - See a generic notification when the unread count rises in the background and TextPier receives no page notification for the rise.
 - Keep the latest notification for each sender title. TextPier clears its notifications when the unread count drops to zero.
