@@ -2,10 +2,12 @@
 
 ## Next release
 
+## v0.4.0 — 2026-12-06
+
+- Lock TextPier with Windows Hello and hide message previews while the lock is on.
+- Open a second Messages account with its own window and pairing profile.
+- Install the native ARM64 build on Windows 11 on Arm.
 - Run TextPier from a portable ZIP and keep its data beside the executable.
-- Build native ARM64 installers and signed updates for Windows on Arm.
-- Open a second account in its own window with a separate pairing profile.
-- Lock the TextPier window with Windows Hello and hide message previews while the lock is on.
 
 ## v0.3.5 — 2026-12-06
 

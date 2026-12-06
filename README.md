@@ -111,7 +111,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/update-dark.png">
-        <img src="docs/images/update-light.png" alt="Update dialog illustration showing the v0.3.5 changes" width="384">
+        <img src="docs/images/update-light.png" alt="Update dialog illustration showing the v0.4.0 changes" width="384">
       </picture><br><strong>What's new in an update</strong>
     </td>
   </tr>
