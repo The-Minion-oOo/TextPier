@@ -273,7 +273,10 @@ mod native {
 
     pub fn start(window: &WebviewWindow) {
         let app = window.app_handle();
-        let mode = app.state::<SettingsStore>().hello_lock();
+        let Some(settings) = app.try_state::<SettingsStore>() else {
+            return;
+        };
+        let mode = settings.hello_lock();
         app.manage(Mutex::new(Runtime {
             gate: Gate::new(mode, Instant::now()),
             availability: Status::Checking,
@@ -296,8 +299,10 @@ mod native {
             timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 timer.tick().await;
-                let timed = handle
-                    .state::<Mutex<Runtime>>()
+                let Some(state) = handle.try_state::<Mutex<Runtime>>() else {
+                    break;
+                };
+                let timed = state
                     .lock()
                     .is_ok_and(|runtime| runtime.gate.mode.away_limit().is_some());
                 if timed {
@@ -337,7 +342,12 @@ mod native {
     }
 
     fn apply_availability(app: &AppHandle, available: bool) {
-        let state = app.state::<Mutex<Runtime>>();
+        let (Some(state), Some(settings)) = (
+            app.try_state::<Mutex<Runtime>>(),
+            app.try_state::<SettingsStore>(),
+        ) else {
+            return;
+        };
         let Ok(mut runtime) = state.lock() else {
             return;
         };
@@ -349,7 +359,7 @@ mod native {
         let waiting = std::mem::take(&mut runtime.waiting_for_availability);
         let fell_back = !available && runtime.gate.mode.enabled();
         if fell_back {
-            app.state::<SettingsStore>().set_hello_lock(Mode::Off);
+            settings.set_hello_lock(Mode::Off);
             runtime.gate.set_mode(Mode::Off, Instant::now());
         }
         drop(runtime);
@@ -383,7 +393,12 @@ mod native {
 
     pub fn select(app: &AppHandle, mode: Mode) {
         hide_when_away(app);
-        let state = app.state::<Mutex<Runtime>>();
+        let (Some(state), Some(settings)) = (
+            app.try_state::<Mutex<Runtime>>(),
+            app.try_state::<SettingsStore>(),
+        ) else {
+            return;
+        };
         let Ok(mut runtime) = state.lock() else {
             return;
         };
@@ -394,7 +409,7 @@ mod native {
             return;
         }
         let was_enabled = runtime.gate.mode.enabled();
-        app.state::<SettingsStore>().set_hello_lock(mode);
+        settings.set_hello_lock(mode);
         runtime.gate.set_mode(mode, Instant::now());
         drop(runtime);
         if mode.enabled() && !was_enabled {
@@ -430,10 +445,12 @@ mod native {
     }
 
     fn hide_when_away(app: &AppHandle) {
-        let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        let (Some(window), Some(state)) = (
+            app.get_webview_window(MAIN_WINDOW),
+            app.try_state::<Mutex<Runtime>>(),
+        ) else {
             return;
         };
-        let state = app.state::<Mutex<Runtime>>();
         let is_hidden = hidden(&window);
         let locked = state.lock().is_ok_and(|mut runtime| {
             runtime.gate.observe(Instant::now(), is_hidden, idle());
@@ -513,10 +530,10 @@ mod native {
     }
 
     fn finish(window: &WebviewWindow, attempt: u64, verified: bool) {
-        let state = window.state::<Mutex<Runtime>>();
-        if state
-            .lock()
-            .is_ok_and(|mut runtime| runtime.gate.complete(attempt, verified, Instant::now()))
+        if let Some(state) = window.try_state::<Mutex<Runtime>>()
+            && state
+                .lock()
+                .is_ok_and(|mut runtime| runtime.gate.complete(attempt, verified, Instant::now()))
         {
             crate::show_main_window(window);
         }

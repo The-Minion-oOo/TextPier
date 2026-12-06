@@ -100,8 +100,11 @@ impl HelloMenu {
     }
 
     fn refresh(&self, app: &AppHandle, previews: &CheckMenuItem<tauri::Wry>) {
+        let Some(settings) = app.try_state::<SettingsStore>() else {
+            return;
+        };
         let locale = Locale::current();
-        let mode = app.state::<SettingsStore>().hello_lock();
+        let mode = settings.hello_lock();
         let status = hello::option(app);
         let (enabled, label) = match status {
             hello::Status::Checking => (false, "hello_title"),
@@ -122,7 +125,7 @@ impl HelloMenu {
                 item.set_checked(*choice == mode)?;
             }
             previews.set_enabled(!mode.enabled())?;
-            previews.set_checked(app.state::<SettingsStore>().show_message_previews())
+            previews.set_checked(settings.show_message_previews())
         })();
         if result.is_err() {
             log::warn!("Could not refresh the Windows Hello menu.");
