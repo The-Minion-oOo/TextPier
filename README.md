@@ -200,6 +200,12 @@ I use Windows' WebView2 runtime, so there's no bundled browser. TextPier has no 
 WebView2 keeps your pairing and browsing data on your PC. TextPier keeps no separate message history.
 Windows may retain notification previews in Notification Center.
 
+<!-- memory-summary:start -->
+
+On my PC with my phone paired, v0.5.0 used 307.5 MB. See the [memory measurements](docs/PERFORMANCE.md).
+
+<!-- memory-summary:end -->
+
 ### How it works
 
 ```mermaid

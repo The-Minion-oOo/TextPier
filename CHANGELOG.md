@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Show memory in use in About TextPier.
+
 ## v0.5.1 — 2026-12-06
 
 - Ask for Windows Hello at launch in every enabled lock mode.

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { memoryOutputErrors } from './render-memory.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const ignoredDirs = new Set(['.git', 'node_modules', 'target']);
@@ -198,7 +199,7 @@ function checkDocumentation() {
       }
     }
   }
-  for (const error of illustrationErrors()) {
+  for (const error of [...illustrationErrors(), ...memoryOutputErrors()]) {
     console.error(error);
     failures++;
   }

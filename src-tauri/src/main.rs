@@ -16,6 +16,7 @@ mod hello;
 mod jump_list;
 mod local_window;
 mod locale;
+mod memory;
 mod mutes;
 mod nav;
 mod notify;

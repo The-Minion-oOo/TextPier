@@ -1,0 +1,79 @@
+name: Memory measurements
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/memory.yml
+      - tools/measure-memory.ps1
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published release tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Measure ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            arch: x64
+          - runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify the published setup
+        id: setup
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request') {
+            $release = Invoke-RestMethod "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest"
+            $tag = $release.tag_name
+          }
+          if ($tag -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Use a published tag such as v0.5.1.' }
+          $version = $tag.Substring(1)
+          if ($env:ARCH -eq 'arm64' -and [version]$version -lt [version]'0.4.0') {
+            Write-Host 'This release predates ARM64 setups.'
+            return
+          }
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag"
+          $name = "TextPier_${version}_$($env:ARCH)-setup.exe"
+          $checksums = Join-Path $env:RUNNER_TEMP 'textpier-memory-checksums.txt'
+          $file = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile $checksums
+          $match = @(Get-Content -LiteralPath $checksums |
+            Where-Object { $_ -cmatch ('^[a-fA-F0-9]{64}\s+\*?' + [regex]::Escape($name) + '$') })
+          if ($match.Count -ne 1) { throw 'The release is missing a unique setup checksum.' }
+          Invoke-WebRequest "$base/$name" -OutFile $file
+          if ((Get-FileHash -LiteralPath $file).Hash -ne $match[0].Substring(0, 64)) {
+            throw 'The published setup checksum does not match.'
+          }
+          "file=$file" >> $env:GITHUB_OUTPUT
+      - name: Measure TextPier and Edge
+        if: steps.setup.outputs.file != ''
+        shell: pwsh
+        env:
+          MEMORY_SETUP: ${{ steps.setup.outputs.file }}
+        run: ./tools/measure-memory.ps1 -Setup $env:MEMORY_SETUP -Output memory.json
+      - name: Upload the memory record
+        if: steps.setup.outputs.file != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textpier-memory-${{ matrix.arch }}
+          path: memory.json
+          if-no-files-found: error

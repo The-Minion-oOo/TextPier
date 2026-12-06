@@ -25,6 +25,7 @@
   "about_windows_build": "Windows 内部版本",
   "about_architecture": "架构",
   "about_webview_version": "WebView2 版本",
+  "about_memory": "正在使用的内存",
   "about_website": "网站",
   "about_changelog": "更新日志",
   "about_privacy": "隐私",
