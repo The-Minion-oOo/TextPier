@@ -23,19 +23,14 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    ```
 
 4. Wait for the [release workflow](../.github/workflows/release.yml).
-   The build matrix checks the tag and builds an MSI, setup executable and portable ZIP
-   for x64 and ARM64 with a read-only token. The ARM64 runner installs the
-   setup, checks the installed binary and starts TextPier. Only the tagged
-   build step receives the repository secret
-   `TAURI_SIGNING_PRIVATE_KEY` and an empty
-   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. It uploads the installers, ZIPs and the
-   setup executables' `.sig` files. Keep a private backup of the signing key
-   outside the repository.
-   The `release` job writes `latest.json` and `SHA256SUMS.txt`, attests all
-   four installers, both portable ZIPs and the manifest, then attaches the
-   files to a draft.
-   The `measure` job uploads one memory record for each architecture as a
-   workflow artifact.
+   The build matrix checks that the tag points to a commit on `main` and
+   builds the MSI, setup and portable ZIP for x64 and ARM64 with a read-only
+   token. The ARM64 runner checks the installed binary and starts TextPier.
+   The `release` job downloads the builds and passes the updater key only to
+   the step that signs both setups. It binds each signature to the version
+   before writing `latest.json` and `SHA256SUMS.txt`, attesting the files and
+   attaching them to a draft. Keep a private backup of the key outside the
+   repository.
 5. Download all draft assets. Check the filenames, versions and release
    notes. Confirm `latest.json` lists the release version, the setup
    executable's GitHub download URL and signature for both
@@ -48,20 +43,19 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    issue and record the release and any outstanding
    [manual checks](VALIDATION.md) in the validation guide.
 
-## Record the memory readings
+## Record memory use
 
-Add both `measure` artifacts to [the memory data](performance/memory.json)
-in the release documentation pull request, newest release first. Compare
-TextPier with the previous release on the same runner image. If the
-headline figure rose by more than 15%, wait for review before merging the
-documentation update. Run `node tools/render-memory.mjs` to refresh the
-[table and chart](PERFORMANCE.md) and the README.
+Start the [memory workflow](../.github/workflows/memory.yml) with the published
+release tag. Download both runner records. Run
+`tools/measure-memory.ps1 -Running -Output <record-file>` on my PC if
+TextPier is open with a phone paired. Add the records to
+[the memory data](performance/memory.json), newest release first. Run
+`node tools/render-memory.mjs` to update the [table and chart](PERFORMANCE.md)
+and README in the release documentation PR.
 
-To measure a published version again, run the Release workflow manually
-with its release tag as the version input. Include a check to run
-`tools/measure-memory.ps1 -Running` after a normal day of use in the
-installed-build issue. Add paired readings to the data file with the source
-`my PC, phone paired` when I have them.
+Compare each signed-out TextPier total with the previous release on the same
+runner image. If it rises by more than 15%, report both numbers and wait for
+review before merging the documentation PR.
 
 ## Update the winget manifests
 

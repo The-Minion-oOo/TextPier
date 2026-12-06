@@ -4,6 +4,15 @@
 
 - Show memory in use in About TextPier.
 
+## v0.5.1 — 2026-12-06
+
+- Ask for Windows Hello at launch in every enabled lock mode.
+- Keep window mode actions from showing hidden or locked windows.
+- Deny web page clipboard reads and fix clearing copied codes.
+- Keep the portable About window's files in the portable data folder.
+- Protect notification and mute tags with a random per-installation salt.
+- Sign setup executables after the build and require release tags on main.
+
 ## v0.5.0 — 2026-12-06
 
 - Move preferences into a Settings window.

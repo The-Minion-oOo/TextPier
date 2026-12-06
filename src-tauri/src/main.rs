@@ -141,9 +141,12 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     #[cfg(windows)]
     jump_list::assign_app_id(&app.config().identifier);
-    app.manage(settings::SettingsStore::open(storage::settings_dir(
-        app.handle(),
-    )?));
+    let settings = settings::SettingsStore::open(storage::settings_dir(app.handle())?);
+    #[cfg(windows)]
+    if settings.new_mute_salt() {
+        notify::clear_history(app.handle());
+    }
+    app.manage(settings);
     app.manage(accounts::Active::default());
     app.manage(placement::NormalState::default());
     app.manage(tray::TrayUnread::default());
@@ -259,6 +262,7 @@ fn create_messages_window(
         }
         NewWindowResponse::Deny
     })
+    .on_permission_request(|_, _| tauri::webview::PermissionResponse::Deny)
     .build()?;
 
     let handle = window.app_handle().clone();
@@ -389,11 +393,14 @@ fn focus_account(app: &AppHandle, account: Account) {
 fn show_messages_window(window: &tauri::WebviewWindow) {
     if window.show().is_err() {
         log::warn!("Could not show the Messages window.");
-    } else {
-        tray::refresh_theme(window.app_handle());
+        return;
     }
-    if window.unminimize().is_err() {
+    tray::refresh_theme(window.app_handle());
+    if matches!(window.is_visible(), Ok(true)) && window.unminimize().is_err() {
         log::warn!("Could not restore the Messages window.");
+    }
+    if placement::restore_initial_maximized(window).is_err() {
+        log::warn!("Could not restore the maximized Messages window.");
     }
     if window.set_focus().is_err() {
         log::warn!("Could not focus the Messages window.");

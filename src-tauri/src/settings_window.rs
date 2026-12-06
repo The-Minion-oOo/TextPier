@@ -543,7 +543,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     let handle = app.clone();
     let popup_handle = app.clone();
     let page = Url::parse(PAGE).map_err(std::io::Error::other)?;
-    let profile = crate::storage::profile_dir(app)?.join("settings-webview");
+    let profile = crate::storage::local_window_profile(app, WINDOW)?;
     let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::CustomProtocol(page))
         .title(locale.text("settings_title"))
         .data_directory(profile)

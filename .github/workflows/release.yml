@@ -7,16 +7,9 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/release.yml'
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Published release tag to measure
-        required: true
-        type: string
 
 jobs:
   build:
-    if: github.event_name != 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -35,6 +28,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the tag is on main
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'The release tag must point to a commit on main.' }
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: rustfmt, clippy
@@ -63,21 +62,10 @@ jobs:
         run: node tools/check-style.mjs
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "=2.13.0" --locked
-      - name: Build installers
-        if: github.event_name == 'push'
-        uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
-        with:
-          tauriScript: cargo tauri
-          uploadUpdaterJson: false
-          args: --bundles msi,nsis --target ${{ matrix.target }}
-      - name: Build installers for review
-        if: github.event_name == 'pull_request'
+      - name: Build installers without an updater key
         env:
           RUST_TARGET: ${{ matrix.target }}
-        run: cargo tauri build --ci --no-sign --config src-tauri/tauri.unsigned.conf.json --target $env:RUST_TARGET --bundles msi,nsis
+        run: cargo tauri build --ci --no-sign --target $env:RUST_TARGET --bundles msi,nsis
       - name: Install and launch the ARM64 setup
         if: matrix.arch == 'arm64'
         env:
@@ -104,7 +92,7 @@ jobs:
           $exe = Join-Path $target 'textpier.exe'
           $zip = Join-Path $target "bundle/TextPier_${version}_$($env:BUNDLE_ARCH)_portable.zip"
           ./tools/package-portable.ps1 -Executable $exe -Archive $zip
-      - name: Stage installers and update signature
+      - name: Stage installers
         if: github.event_name == 'push'
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -119,80 +107,13 @@ jobs:
           $nsis = Join-Path $target "nsis/TextPier_${version}_$($env:BUNDLE_ARCH)-setup.exe"
           $portable = Join-Path $target "TextPier_${version}_$($env:BUNDLE_ARCH)_portable.zip"
           New-Item -ItemType Directory -Path release-assets | Out-Null
-          Copy-Item -LiteralPath $msi, $nsis, "$nsis.sig", $portable -Destination release-assets
+          Copy-Item -LiteralPath $msi, $nsis, $portable -Destination release-assets
       - name: Upload release files
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: textpier-windows-installers-${{ matrix.arch }}
           path: release-assets/
-          if-no-files-found: error
-
-  measure:
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.build.result == 'success')) }}
-    needs: build
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: windows-latest
-            arch: x64
-          - runner: windows-11-arm
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Download the built setup
-        if: github.event_name == 'push'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: textpier-windows-installers-${{ matrix.arch }}
-          path: memory-setup/
-      - name: Download the published setup
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          RELEASE_TAG: ${{ inputs.version }}
-          ARCH: ${{ matrix.arch }}
-        run: |
-          if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Use a release tag such as v0.5.0.' }
-          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:RELEASE_TAG"
-          $name = "TextPier_$($env:RELEASE_TAG.Substring(1))_$($env:ARCH)-setup.exe"
-          $contents = (Invoke-WebRequest "$base/SHA256SUMS.txt").Content
-          if ($contents -is [byte[]]) { $contents = [Text.Encoding]::UTF8.GetString($contents) }
-          $sums = $contents -split '\r?\n'
-          $entry = @($sums | Where-Object { $_ -cmatch ('^[a-fA-F0-9]{64}  ' + [regex]::Escape($name) + '$') })
-          if (!$entry -and $env:ARCH -eq 'arm64' -and [version]$env:RELEASE_TAG.Substring(1) -lt [version]'0.4.0') {
-            'This release predates ARM64 setups.'
-            return
-          }
-          if ($entry.Count -ne 1) { throw 'The release is missing the setup checksum.' }
-          New-Item -ItemType Directory -Path memory-setup | Out-Null
-          Invoke-WebRequest "$base/$name" -OutFile "memory-setup/$name"
-          if ((Get-FileHash -LiteralPath "memory-setup/$name").Hash -ne $entry[0].Substring(0, 64)) {
-            throw 'The published setup checksum does not match.'
-          }
-      - name: Measure TextPier and Edge
-        id: benchmark
-        env:
-          RUNNER_LABEL: ${{ matrix.runner }}
-          ARCH: ${{ matrix.arch }}
-        run: |
-          if (!(Test-Path -LiteralPath memory-setup)) { return }
-          $setup = @(Get-ChildItem -LiteralPath memory-setup -Filter "*_${env:ARCH}-setup.exe" -File)
-          if ($setup.Count -ne 1) { throw 'Expected one setup for this architecture.' }
-          ./tools/measure-memory.ps1 -Installer $setup[0].FullName -Runner $env:RUNNER_LABEL -Output memory.json
-          'recorded=true' >> $env:GITHUB_OUTPUT
-      - name: Upload the memory record
-        if: steps.benchmark.outputs.recorded == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: textpier-memory-${{ matrix.arch }}
-          path: memory.json
           if-no-files-found: error
 
   release:
@@ -210,12 +131,30 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Install Tauri signer
+        working-directory: ${{ runner.temp }}
+        run: cargo install tauri-cli --version "=2.13.0" --locked
       - name: Download release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: textpier-windows-installers-*
           merge-multiple: true
           path: release-assets/
+      - name: Sign both setups for the updater
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+          RELEASE_TAG: ${{ github.ref_name }}
+          ASSET_DIR: ${{ github.workspace }}/release-assets
+        working-directory: ${{ runner.temp }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          foreach ($arch in @('x64', 'arm64')) {
+            $setup = Join-Path $env:ASSET_DIR "TextPier_${version}_${arch}-setup.exe"
+            cargo tauri signer sign --app-version $version $setup
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Write update manifest and checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}

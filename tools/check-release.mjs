@@ -125,6 +125,9 @@ export function checkRelease({ manifest, config, changelog, readNotes, readWinge
   if (typeof updater?.pubkey !== 'string' || !updater.pubkey.trim()) {
     throw new Error('Set the Tauri updater public key.');
   }
+  if (updater.requireSignedVersion !== true) {
+    throw new Error('Require version-bound Tauri updater signatures.');
+  }
   if (!Array.isArray(updater.endpoints) || updater.endpoints.length !== 1 ||
       updater.endpoints[0] !== updateEndpoint) {
     throw new Error('Set the updater endpoint to this repository’s latest.json release asset.');

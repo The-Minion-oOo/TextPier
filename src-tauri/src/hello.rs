@@ -74,7 +74,7 @@ mod gate {
         pub fn new(mode: Mode, now: Instant) -> Self {
             Self {
                 mode,
-                locked: matches!(mode, Mode::Startup | Mode::EveryOpen),
+                locked: mode.enabled(),
                 session_locked: false,
                 hidden_since: Some(now),
                 verified_at: None,
@@ -146,7 +146,10 @@ mod gate {
             }
         }
 
-        #[cfg(windows)]
+        pub fn allows_window_mode(&self, visible: bool) -> bool {
+            visible && !self.locked && !self.session_locked && self.attempt.is_none()
+        }
+
         pub fn reset_window(&mut self, now: Instant) {
             *self = Self {
                 next_attempt: self.next_attempt,
@@ -159,6 +162,26 @@ mod gate {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn new_and_recreated_windows_verify_in_every_enabled_mode() {
+            let now = Instant::now();
+            for (_, _, mode) in Mode::CHOICES {
+                let mut gate = Gate::new(mode, now);
+                assert_eq!(gate.allows_window_mode(true), !mode.enabled());
+                assert!(!gate.allows_window_mode(false));
+                if mode.enabled() {
+                    assert_eq!(gate.open(now, true, Duration::ZERO), Open::Verify(1));
+                    assert!(gate.complete(1, true, now));
+                    assert!(gate.allows_window_mode(true));
+                    gate.reset_window(now);
+                    assert_eq!(gate.open(now, true, Duration::ZERO), Open::Verify(2));
+                } else {
+                    gate.reset_window(now);
+                    assert_eq!(gate.open(now, true, Duration::ZERO), Open::Show);
+                }
+            }
+        }
 
         #[test]
         fn startup_waits_for_success_and_retries_after_cancel() {
@@ -180,20 +203,25 @@ mod gate {
                 let limit = Duration::from_secs(secs);
                 let mut hidden = Gate::new(mode, now);
                 let mut idle = Gate::new(mode, now);
+                assert_eq!(hidden.open(now, true, Duration::ZERO), Open::Verify(1));
+                assert!(hidden.complete(1, true, now));
+                hidden.observe(now, true, Duration::ZERO);
                 hidden.observe(now + limit - Duration::from_secs(1), true, Duration::ZERO);
                 assert!(!hidden.locked);
                 assert_eq!(
                     hidden.open(now + limit, true, Duration::ZERO),
-                    Open::Verify(1)
+                    Open::Verify(2)
                 );
+                assert_eq!(idle.open(now, true, Duration::ZERO), Open::Verify(1));
+                assert!(idle.complete(1, true, now));
                 idle.observe(now, false, Duration::ZERO);
                 idle.observe(now + limit, false, limit);
                 assert!(idle.locked);
                 assert_eq!(
                     idle.open(now + limit, true, Duration::ZERO),
-                    Open::Verify(1)
+                    Open::Verify(2)
                 );
-                assert!(idle.complete(1, true, now + limit));
+                assert!(idle.complete(2, true, now + limit));
                 idle.observe(now + limit, false, limit);
                 assert!(!idle.locked);
             }
@@ -231,8 +259,8 @@ mod gate {
 
 #[cfg(windows)]
 pub use native::{
-    check_open, observe_hidden, open_settings, option, reset_second, select, session_changed,
-    settings_access_allowed, start,
+    allows_window_mode, check_open, observe_hidden, open_settings, option, reset_second, select,
+    session_changed, settings_access_allowed, start, toggle_second_account,
 };
 
 #[cfg(not(windows))]
@@ -252,6 +280,16 @@ pub fn check_open(window: &WebviewWindow) {
 #[cfg(not(windows))]
 pub fn open_settings(app: &AppHandle) {
     crate::settings_window::open(app);
+}
+
+#[cfg(not(windows))]
+pub fn toggle_second_account(app: &AppHandle) {
+    crate::accounts::set_second(app, !crate::accounts::second_enabled(app), true);
+}
+
+#[cfg(not(windows))]
+pub fn allows_window_mode(window: &WebviewWindow) -> bool {
+    matches!(window.is_visible(), Ok(true)) && matches!(window.is_minimized(), Ok(false))
 }
 
 #[cfg(not(windows))]
@@ -300,6 +338,7 @@ mod native {
     enum Destination {
         Messages(Account),
         Settings,
+        ToggleSecond,
     }
 
     struct Runtime {
@@ -378,6 +417,7 @@ mod native {
                     self.settings_allowed = gate.finish_attempt(attempt, verified);
                     self.settings_allowed
                 }
+                Destination::ToggleSecond => gate.finish_attempt(attempt, verified),
             }
         }
     }
@@ -483,6 +523,7 @@ mod native {
         match waiting {
             Some(Destination::Messages(account)) => crate::focus_account(app, account),
             Some(Destination::Settings) => open_settings(app),
+            Some(Destination::ToggleSecond) => toggle_second_account(app),
             None => {}
         }
         crate::settings_window::refresh(app);
@@ -649,6 +690,28 @@ mod native {
     }
 
     pub fn open_settings(app: &AppHandle) {
+        authorize_local_action(app, Destination::Settings);
+    }
+
+    pub fn toggle_second_account(app: &AppHandle) {
+        authorize_local_action(app, Destination::ToggleSecond);
+    }
+
+    pub fn allows_window_mode(window: &WebviewWindow) -> bool {
+        hide_when_away(window.app_handle());
+        let visible = !hidden(window);
+        let (Some(account), Some(state)) = (
+            Account::from_label(window.label()),
+            window.try_state::<Mutex<Runtime>>(),
+        ) else {
+            return false;
+        };
+        state.lock().is_ok_and(|runtime| {
+            !runtime.session_locked && runtime.gates[account.index()].allows_window_mode(visible)
+        })
+    }
+
+    fn authorize_local_action(app: &AppHandle, destination: Destination) {
         hide_when_away(app);
         let Some(state) = app.try_state::<Mutex<Runtime>>() else {
             return;
@@ -664,26 +727,28 @@ mod native {
             return;
         }
         if runtime.mode().enabled() && matches!(runtime.availability, Status::Checking) {
-            runtime.waiting_for_availability = Some(Destination::Settings);
+            runtime.waiting_for_availability = Some(destination);
             return;
         }
         if runtime.verifying.is_some() {
             return;
         }
         let owner = if runtime.gates[Account::Main.index()].locked {
-            Some((Account::Main, main))
+            Some((Account::Main, main.clone()))
         } else {
             second
                 .filter(|_| runtime.gates[Account::Second.index()].locked)
                 .map(|window| (Account::Second, window))
         };
-        runtime.settings_allowed = owner.is_none();
+        if matches!(destination, Destination::Settings) {
+            runtime.settings_allowed = owner.is_none();
+        }
         drop(runtime);
         if let Some((account, window)) = owner {
             crate::settings_window::close(app);
-            check_destination(&window, account, Destination::Settings);
+            check_destination(&window, account, destination);
         } else {
-            crate::settings_window::open(app);
+            show_destination(&main, destination);
         }
     }
 
@@ -782,6 +847,10 @@ mod native {
         match destination {
             Destination::Messages(_) => crate::show_messages_window(window),
             Destination::Settings => crate::settings_window::open(window.app_handle()),
+            Destination::ToggleSecond => {
+                let app = window.app_handle();
+                crate::accounts::set_second(app, !crate::accounts::second_enabled(app), true);
+            }
         }
     }
 

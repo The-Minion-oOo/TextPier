@@ -124,7 +124,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Sign in on Google's own page inside TextPier.
 - Open **Second account** from the tray to pair a different phone or sign in with another Google account.
 - Hide TextPier automatically when Windows locks.
-- Require Windows Hello to open TextPier on Windows 11. Choose when the lock engages in Settings. Notification previews stay off while the lock is on.
+- Require Windows Hello at launch and when opening a new account window on Windows 11. Choose when it locks again in Settings. Notification previews stay off while the lock is on.
 - Open other HTTPS links in the default browser.
 
 <p align="center">
@@ -202,7 +202,7 @@ Windows may retain notification previews in Notification Center.
 
 <!-- memory-summary:start -->
 
-[Memory measurements](docs/PERFORMANCE.md) compare TextPier with the Edge app on the same runner.
+On my PC with my phone paired, v0.5.0 used 307.5 MB. See the [memory measurements](docs/PERFORMANCE.md).
 
 <!-- memory-summary:end -->
 

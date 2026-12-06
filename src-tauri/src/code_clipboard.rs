@@ -11,8 +11,8 @@ use windows_sys::{
         Foundation::{GlobalFree, HGLOBAL, HWND},
         System::{
             DataExchange::{
-                CloseClipboard, EmptyClipboard, GetClipboardSequenceNumber, OpenClipboard,
-                RegisterClipboardFormatW, SetClipboardData,
+                CloseClipboard, EmptyClipboard, GetClipboardOwner, GetClipboardSequenceNumber,
+                OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
             },
             Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock},
             Ole::CF_UNICODETEXT,
@@ -35,9 +35,7 @@ pub fn copy(window: &WebviewWindow, code: &str) {
     let (Some(copied), Ok(hwnd)) = (window.try_state::<CopiedCode>(), window.hwnd()) else {
         return;
     };
-    let write =
-        OpenClipboardGuard::open(hwnd.0).and_then(|clipboard| write_private_text(&clipboard, code));
-    match write {
+    match write_code(hwnd.0, code) {
         Ok(sequence) => {
             copied.0.store(sequence, Ordering::Relaxed);
             let copied_at = Instant::now();
@@ -75,7 +73,23 @@ pub fn copy_details(window: &WebviewWindow, details: &str) {
     }
 }
 
-fn write_private_text(_clipboard: &OpenClipboardGuard, text: &str) -> io::Result<u32> {
+fn write_code(owner: HWND, text: &str) -> io::Result<u32> {
+    {
+        let clipboard = OpenClipboardGuard::open(owner)?;
+        write_private_text(&clipboard, text)?;
+    }
+    let sequence = clipboard_sequence();
+    // Another application may have copied something after the clipboard closed.
+    if sequence == 0 || unsafe { GetClipboardOwner() } != owner || clipboard_sequence() != sequence
+    {
+        return Err(io::Error::other(
+            "The copied code is no longer on the clipboard.",
+        ));
+    }
+    Ok(sequence)
+}
+
+fn write_private_text(_clipboard: &OpenClipboardGuard, text: &str) -> io::Result<()> {
     let flags = PRIVACY_FORMATS
         .into_iter()
         .map(|name| {
@@ -97,12 +111,7 @@ fn write_private_text(_clipboard: &OpenClipboardGuard, text: &str) -> io::Result
             return Err(error);
         }
     }
-    let sequence = clipboard_sequence();
-    if sequence == 0 {
-        empty_clipboard()?;
-        return Err(io::Error::other("The clipboard sequence is unavailable."));
-    }
-    Ok(sequence)
+    Ok(())
 }
 
 fn should_clear(copied_sequence: u32, current_sequence: u32, elapsed: Duration) -> bool {
@@ -249,12 +258,22 @@ mod tests {
     }
 
     fn check_and_restore(hwnd: HWND) -> io::Result<()> {
-        let clipboard = OpenClipboardGuard::open(hwnd)?;
-        let saved = backup_clipboard()?;
+        let saved = {
+            let _clipboard = OpenClipboardGuard::open(hwnd)?;
+            backup_clipboard()?
+        };
         let code = "418206";
-        let result =
-            write_private_text(&clipboard, code).and_then(|_| check_code_and_formats(code));
+        let result = write_code(hwnd, code).and_then(|sequence| {
+            let _clipboard = OpenClipboardGuard::open(hwnd)?;
+            if sequence != clipboard_sequence() {
+                return Err(io::Error::other(
+                    "The saved sequence differs after closing.",
+                ));
+            }
+            check_code_and_formats(code)
+        });
         // Restore every saved format before another process can open the clipboard.
+        let _clipboard = OpenClipboardGuard::open(hwnd)?;
         empty_clipboard()?;
         let mut restore = Ok(());
         for (format, data) in saved {
