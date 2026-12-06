@@ -1,4 +1,12 @@
 {
+  "settings_title": "设置",
+  "settings_menu": "设置…",
+  "settings_notifications": "通知",
+  "settings_window": "窗口",
+  "settings_privacy": "隐私与安全",
+  "settings_accounts": "帐号",
+  "settings_startup_updates": "启动与更新",
+  "pause_notifications": "暂停通知",
   "about_at_a_glance": "设置一览",
   "about_details": "详细信息",
   "about_copy_details": "复制详细信息",

@@ -53,8 +53,9 @@ flowchart LR
 | --- | --- |
 | `bridge` | Check the caller, validate the unread count and preview text, and rate-limit toasts |
 | `badge` | Draw the Windows taskbar overlay |
-| `tray` | Manage the menu, window visibility, startup option and unread and quiet time tooltip |
+| `tray` | Manage the tray menu, window visibility and unread and quiet time tooltip |
 | `tray_theme` | Select the light or dark tray icon and draw an unread dot when the count is positive |
+| `settings_window` | Serve the local Settings page, validate its actions and refresh controls |
 | `settings` | Save preview, quiet hours and shortcut preferences and whether the tray hint has shown |
 | `quiet` | Compare daily ranges with the local clock and one-off pauses with their saved end time |
 | `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
@@ -78,7 +79,7 @@ when you return to Windows, and the background notification paths stay active.
 
 When the Windows Hello lock is enabled, the tray, shortcut, second launch,
 taskbar tasks and notification clicks share the same Rust window-opening
-gate. The pending check runs through the Windows consent dialog. The
+gate. The pending check runs through the Windows consent dialog. Settings uses the same gate when an account window is locked. The
 WebView2 session and saved pairing are independent of this gate.
 
 Page toasts use a hash of the sanitized sender title as the Windows tag. A
@@ -89,7 +90,7 @@ TextPier's notification history.
 
 **Mute for 1 hour** uses the same tag. Rust keeps the tag and expiry in
 settings across restarts. Muting suppresses the sender's toast and leaves the
-unread count alone. The tray menu shows the count of active mutes and an
+unread count alone. Settings shows the count of active mutes and an
 **Unmute all** action.
 
 The WebView2 notification event covers page notifications created with
@@ -112,17 +113,15 @@ The saved **Notification sound** setting applies to page and generic toasts.
 **Silent** sends the same toast with audio muted. Quiet hours still suppress
 the toast itself.
 
-The global shortcut, autostart, window-state and dialog plugins run from Rust.
-The tray reads start-at-login status from the autostart plugin each time the
-menu opens. A startup launch passes `--minimized` so WebView2 loads with the
+Rust handles the global shortcut, autostart, window state and dialogs.
+Settings reads start-at-login status from Windows. A startup launch passes `--minimized` so WebView2 loads with the
 window hidden. Settings keep the normal and compact layouts separately.
 TextPier reads the previous window-state file when no normal layout has been
 saved in settings. An off-screen normal window moves to the primary display.
 
 Rust applies the saved **Text size** preset through the webview's zoom API.
-WebView2 handles zoom shortcuts directly. When the tray menu opens, Rust reads
-the current zoom and checks a matching preset if there is one. A shortcut
-changes the current page's zoom. The saved preset stays the default.
+WebView2 handles zoom shortcuts directly. A shortcut changes the current
+page's zoom. Settings shows the saved default.
 
 Installed Windows builds publish five localized tasks on the taskbar button.
 Each task launches TextPier with one fixed argument. The single-instance

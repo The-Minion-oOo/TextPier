@@ -53,7 +53,7 @@ See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-25
 | Unread badge on the taskbar | No separate taskbar icon | Partial, if the site supplies a badge | Yes |
 | Native notifications with a privacy switch | Partial, site permissions control notifications | Partial, site permissions control notifications | Yes, with a switch to hide sender and text |
 | Global show or hide shortcut | No built-in shortcut | No built-in shortcut | Yes |
-| Start at login | No per-tab setting | Yes in Edge | Yes, opt in from the tray |
+| Start at login | No per-tab setting | Yes in Edge | Yes, opt in from Settings |
 | Signed automatic updates | Browser and site update separately | Browser and site update separately | Automatic checks, signed install after you choose **Install** |
 
 See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux) and [Chrome web app features](https://support.google.com/chrome/answer/9658361).
@@ -71,10 +71,10 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - TextPier menus and dialogs follow your Windows display language. English, Spanish, French, German, Brazilian Portuguese, Italian, Japanese, Simplified Chinese and Hindi are available.
 - Keep your window position and size between launches and follow the Windows theme.
 - Use the Mica title bar on Windows 11 22H2 or later.
-- Choose a text size from the tray and keep it between launches.
+- Choose a text size in Settings and keep it between launches.
 - Use the taskbar menu to open TextPier, switch compact mode, pause notifications, check for updates or quit.
 - Hide TextPier automatically when Windows locks.
-- Require Windows Hello to open TextPier on Windows 11. Choose when the lock engages from the tray.
+- Require Windows Hello to open TextPier on Windows 11. Choose when the lock engages in Settings.
 
 ### Notifications
 
@@ -85,7 +85,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Copy a one-time code from its notification when message previews are on.
 - Choose **Mute for 1 hour** on a notification banner with a sender preview. The conversation still counts as unread.
 - Turn off **Show message previews** to hide the sender and message text from new notifications.
-- Set **Quiet hours** to pause toasts on a schedule or take a one-off break. Unread counts still update.
+- Set **Quiet hours** in Settings for a daily schedule or use **Pause notifications** from the tray. Unread counts still update.
 - Choose the default Windows sound, the message sound or silence.
 
 ### Updates
@@ -140,30 +140,30 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Open TextPier** or **Reload** | Open or reload the last-used Messages window. |
 | **Compact window** | Move the last-used window to the bottom-right of its display and keep it on top. Turn this off to restore its previous layout. |
 | **Keep on top** | Keep the last-used window above other apps. Compact mode always stays on top. |
-| **Mica title bar** | Use the Windows 11 backdrop on the title bar. On by default on Windows 11 22H2 or later. |
-| **Hide when Windows locks** | Hide the window on lock. On by default. When you return, open it from the tray or with your shortcut. |
-| **Lock with Windows Hello** | Require Windows Hello at launch, after 5 or 15 minutes hidden or idle, or every time the window opens. Keeps message previews off while enabled. |
+| **Pause notifications** | Pause for an hour or until 08:00 tomorrow. Select the active pause to end it. |
 | **Second account** | Open or close the second window. Turning it off keeps the pairing. |
-| **Remove second account data…** | Close the second window and delete its local pairing and browsing data after you confirm. |
-| **Show message previews** | Show or hide the sender and text in new notifications. |
-| **Notification sound** | Choose **Windows default**, **Message** or **Silent**. Silent keeps the toast visible. |
-| **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
-| **Muted conversations** | See how many conversations are muted or choose **Unmute all**. |
-| **Text size** | Set the default size for Messages to 90%, 100%, 110%, 125% or 150%. |
-| **Show or hide shortcut** | Choose the keys that show or hide TextPier, or choose **Off**. The default is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
-| **Start at login** | Open TextPier in the tray when you sign in to Windows. |
+| **Settings…** | Open preferences. Verify with Windows Hello first if an account window is locked. |
 | **Check for updates** | Check GitHub Releases now. |
-| **Check for updates automatically** | Enable or disable the startup check. |
 | **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. |
 | **Quit TextPier** | Exit the app. |
 
 Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the
 size for the current page. <kbd>Ctrl</kbd>+<kbd>0</kbd> and **Reload** restore
-the size saved in the tray menu.
+the size saved in Settings.
 
 Right-click TextPier's taskbar button to open the app, switch compact mode,
 pause notifications for one hour, check for updates or quit. When the second
 account is enabled, choose **Open second account** from the same menu.
+
+## Settings
+
+| Section | Options |
+| --- | --- |
+| **Notifications** | Show previews, choose a sound or quiet hours, and clear muted conversations. |
+| **Window** | Set the default text size, Mica title bar, lock-screen behavior and show or hide shortcut. The shortcut starts as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
+| **Privacy and security** | Use Windows Hello at launch, after 5 or 15 minutes away, or every time the window opens. Previews stay off while the lock is on. |
+| **Accounts** | Turn the second account on or off, or remove its pairing and browsing data after confirming. |
+| **Startup and updates** | Start at login, change automatic update checks or check for updates now. |
 
 ## Pair your phone
 

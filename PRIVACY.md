@@ -28,12 +28,12 @@ the app.
 - **Lock with Windows Hello** keeps the TextPier window hidden until Windows
   verifies you. Windows handles the PIN and biometrics. TextPier saves only
   the lock setting and hides previews and notification actions while it is on.
-- Previews are on by default. Turn off **Show message previews** in the tray
-  menu to show only **TextPier** and **New message** in future message
+- Previews are on by default. Turn off **Show message previews** in Settings
+  to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
 - A one-hour conversation mute saves a hash of the sender title and an expiry
-  time in the local settings file. The tray menu shows the number of active
+  time in the local settings file. Settings shows the number of active
   mutes. It omits sender names.
 - **Copy code** copies only the one-time code and asks Windows to keep it out of
   clipboard history and sync. TextPier clears its copy after 60 seconds if you
@@ -47,7 +47,7 @@ the app.
 - TextPier requests the latest update manifest from GitHub Releases on startup,
   at most once every 24 hours, and when you choose **Check for updates**. GitHub
   receives your IP address and TextPier version. Turn off **Check for updates
-  automatically** in the tray menu to check only on request. TextPier downloads
+  automatically** in Settings to check only on request. TextPier downloads
   an installer after you choose **Install** and checks its signature against
   the key built into the app before running it.
 

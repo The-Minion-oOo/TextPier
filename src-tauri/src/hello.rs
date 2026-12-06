@@ -227,7 +227,8 @@ mod gate {
 
 #[cfg(windows)]
 pub use native::{
-    check_open, observe_hidden, option, reset_second, select, session_changed, start,
+    check_open, observe_hidden, open_settings, option, reset_second, select, session_changed,
+    settings_session_unlocked, start,
 };
 
 #[cfg(not(windows))]
@@ -242,6 +243,16 @@ pub fn reset_second(_: &AppHandle) {}
 #[cfg(not(windows))]
 pub fn check_open(window: &WebviewWindow) {
     crate::show_messages_window(window);
+}
+
+#[cfg(not(windows))]
+pub fn open_settings(app: &AppHandle) {
+    crate::settings_window::open(app);
+}
+
+#[cfg(not(windows))]
+pub fn settings_session_unlocked(_: &AppHandle) -> bool {
+    true
 }
 
 #[cfg(not(windows))]
@@ -281,10 +292,17 @@ mod native {
         accounts::Account, code_clipboard, locale::Locale, notify, settings::SettingsStore,
     };
 
+    #[derive(Clone, Copy)]
+    enum Destination {
+        Messages(Account),
+        Settings,
+    }
+
     struct Runtime {
         gates: [Gate; 2],
         availability: Status,
-        waiting_for_availability: Option<Account>,
+        session_locked: bool,
+        waiting_for_availability: Option<Destination>,
         verifying: Option<(Account, u64)>,
     }
 
@@ -317,6 +335,7 @@ mod native {
         app.manage(Mutex::new(Runtime {
             gates: [Gate::new(mode, now), Gate::new(mode, now)],
             availability: Status::Checking,
+            session_locked: false,
             waiting_for_availability: None,
             verifying: None,
         }));
@@ -411,9 +430,12 @@ mod native {
                     .await;
             });
         }
-        if let Some(account) = waiting {
-            crate::focus_account(app, account);
+        match waiting {
+            Some(Destination::Messages(account)) => crate::focus_account(app, account),
+            Some(Destination::Settings) => open_settings(app),
+            None => {}
         }
+        crate::settings_window::refresh(app);
     }
 
     pub fn option(app: &AppHandle) -> Status {
@@ -496,7 +518,10 @@ mod native {
             {
                 runtime.verifying = None;
             }
-            if runtime.waiting_for_availability == Some(Account::Second) {
+            if matches!(
+                runtime.waiting_for_availability,
+                Some(Destination::Messages(Account::Second))
+            ) {
                 runtime.waiting_for_availability = None;
             }
         }
@@ -528,6 +553,7 @@ mod native {
         if let Some(state) = app.try_state::<Mutex<Runtime>>()
             && let Ok(mut runtime) = state.lock()
         {
+            runtime.session_locked = locked;
             let block_open = locked && runtime.mode().enabled();
             for gate in &mut runtime.gates {
                 gate.session_changed(block_open);
@@ -537,20 +563,72 @@ mod native {
                 runtime.verifying = None;
             }
         }
+        if locked && let Some(window) = app.get_webview_window(crate::settings_window::WINDOW) {
+            let _ = window.close();
+        }
+    }
+
+    pub fn settings_session_unlocked(app: &AppHandle) -> bool {
+        app.try_state::<Mutex<Runtime>>()
+            .is_none_or(|state| state.lock().is_ok_and(|runtime| !runtime.session_locked))
+    }
+
+    pub fn open_settings(app: &AppHandle) {
+        hide_when_away(app);
+        let Some(state) = app.try_state::<Mutex<Runtime>>() else {
+            return;
+        };
+        let Some(main) = Account::Main.window(app) else {
+            return;
+        };
+        let second = Account::Second.window(app);
+        let Ok(mut runtime) = state.lock() else {
+            return;
+        };
+        if runtime.session_locked {
+            return;
+        }
+        if runtime.mode().enabled() && matches!(runtime.availability, Status::Checking) {
+            runtime.waiting_for_availability = Some(Destination::Settings);
+            return;
+        }
+        if runtime.verifying.is_some() {
+            return;
+        }
+        let owner = if runtime.gates[Account::Main.index()].locked {
+            Some((Account::Main, main))
+        } else {
+            second
+                .filter(|_| runtime.gates[Account::Second.index()].locked)
+                .map(|window| (Account::Second, window))
+        };
+        if let Some((account, window)) = owner {
+            drop(runtime);
+            if let Some(settings) = app.get_webview_window(crate::settings_window::WINDOW) {
+                let _ = settings.close();
+            }
+            check_destination(&window, account, Destination::Settings);
+        } else {
+            drop(runtime);
+            crate::settings_window::open(app);
+        }
     }
 
     pub fn check_open(window: &WebviewWindow) {
-        let (Some(state), Some(account)) = (
-            window.try_state::<Mutex<Runtime>>(),
-            Account::from_label(window.label()),
-        ) else {
+        if let Some(account) = Account::from_label(window.label()) {
+            check_destination(window, account, Destination::Messages(account));
+        }
+    }
+
+    fn check_destination(window: &WebviewWindow, account: Account, destination: Destination) {
+        let Some(state) = window.try_state::<Mutex<Runtime>>() else {
             return;
         };
         let Ok(mut runtime) = state.lock() else {
             return;
         };
         if runtime.mode().enabled() && matches!(runtime.availability, Status::Checking) {
-            runtime.waiting_for_availability = Some(account);
+            runtime.waiting_for_availability = Some(destination);
             return;
         }
         if runtime.verifying.is_some() {
@@ -563,11 +641,11 @@ mod native {
         }
         drop(runtime);
         match action {
-            Open::Show => crate::show_messages_window(window),
+            Open::Show => show_destination(window, destination),
             Open::Wait => {}
             Open::Verify(attempt) => {
                 if !matches!(window.is_visible(), Ok(false)) && window.hide().is_err() {
-                    finish(window, account, attempt, false);
+                    finish(window, account, attempt, false, destination);
                     return;
                 }
                 let operation = window
@@ -581,7 +659,9 @@ mod native {
                         let verified =
                             operation.await == Ok(UserConsentVerificationResult::Verified);
                         if app
-                            .run_on_main_thread(move || finish(&window, account, attempt, verified))
+                            .run_on_main_thread(move || {
+                                finish(&window, account, attempt, verified, destination)
+                            })
                             .is_err()
                         {
                             log::warn!("Could not finish the Windows Hello check.");
@@ -589,7 +669,7 @@ mod native {
                     });
                 } else {
                     log::warn!("Could not open Windows Hello.");
-                    finish(window, account, attempt, false);
+                    finish(window, account, attempt, false, destination);
                 }
             }
         }
@@ -604,7 +684,13 @@ mod native {
         unsafe { verifier.RequestVerificationForWindowAsync(hwnd, &message) }
     }
 
-    fn finish(window: &WebviewWindow, account: Account, attempt: u64, verified: bool) {
+    fn finish(
+        window: &WebviewWindow,
+        account: Account,
+        attempt: u64,
+        verified: bool,
+        destination: Destination,
+    ) {
         if let Some(state) = window.try_state::<Mutex<Runtime>>()
             && state.lock().is_ok_and(|mut runtime| {
                 if runtime.verifying != Some((account, attempt)) {
@@ -614,7 +700,15 @@ mod native {
                 runtime.gates[account.index()].complete(attempt, verified, Instant::now())
             })
         {
-            crate::show_messages_window(window);
+            show_destination(window, destination);
+            crate::settings_window::refresh(window.app_handle());
+        }
+    }
+
+    fn show_destination(window: &WebviewWindow, destination: Destination) {
+        match destination {
+            Destination::Messages(_) => crate::show_messages_window(window),
+            Destination::Settings => crate::settings_window::open(window.app_handle()),
         }
     }
 

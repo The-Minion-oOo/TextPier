@@ -1,4 +1,12 @@
 {
+  "settings_title": "सेटिंग",
+  "settings_menu": "सेटिंग…",
+  "settings_notifications": "सूचनाएँ",
+  "settings_window": "विंडो",
+  "settings_privacy": "निजता और सुरक्षा",
+  "settings_accounts": "खाते",
+  "settings_startup_updates": "स्टार्टअप और अपडेट",
+  "pause_notifications": "सूचनाएँ रोकें",
   "about_at_a_glance": "एक नज़र में",
   "about_details": "विवरण",
   "about_copy_details": "विवरण कॉपी करें",

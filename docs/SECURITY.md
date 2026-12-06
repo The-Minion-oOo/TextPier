@@ -52,7 +52,8 @@ On Windows 11, **Lock with Windows Hello** uses the Windows consent dialog
 before showing a locked TextPier window. The lock is off by default. It can
 engage at launch, after 5 or 15 minutes with the window hidden or the PC idle,
 or whenever the window is hidden. Canceling verification leaves the window
-hidden. Open it and verify to change the setting while it is locked.
+hidden. Settings also requires verification if an account window is locked.
+Verify each locked account window before changing the lock mode.
 
 Windows handles PINs and biometrics. TextPier saves the selected lock setting
 and keeps no verification record. While the setting is on, new toasts omit
@@ -79,12 +80,24 @@ flow from **Check now** or **Install**. The clipboard details contain the app
 and Windows versions, edition, build, architecture and WebView2 version.
 They omit paths, Windows user names and account details.
 
+## Settings window
+
+The bundled Settings page serves its assets only to the local `settings`
+window. It shares About's content security policy and has no Tauri
+capability or commands. Rust sends saved preferences and never includes
+message data or account identifiers.
+
+Settings changes use fixed custom-protocol URLs. Rust matches only known
+actions and values with no extra path components, query or fragment. Rust
+sends the updated state back to the window as JSON. HTTPS links use the
+same browser opener and rate limit as Messages.
+
 ## Updates
 
 TextPier checks the manifest at this project's GitHub Releases endpoint with
 one request on startup, at most every 24 hours, or when you choose
 **Check for updates**. GitHub receives your IP address and TextPier version.
-Turn off **Check for updates automatically** in the tray menu to use manual
+Turn off **Check for updates automatically** in Settings to use manual
 checks only.
 
 The update dialog shows the release's change list as plain text. It never

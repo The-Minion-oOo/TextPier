@@ -73,6 +73,7 @@ impl Task {
                     quiet::pause_end(&now, quiet::Pause::Hour),
                 ) {
                     settings.pause(quiet::Pause::Hour, end);
+                    crate::settings_window::refresh(app);
                     tray::refresh_tooltip(app);
                 }
             }
