@@ -155,6 +155,10 @@ Right-click TextPier's taskbar button to open the app, switch compact mode,
 pause notifications for one hour, check for updates or quit. When the second
 account is enabled, choose **Open second account** from the same menu.
 
+Hover over the taskbar button to see the preview for each Messages window.
+Use its buttons to pause notifications for one hour, resume them during a
+pause, or switch that window between compact and normal size.
+
 ## Settings
 
 | Section | Options |

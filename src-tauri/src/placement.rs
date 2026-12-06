@@ -203,6 +203,7 @@ pub fn toggle_compact(window: &WebviewWindow) -> tauri::Result<()> {
 
     preferences.compact = !preferences.compact;
     settings.set_window_preferences(account, preferences);
+    crate::thumbbar::refresh(window.app_handle());
     Ok(())
 }
 

@@ -128,3 +128,8 @@ Installed Windows builds publish five localized tasks on the taskbar button.
 Each task launches TextPier with one fixed argument. The single-instance
 handler routes that argument to the running app. It ignores unknown or
 combined arguments.
+
+Each Messages window also gets two thumbnail toolbar buttons. TextPier adds
+them after Windows creates the taskbar button. A notification pause applies
+to both windows, and compact mode applies to the selected preview's window.
+Rust updates the buttons when either setting changes or the pause ends.

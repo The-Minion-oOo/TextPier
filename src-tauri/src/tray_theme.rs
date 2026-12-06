@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use tauri::{AppHandle, Manager, WebviewWindow, image::Image};
 
 #[cfg(windows)]
-pub use windows::uninstall;
+pub use windows::{refresh_thumbbars, uninstall};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TrayTheme {
@@ -153,6 +153,8 @@ pub fn refresh(app: &AppHandle, id: &str) {
 
 #[cfg(windows)]
 mod windows {
+    use std::rc::Rc;
+
     use tauri::{AppHandle, Manager, WebviewWindow};
     use windows_sys::Win32::{
         Foundation::{HWND, LPARAM, LRESULT, WPARAM},
@@ -163,13 +165,14 @@ mod windows {
         UI::{
             Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::{
-                SC_MINIMIZE, SIZE_MINIMIZED, WM_NCDESTROY, WM_SETTINGCHANGE, WM_SIZE,
-                WM_SYSCOMMAND, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
+                SC_MINIMIZE, SIZE_MINIMIZED, WM_COMMAND, WM_DPICHANGED, WM_NCDESTROY,
+                WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK,
+                WTS_SESSION_UNLOCK,
             },
         },
     };
 
-    use crate::{accounts::Account, hello, settings::SettingsStore};
+    use crate::{accounts::Account, hello, settings::SettingsStore, thumbbar};
 
     const SUBCLASS_ID: usize = 1;
 
@@ -178,6 +181,7 @@ mod windows {
         account: Account,
         tray_id: &'static str,
         session_registered: bool,
+        thumbbar: Rc<thumbbar::Native>,
     }
 
     pub fn install(window: &WebviewWindow, tray_id: &'static str) -> bool {
@@ -190,11 +194,13 @@ mod windows {
         if account == Account::Main && !session_registered {
             log::warn!("Could not register for Windows session changes.");
         }
+        thumbbar::button_created_message();
         let listener = Box::into_raw(Box::new(Listener {
             app: window.app_handle().clone(),
             account,
             tray_id,
             session_registered,
+            thumbbar: Rc::new(thumbbar::Native::default()),
         }));
         // Setup runs on the window's thread. The subclass owns this pointer on success.
         if unsafe { SetWindowSubclass(hwnd.0, Some(on_message), SUBCLASS_ID, listener as usize) }
@@ -229,6 +235,20 @@ mod windows {
         }
     }
 
+    pub fn refresh_thumbbars(app: &AppHandle) {
+        for account in Account::ALL {
+            let Some(hwnd) = account.window(app).and_then(|window| window.hwnd().ok()) else {
+                continue;
+            };
+            let mut data = 0;
+            // Refreshes run on the thread that owns the subclass and its reference data.
+            if unsafe { GetWindowSubclass(hwnd.0, Some(on_message), SUBCLASS_ID, &mut data) } != 0 {
+                let native = Rc::clone(unsafe { &(*(data as *const Listener)).thumbbar });
+                native.refresh(app, account, hwnd);
+            }
+        }
+    }
+
     fn should_hide_on_session_change(event: WPARAM, enabled: bool) -> bool {
         enabled && event == WTS_SESSION_LOCK as WPARAM
     }
@@ -243,6 +263,24 @@ mod windows {
     ) -> LRESULT {
         if message == WM_NCDESTROY {
             remove(hwnd, id, data);
+        } else if message == thumbbar::button_created_message() && message != 0 {
+            let listener = unsafe { &*(data as *const Listener) };
+            let native = Rc::clone(&listener.thumbbar);
+            let app = listener.app.clone();
+            native.taskbar_created(
+                &app,
+                listener.account,
+                windows::Win32::Foundation::HWND(hwnd),
+            );
+        } else if message == WM_COMMAND
+            && let Some(click) = thumbbar::clicked(wparam)
+        {
+            let listener = unsafe { &*(data as *const Listener) };
+            let app = listener.app.clone();
+            let account = listener.account;
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || thumbbar::run(&handle, account, click));
+            return 0;
         } else if message == WM_SYSCOMMAND && (wparam & 0xfff0) == SC_MINIMIZE as WPARAM {
             // A hidden window cannot be restored without going through the lock.
             let listener = unsafe { &*(data as *const Listener) };
@@ -295,7 +333,9 @@ mod windows {
                     }
                 }
             }
-        } else if message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) } {
+        } else if message == WM_DPICHANGED
+            || (message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) })
+        {
             // The subclass keeps this data valid until removal on the window thread.
             let listener = unsafe { &*(data as *const Listener) };
             let app = listener.app.clone();
@@ -306,6 +346,7 @@ mod windows {
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
                 super::refresh(&handle, tray_id);
+                refresh_thumbbars(&handle);
                 if let Some(window) = account.window(&handle) {
                     crate::window_frame::apply(&window);
                 }

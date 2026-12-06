@@ -154,8 +154,7 @@ impl QuietMenu {
             settings.toggle_pause(now.timestamp(), pause, end);
         }
         self.refresh(app);
-        refresh_tooltip(app);
-        crate::settings_window::refresh(app);
+        pause_changed(app);
     }
 }
 
@@ -416,6 +415,12 @@ fn quiet_preferences(app: &AppHandle) -> QuietPreferences {
     app.try_state::<SettingsStore>()
         .map(|settings| settings.quiet_preferences())
         .unwrap_or_default()
+}
+
+pub fn pause_changed(app: &AppHandle) {
+    refresh_tooltip(app);
+    crate::settings_window::refresh(app);
+    crate::thumbbar::refresh(app);
 }
 
 pub fn refresh_tooltip(app: &AppHandle) {
