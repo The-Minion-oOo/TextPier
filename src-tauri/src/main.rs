@@ -6,6 +6,7 @@ mod badge;
 mod bridge;
 #[cfg(windows)]
 mod code_clipboard;
+mod jump_list;
 mod locale;
 mod nav;
 mod notify;
@@ -39,11 +40,13 @@ const START_HIDDEN: &str = "--minimized";
 
 fn main() -> tauri::Result<()> {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, args, _| {
-            if !args.iter().any(|arg| arg == START_HIDDEN) {
-                focus_existing_window(app);
-            }
-        }))
+        .plugin(tauri_plugin_single_instance::init(
+            |app, args, _| match jump_list::launch(args.into_iter().skip(1)) {
+                jump_list::Launch::Normal => focus_existing_window(app),
+                jump_list::Launch::Task(task) => task.run(app),
+                jump_list::Launch::Hidden | jump_list::Launch::Ignore => {}
+            },
+        ))
         .plugin(shortcut::plugin())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -85,6 +88,15 @@ fn main() -> tauri::Result<()> {
 }
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    use jump_list::{Launch, Task};
+
+    let launch = jump_list::launch(std::env::args_os().skip(1));
+    if launch == Launch::Task(Task::Quit) {
+        app.handle().exit(0);
+        return Ok(());
+    }
+    #[cfg(windows)]
+    jump_list::assign_app_id(&app.config().identifier);
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
     #[cfg(windows)]
     app.manage(code_clipboard::CopiedCode::default());
@@ -109,10 +121,17 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
     tray::handle_close(&window);
     placement::prepare(&window);
-    if !tray_ready || !std::env::args_os().skip(1).any(|arg| arg == START_HIDDEN) {
+    #[cfg(windows)]
+    jump_list::refresh(&app.config().identifier);
+    if !tray_ready || matches!(launch, Launch::Normal | Launch::Ignore) {
         focus_existing_window(app.handle());
     }
-    update::check(app.handle(), update::CheckMode::Automatic);
+    if let Launch::Task(task) = launch {
+        task.run(app.handle());
+    }
+    if launch != Launch::Task(Task::CheckUpdates) {
+        update::check(app.handle(), update::CheckMode::Automatic);
+    }
     Ok(())
 }
 

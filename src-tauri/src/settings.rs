@@ -275,6 +275,14 @@ impl SettingsStore {
         }
     }
 
+    pub fn pause(&self, kind: Pause, end: i64) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.quiet.paused_until = Some(end);
+            settings.quiet.pause_kind = Some(kind);
+            self.persist(&settings);
+        }
+    }
+
     pub fn set_automatic_update_checks(&self, enabled: bool) {
         if let Ok(mut settings) = self.current.lock() {
             settings.automatic_update_checks = enabled;

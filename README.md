@@ -149,6 +149,9 @@ Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the
 size for the current page. <kbd>Ctrl</kbd>+<kbd>0</kbd> and **Reload** restore
 the size saved in the tray menu.
 
+Right-click TextPier's taskbar button to open the app, switch compact mode,
+pause notifications for one hour, check for updates or quit.
+
 ## Pair your phone
 
 1. In Google Messages on your Android phone, tap your profile picture and choose **Device pairing**.
