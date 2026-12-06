@@ -20,6 +20,11 @@ and the body at 400. It strips control characters except newlines in the body.
 It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
+When an unread count rises in the background and no page notification covers
+it, TextPier can show a generic toast. Rust uses the count alone, with the
+same origin check, quiet hours and rate limit. The toast has no sender, text
+or Copy code action.
+
 When previews are on, Rust can offer **Copy code** for a single one-time code
 in the sanitized notification body. Clicking the button writes the code to the
 Windows clipboard with history and sync disabled for that copy. TextPier

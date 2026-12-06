@@ -22,6 +22,7 @@ license terms and notices.
 | [chrono](https://crates.io/crates/chrono) | Apache-2.0 or MIT |
 | [regex](https://crates.io/crates/regex) | Apache-2.0 or MIT |
 | [tokio](https://crates.io/crates/tokio) | MIT |
+| [windows](https://crates.io/crates/windows) | MIT or Apache-2.0 |
 
 The Windows setup template comes from tauri-bundler 2.11.0 under its
 [MIT license](src-tauri/windows/TAURI-LICENSE.md).

@@ -26,6 +26,8 @@ flowchart LR
     A[Messages for Web] -->|Page title| B[Unread command]
     A -->|Web notification| C[Notification command]
     B --> D[Taskbar badge and tray tooltip]
+    B -->|Uncovered unread rise| G[Generic notification]
+    G --> E
     C -->|Outside quiet time| E[Windows toast]
     E -->|Banner click| F[Restore and focus TextPier]
 ```
@@ -38,14 +40,28 @@ flowchart LR
 | `settings` | Save preview, quiet hours and shortcut preferences and whether the tray hint has shown |
 | `quiet` | Compare daily ranges with the local clock and one-off pauses with their saved end time |
 | `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
+| `unread_fallback` | Wait for a page toast before sending a generic notification for a rising unread count |
 | `shortcut` | Register the saved shortcut and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
 
-I use the Tauri notification plugin from Rust. The Windows installer registers
-the TextPier name and icon for notifications. The plugin reports clicks while
-the toast banner is on screen. It does not report clicks in Notification Center.
-The bridge checks quiet time before spending a rate-limit token. Missed toasts
-are dropped. The unread badge and tray tooltip keep updating during quiet time.
+Rust sends Windows toasts using the name and icon registered by the installer.
+Windows reports clicks on visible banners to TextPier. Clicks in Notification
+Center do not reach the app.
+
+The WebView2 notification event covers page notifications created with
+`Notification()`. It does not expose persistent notifications created with
+`ServiceWorkerRegistration.showNotification()` inside a service worker.
+The page bridge can forward page calls, including calls to
+`showNotification()` made by the page. See the
+[WebView2 feature request](https://github.com/MicrosoftEdge/WebView2Feedback/issues/5800).
+
+The window can be minimized or hidden without suspending WebView2. The title
+watcher keeps sending unread counts. When the count rises in the background,
+Rust waits three seconds for a page notification. If no page toast covers
+the rise, TextPier shows a generic notification that replaces the previous
+generic one. This notification contains no sender or message text. Both
+paths respect quiet time and share the same rate limit. The unread badge and
+tray tooltip keep updating during quiet time.
 
 The global shortcut, autostart, window-state and dialog plugins run from Rust.
 The tray reads start-at-login status from the autostart plugin each time the

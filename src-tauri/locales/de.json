@@ -30,6 +30,7 @@
   "close": "Schließen",
   "tray_hint": "TextPier läuft weiter. Über das Symbol im Infobereich können Sie die App öffnen oder beenden.",
   "new_message": "Neue Nachricht",
+  "unread_messages": "{count} ungelesene Nachrichten",
   "shortcut_title": "TextPier-Tastenkürzel",
   "shortcut_change_failed": "Das globale Tastenkürzel konnte nicht geändert werden.",
   "shortcut_in_use": "Eine andere App verwendet {shortcut}.",

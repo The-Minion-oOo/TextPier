@@ -35,7 +35,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 17 | TextPier artwork for the setup, uninstaller and MSI | [#90](https://github.com/The-Minion-oOo/TextPier/issues/90) | Done |
 | 18 | Mica title bar on Windows 11 | [#97](https://github.com/The-Minion-oOo/TextPier/issues/97) | Done |
 | 19 | Copy one-time codes from notifications | [#99](https://github.com/The-Minion-oOo/TextPier/issues/99) | Done |
-| 20 | Notifications while the window is hidden | — | Planned |
+| 20 | Notifications while the window is hidden | [#106](https://github.com/The-Minion-oOo/TextPier/issues/106) | Done |
 | 21 | One notification per conversation, cleared once read | — | Planned |
 | 22 | Mute a conversation for an hour | — | Planned |
 | 23 | Text size presets | — | Planned |

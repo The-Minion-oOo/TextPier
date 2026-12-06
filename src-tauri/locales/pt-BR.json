@@ -30,6 +30,7 @@
   "close": "Fechar",
   "tray_hint": "O TextPier continua em execução. Use o ícone na bandeja do sistema para abrir ou sair.",
   "new_message": "Nova mensagem",
+  "unread_messages": "{count} mensagens não lidas",
   "shortcut_title": "Atalho do TextPier",
   "shortcut_change_failed": "Não foi possível alterar o atalho global.",
   "shortcut_in_use": "Outro aplicativo usa {shortcut}.",

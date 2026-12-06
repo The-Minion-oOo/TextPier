@@ -30,6 +30,7 @@
   "close": "关闭",
   "tray_hint": "TextPier 仍在运行。使用系统托盘图标打开或退出。",
   "new_message": "新消息",
+  "unread_messages": "{count} 条未读消息",
   "shortcut_title": "TextPier 快捷键",
   "shortcut_change_failed": "无法更改全局快捷键。",
   "shortcut_in_use": "{shortcut} 已被其他应用占用。",

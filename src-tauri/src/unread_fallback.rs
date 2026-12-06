@@ -1,0 +1,189 @@
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+
+use tauri::{AppHandle, Manager, WebviewWindow};
+
+use crate::{MAIN_WINDOW, bridge, notify, settings::SettingsStore};
+
+const DELAY: Duration = Duration::from_secs(3);
+
+#[derive(Default)]
+pub struct UnreadFallback {
+    count: Option<u32>,
+    pending: Option<Rise>,
+    recent_page_toast: Option<Instant>,
+}
+
+struct Rise {
+    at: Instant,
+    increase: u32,
+}
+
+impl UnreadFallback {
+    fn observe(&mut self, count: u32, now: Instant, eligible: bool) -> bool {
+        let previous = self.count.replace(count);
+        if !eligible || previous.is_some_and(|previous| count < previous) {
+            self.cancel();
+            return false;
+        }
+        let Some(previous) = previous.filter(|&previous| count > previous) else {
+            return false;
+        };
+        if self
+            .recent_page_toast
+            .take()
+            .is_some_and(|shown| now.saturating_duration_since(shown) <= DELAY)
+        {
+            return false;
+        }
+        let increase = count - previous;
+        if let Some(pending) = &mut self.pending {
+            pending.increase += increase;
+            return false;
+        }
+        self.pending = Some(Rise { at: now, increase });
+        true
+    }
+
+    fn page_toast(&mut self, now: Instant) {
+        // A page toast can reach Rust before or after the debounced title change.
+        self.recent_page_toast = self.pending.take().is_none().then_some(now);
+    }
+
+    fn cancel(&mut self) {
+        self.pending = None;
+        self.recent_page_toast = None;
+    }
+
+    fn due(&mut self, now: Instant, eligible: bool) -> Option<u32> {
+        if !eligible {
+            self.cancel();
+            return None;
+        }
+        if now.saturating_duration_since(self.pending.as_ref()?.at) < DELAY {
+            return None;
+        }
+        self.pending.take().map(|pending| pending.increase)
+    }
+}
+
+fn with_state<T>(app: &AppHandle, update: impl FnOnce(&mut UnreadFallback) -> T) -> Option<T> {
+    let state = app.try_state::<Mutex<UnreadFallback>>()?;
+    let mut state = state.lock().ok()?;
+    Some(update(&mut state))
+}
+
+fn eligible(window: &WebviewWindow) -> bool {
+    window
+        .try_state::<SettingsStore>()
+        .is_some_and(|settings| bridge::allows_notification(window, &settings))
+}
+
+pub fn observe(window: &WebviewWindow, count: u32) {
+    let app = window.app_handle();
+    let can_notify = eligible(window);
+    if with_state(app, |state| {
+        state.observe(count, Instant::now(), can_notify)
+    }) == Some(true)
+    {
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(DELAY).await;
+            let handle = app.clone();
+            if app.run_on_main_thread(move || send_due(&handle)).is_err() {
+                log::warn!("Could not schedule an unread notification.");
+            }
+        });
+    }
+}
+
+fn send_due(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return;
+    };
+    let now = Instant::now();
+    let can_notify = bridge::from_messages(&window) && eligible(&window);
+    if let Some(Some(increase)) = with_state(app, |state| state.due(now, can_notify))
+        && bridge::take_notification_slot(app, now)
+    {
+        notify::show_unread(app, increase);
+    }
+}
+
+pub fn record_page_toast(app: &AppHandle, now: Instant) {
+    with_state(app, |state| state.page_toast(now));
+}
+
+pub fn cancel(app: &AppHandle) {
+    with_state(app, UnreadFallback::cancel);
+}
+
+pub fn reset(app: &AppHandle) {
+    with_state(app, |state| *state = UnreadFallback::default());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DELAY, UnreadFallback};
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn waits_for_an_uncovered_rise_and_combines_increases() {
+        let mut fallback = UnreadFallback::default();
+        let start = Instant::now();
+        assert!(!fallback.observe(4, start, true));
+        assert!(fallback.observe(5, start, true));
+        assert!(!fallback.observe(7, start + Duration::from_secs(1), true));
+        assert_eq!(fallback.due(start + Duration::from_secs(2), true), None);
+        assert_eq!(fallback.due(start + DELAY, true), Some(3));
+        assert_eq!(fallback.due(start + DELAY, true), None);
+    }
+
+    #[test]
+    fn suppresses_a_rise_covered_by_a_page_toast_in_either_order() {
+        let mut fallback = UnreadFallback::default();
+        let start = Instant::now();
+        assert!(!fallback.observe(4, start, true));
+        assert!(fallback.observe(5, start, true));
+        fallback.page_toast(start + Duration::from_secs(1));
+        assert_eq!(fallback.due(start + DELAY, true), None);
+
+        let later = start + DELAY;
+        fallback.page_toast(later);
+        assert!(!fallback.observe(6, later + Duration::from_secs(1), true));
+        assert_eq!(fallback.due(later + DELAY, true), None);
+
+        let another = later + DELAY;
+        assert!(fallback.observe(7, another, true));
+        assert_eq!(fallback.due(another + DELAY, true), Some(1));
+    }
+
+    #[test]
+    fn cancels_on_a_decrease() {
+        let mut fallback = UnreadFallback::default();
+        let start = Instant::now();
+        assert!(!fallback.observe(3, start, true));
+        assert!(fallback.observe(4, start, true));
+        assert!(!fallback.observe(2, start + Duration::from_secs(1), true));
+        assert_eq!(fallback.due(start + DELAY, true), None);
+    }
+
+    #[test]
+    fn respects_focus_and_quiet_time_at_the_rise_and_at_delivery() {
+        let mut fallback = UnreadFallback::default();
+        let start = Instant::now();
+        assert!(!fallback.observe(0, start, true));
+        // A rise while focused is not scheduled.
+        assert!(!fallback.observe(1, start, false));
+        assert!(fallback.observe(2, start, true));
+        // Quiet time can begin while a rise is waiting.
+        assert_eq!(fallback.due(start + DELAY, false), None);
+        assert_eq!(fallback.due(start + DELAY, true), None);
+        // Focusing the window also cancels a pending toast if it is hidden again.
+        assert!(fallback.observe(3, start + DELAY, true));
+        fallback.cancel();
+        assert_eq!(fallback.due(start + DELAY * 2, true), None);
+    }
+}

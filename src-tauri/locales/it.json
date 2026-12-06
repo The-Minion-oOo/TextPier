@@ -30,6 +30,7 @@
   "close": "Chiudi",
   "tray_hint": "TextPier è ancora in esecuzione. Usa l’icona nell’area di notifica per aprirlo o chiuderlo.",
   "new_message": "Nuovo messaggio",
+  "unread_messages": "{count} messaggi non letti",
   "shortcut_title": "Scorciatoia di TextPier",
   "shortcut_change_failed": "Impossibile cambiare la scorciatoia globale.",
   "shortcut_in_use": "Un’altra app usa {shortcut}.",

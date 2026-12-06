@@ -30,6 +30,7 @@
   "close": "Cerrar",
   "tray_hint": "TextPier sigue en ejecución. Usa su icono en el área de notificación para abrirlo o salir.",
   "new_message": "Mensaje nuevo",
+  "unread_messages": "{count} mensajes sin leer",
   "shortcut_title": "Atajo de TextPier",
   "shortcut_change_failed": "No se pudo cambiar el atajo global.",
   "shortcut_in_use": "Otra aplicación usa {shortcut}.",
