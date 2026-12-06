@@ -4169,6 +4169,7 @@ version = "0.3.3"
 dependencies = [
  "chrono",
  "log",
+ "regex",
  "rfd",
  "semver",
  "serde",
@@ -4183,6 +4184,7 @@ dependencies = [
  "tauri-plugin-window-state",
  "tauri-winrt-notification",
  "tempfile",
+ "tokio",
  "windows-sys 0.61.2",
  "winreg",
 ]

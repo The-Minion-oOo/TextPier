@@ -18,6 +18,9 @@ the app.
   menu to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
+- **Copy code** copies only the one-time code and asks Windows to keep it out of
+  clipboard history and sync. TextPier clears its copy after 60 seconds if you
+  haven't replaced the clipboard contents. The code stays on your PC.
 - **Quiet hours** also saves the selected schedule and the end of any one-off
   pause in the local settings file. These settings stay on your PC. TextPier
   skips toasts during quiet time and keeps the unread count up to date.

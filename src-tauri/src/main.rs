@@ -4,9 +4,12 @@ mod autostart;
 #[cfg(any(windows, test))]
 mod badge;
 mod bridge;
+#[cfg(windows)]
+mod code_clipboard;
 mod locale;
 mod nav;
 mod notify;
+mod one_time_code;
 mod placement;
 mod quiet;
 mod settings;
@@ -65,6 +68,10 @@ fn main() -> tauri::Result<()> {
                 placement::save(&window);
             }
             #[cfg(windows)]
+            if matches!(event, tauri::RunEvent::Exit) {
+                code_clipboard::clear_on_exit(app);
+            }
+            #[cfg(windows)]
             if matches!(event, tauri::RunEvent::Exit)
                 && let Some(window) = app.get_webview_window(MAIN_WINDOW)
             {
@@ -76,6 +83,8 @@ fn main() -> tauri::Result<()> {
 
 fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
+    #[cfg(windows)]
+    app.manage(code_clipboard::CopiedCode::default());
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
     app.manage(Mutex::new(nav::SignInReturns::default()));
     app.manage(Mutex::new(nav::ExternalLinks::default()));

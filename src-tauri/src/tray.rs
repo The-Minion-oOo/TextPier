@@ -536,7 +536,7 @@ fn hide_window(window: &WebviewWindow) -> bool {
         .try_state::<SettingsStore>()
         .is_some_and(|settings| settings.take_tray_hint())
     {
-        notify::show(app, APP_NAME, Locale::current().text("tray_hint"));
+        notify::show(app, APP_NAME, Locale::current().text("tray_hint"), None);
     }
     true
 }

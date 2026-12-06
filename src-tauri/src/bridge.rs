@@ -98,13 +98,10 @@ pub fn notify(
         .lock()
         .is_ok_and(|mut bucket| bucket.take(Instant::now()));
     if allowed {
-        let (title, body) = notification_text(
-            Locale::current(),
-            &title,
-            &body,
-            settings.show_message_previews(),
-        );
-        notify::show(window.app_handle(), &title, &body);
+        let show_previews = settings.show_message_previews();
+        let (title, body) = notification_text(Locale::current(), &title, &body, show_previews);
+        let code = notify::notification_code(&body, show_previews);
+        notify::show(window.app_handle(), &title, &body, code);
     }
 }
 

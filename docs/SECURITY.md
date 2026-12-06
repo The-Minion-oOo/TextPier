@@ -20,6 +20,12 @@ and the body at 400. It strips control characters except newlines in the body.
 It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
+When previews are on, Rust can offer **Copy code** for a single one-time code
+in the sanitized notification body. Clicking the button writes the code to the
+Windows clipboard with history and sync disabled for that copy. TextPier
+clears the clipboard after 60 seconds only if its copy is still current.
+The action arguments carry no code, and the app omits codes from its logs.
+
 The page has no permissions for Tauri core commands, plugins, files, the shell
 or events. Rust handles external links, Windows notifications, the About box
 and Start at login. Rust also checks for and installs updates through a native
