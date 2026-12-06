@@ -126,8 +126,9 @@ release page using the new version number.
 
 TextPier offers only newer versions. After you choose **Install**, it downloads
 the setup executable from the matching GitHub release. The updater refuses to
-run it unless its signature matches the public key built into TextPier and
-covers the announced version.
+run it unless its signature matches the public key built into TextPier.
+`requireSignedVersion` also requires the signed version to match the
+version in the update manifest.
 GitHub Actions builds the installers without the updater key. A separate
 step signs the two setup executables after the build.
 
