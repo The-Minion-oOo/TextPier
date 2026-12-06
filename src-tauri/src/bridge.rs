@@ -94,17 +94,19 @@ pub fn notify(
     }
     let sender = clean_text(&title, MAX_TITLE, false);
     let tag = notify::sender_tag(&sender);
-    if settings.is_sender_muted(&tag, chrono::Utc::now().timestamp()) {
-        return;
-    }
+    let muted = settings.is_sender_muted(&tag, chrono::Utc::now().timestamp());
     let app = window.app_handle();
     let now = Instant::now();
-    if !take_notification_slot(app, now) {
+    if !muted && !take_notification_slot(app, now) {
         return;
     }
 
+    // A muted page notification still accounts for its unread rise.
     #[cfg(windows)]
     crate::unread_fallback::record_page_toast(app, now);
+    if muted {
+        return;
+    }
     let show_previews = settings.show_message_previews();
     let (title, body) = notification_text(Locale::current(), &sender, &body, show_previews);
     let code = notify::notification_code(&body, show_previews);

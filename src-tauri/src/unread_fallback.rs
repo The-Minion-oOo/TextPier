@@ -87,11 +87,9 @@ fn with_state<T>(app: &AppHandle, update: impl FnOnce(&mut UnreadFallback) -> T)
 }
 
 fn eligible(window: &WebviewWindow) -> bool {
-    window.try_state::<SettingsStore>().is_some_and(|settings| {
-        // An unread count cannot identify whether a rise came from a muted conversation.
-        bridge::allows_notification(window, &settings)
-            && settings.muted_sender_count(chrono::Utc::now().timestamp()) == 0
-    })
+    window
+        .try_state::<SettingsStore>()
+        .is_some_and(|settings| bridge::allows_notification(window, &settings))
 }
 
 pub fn observe(window: &WebviewWindow, count: u32) {
@@ -180,6 +178,20 @@ mod tests {
         let another = later + DELAY;
         assert_eq!(fallback.observe(7, another, true), ScheduleToast);
         assert_eq!(fallback.due(another + DELAY, true), Some(1));
+    }
+
+    #[test]
+    fn a_muted_page_notification_covers_its_rise_without_hiding_the_next_rise() {
+        let mut fallback = UnreadFallback::default();
+        let start = Instant::now();
+        assert_eq!(fallback.observe(0, start, true), Unchanged);
+        fallback.page_toast(start);
+        assert_eq!(fallback.observe(1, start, true), Unchanged);
+        assert_eq!(fallback.due(start + DELAY, true), None);
+
+        let later = start + DELAY * 2;
+        assert_eq!(fallback.observe(2, later, true), ScheduleToast);
+        assert_eq!(fallback.due(later + DELAY, true), Some(1));
     }
 
     #[test]
