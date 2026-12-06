@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.5.1 — 2026-12-06
+
 - Ask for Windows Hello at launch in every enabled lock mode.
 - Keep window mode actions from showing hidden or locked windows.
 - Deny web page clipboard reads and fix clearing copied codes.
