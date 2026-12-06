@@ -191,6 +191,7 @@ mod native {
         available: bool,
         present: bool,
         visual: Option<Visual>,
+        icons: Option<[Icon; 2]>,
     }
 
     #[derive(Default)]
@@ -227,16 +228,18 @@ mod native {
                 return;
             }
             match update(hwnd, visual, applied.present) {
-                Ok(()) => {
+                Ok(icons) => {
                     applied.present = true;
                     applied.visual = Some(visual);
+                    // Keep the previous handles alive until Explorer accepts the replacements.
+                    drop(applied.icons.replace(icons));
                 }
                 Err(error) => report(&error),
             }
         }
     }
 
-    fn update(hwnd: HWND, visual: Visual, present: bool) -> Result<()> {
+    fn update(hwnd: HWND, visual: Visual, present: bool) -> Result<[Icon; 2]> {
         let [pause, compact] = visual.faces;
         let pause_icon = Icon::new(pause, visual.theme, visual.size)?;
         let compact_icon = Icon::new(compact, visual.theme, visual.size)?;
@@ -244,7 +247,7 @@ mod native {
             button(PAUSE_BUTTON, pause, &pause_icon),
             button(COMPACT_BUTTON, compact, &compact_icon),
         ];
-        // The window thread owns the taskbar interface. Explorer copies the button icons.
+        // The window thread owns the taskbar interface.
         unsafe {
             let taskbar: ITaskbarList3 =
                 CoCreateInstance(&TaskbarList, None, CLSCTX_INPROC_SERVER)?;
@@ -256,8 +259,9 @@ mod native {
                 taskbar
                     .ThumbBarAddButtons(hwnd, &buttons)
                     .or_else(|_| taskbar.ThumbBarUpdateButtons(hwnd, &buttons))
-            }
+            }?;
         }
+        Ok([pause_icon, compact_icon])
     }
 
     fn button(id: u16, face: Face, icon: &Icon) -> THUMBBUTTON {
