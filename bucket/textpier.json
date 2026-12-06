@@ -1,0 +1,39 @@
+{
+  "version": "0.4.0",
+  "description": "An unofficial Windows app for Google Messages for Web.",
+  "homepage": "https://github.com/The-Minion-oOo/TextPier",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v0.4.0/TextPier_0.4.0_x64_portable.zip",
+      "hash": "1438f888c4304242f56f14936439b77a90f55aba0e66cbd354244b9d2b94873d"
+    },
+    "arm64": {
+      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v0.4.0/TextPier_0.4.0_arm64_portable.zip",
+      "hash": "2b6f5ea68168ed2b4ff1d5438c78226608318d284a15c4b2e5f0c734821315c8"
+    }
+  },
+  "bin": "textpier.exe",
+  "shortcuts": [
+    [
+      "textpier.exe",
+      "TextPier"
+    ]
+  ],
+  "persist": "data",
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v$version/TextPier_$version_x64_portable.zip"
+      },
+      "arm64": {
+        "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v$version/TextPier_$version_arm64_portable.zip"
+      }
+    },
+    "hash": {
+      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v$version/SHA256SUMS.txt",
+      "regex": "$sha256\\s+\\*?$basename"
+    }
+  }
+}

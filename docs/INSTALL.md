@@ -15,12 +15,13 @@ Download `SHA256SUMS.txt` and one installer from the
 Choose the setup executable for a current-user install or the MSI for a
 Windows Installer deployment.
 
-In PowerShell, run `Get-FileHash` from the folder with your download. For
-v0.3.4, use the command that matches your download.
+In PowerShell, run `Get-FileHash` from the folder with your download. Use
+the command that matches the file you downloaded.
 
 ```powershell
-Get-FileHash .\TextPier_0.3.4_x64-setup.exe -Algorithm SHA256
-Get-FileHash .\TextPier_0.3.4_x64_en-US.msi -Algorithm SHA256
+Get-FileHash .\TextPier_0.4.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\TextPier_0.4.0_x64_en-US.msi -Algorithm SHA256
+Get-FileHash .\TextPier_0.4.0_arm64_portable.zip -Algorithm SHA256
 ```
 
 Open `SHA256SUMS.txt` and compare the hash next to your installer's file name
@@ -33,7 +34,7 @@ installer's build provenance with the [GitHub CLI](https://cli.github.com/).
 Use the path to the installer you downloaded.
 
 ```powershell
-gh attestation verify .\TextPier_0.3.4_x64-setup.exe --repo The-Minion-oOo/TextPier
+gh attestation verify .\TextPier_0.4.0_x64-setup.exe --repo The-Minion-oOo/TextPier
 ```
 
 The attestation ties the file to the TextPier release workflow.
