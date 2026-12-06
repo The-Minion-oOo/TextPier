@@ -17,6 +17,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text;
 
 public static class MemoryWindows
 {
@@ -31,6 +32,10 @@ public static class MemoryWindows
     public static extern bool ShowWindowAsync(IntPtr hwnd, int command);
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint process);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hwnd, StringBuilder text, int size);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr FindWindow(string className, string title);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PropertyKey { public Guid Format; public uint Id; }
@@ -51,6 +56,25 @@ public static class MemoryWindows
     private static extern int SHGetPropertyStoreForWindow(IntPtr hwnd, ref Guid iid, out IPropertyStore store);
     [DllImport("ole32.dll")]
     private static extern int PropVariantClear(ref PropertyValue value);
+
+    public static bool HasTaskbar()
+    {
+        return FindWindow("Shell_TrayWnd", null) != IntPtr.Zero;
+    }
+
+    public static bool TextPierWindowIsVisible(uint process)
+    {
+        bool visible = false;
+        EnumWindows((hwnd, state) => {
+            GetWindowThreadProcessId(hwnd, out uint id);
+            if (id != process || !IsWindowVisible(hwnd)) return true;
+            var title = new StringBuilder(32);
+            GetWindowText(hwnd, title, title.Capacity);
+            visible = title.ToString() == "TextPier";
+            return !visible;
+        }, IntPtr.Zero);
+        return visible;
+    }
 
     public static string[] VisibleAppIds(uint process)
     {
@@ -333,20 +357,24 @@ function Measure-Application {
             )
         }
 
+        if ($InTray) { Write-Host 'Sampling a fresh TextPier --minimized launch.' }
+        else { Write-Host "Sampling $Application with its window open." }
         Wait-ForStableMemory $process $Application
         Start-Sleep -Seconds 60
+        if ($Application -eq 'TextPier') {
+            $visible = [MemoryWindows]::TextPierWindowIsVisible($process.Id)
+            if ($visible -eq $InTray.IsPresent) {
+                throw "TextPier window visibility was unexpected (minimized launch: $($InTray.IsPresent), taskbar available: $([MemoryWindows]::HasTaskbar()))."
+            }
+            $samples = Read-Samples $process.Id $Application
+            if ($InTray) { return $samples }
+            return [ordered]@{ engineVersion = Get-EngineVersion $process.Id $Application; open = $samples }
+        }
         $open = Read-Samples $process.Id $Application
         $engineVersion = Get-EngineVersion $process.Id $Application
         $process.Refresh()
         $window = $process.MainWindowHandle
-        if ($InTray) {
-            if ($window) { throw 'TextPier opened a visible window with --minimized.' }
-            return $open
-        }
-        if (!$window) { throw "$Application window was unavailable." }
-        if ($Application -eq 'TextPier') {
-            return [ordered]@{ engineVersion = $engineVersion; open = $open }
-        }
+        if (!$window) { throw 'The Edge app window was unavailable.' }
         if (![MemoryWindows]::ShowWindowAsync($window, 6)) {
             throw 'Could not minimize the Edge app.'
         }
@@ -388,6 +416,7 @@ if ($installer.PSIsContainer -or $installer.Name -cnotmatch "^TextPier_(\d+\.\d+
     throw 'Use a published TextPier setup for this runner architecture.'
 }
 $version = $Matches[1]
+Write-Host "Windows taskbar available before setup: $([MemoryWindows]::HasTaskbar())."
 $profiles = foreach ($folder in @('LocalApplicationData', 'ApplicationData')) {
     $directory = [Environment]::GetFolderPath($folder)
     if (!$directory) { throw 'The Windows runner has no application data directory.' }
