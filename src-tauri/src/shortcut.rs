@@ -131,8 +131,8 @@ pub fn select(app: &AppHandle, next: Option<HotkeyPreset>) {
         }
     }) {
         Ok(()) => settings.set_hotkey(next),
-        Err(ChangeFailure::Remove(error)) => {
-            log::warn!("Could not remove the previous global shortcut: {error}");
+        Err(ChangeFailure::Remove) => {
+            log::warn!("Could not remove the previous global shortcut.");
             show_change_failure(Locale::current().text("shortcut_change_failed").into());
         }
         Err(ChangeFailure::Add {
@@ -140,8 +140,8 @@ pub fn select(app: &AppHandle, next: Option<HotkeyPreset>) {
             error,
             recovery,
         }) => {
-            if let Some(error) = recovery {
-                log::warn!("Could not restore the previous global shortcut: {error}");
+            if recovery.is_some() {
+                log::warn!("Could not restore the previous global shortcut.");
             }
             show_change_failure(registration_failure(preset, &error, active(app)));
         }
@@ -150,7 +150,7 @@ pub fn select(app: &AppHandle, next: Option<HotkeyPreset>) {
 
 #[derive(Debug, PartialEq, Eq)]
 enum ChangeFailure<E> {
-    Remove(E),
+    Remove,
     Add {
         preset: HotkeyPreset,
         error: E,
@@ -167,7 +167,7 @@ fn change_registration<E>(
         return Ok(());
     }
     if let Some(current) = current {
-        apply(current, false).map_err(ChangeFailure::Remove)?;
+        apply(current, false).map_err(|_| ChangeFailure::Remove)?;
     }
     if let Some(preset) = next
         && let Err(error) = apply(preset, true)
@@ -187,8 +187,7 @@ fn registration_failure(
     error: &Error,
     current: Option<HotkeyPreset>,
 ) -> String {
-    let label = preset.label();
-    log::warn!("Could not register the {label} global shortcut: {error}");
+    log::warn!("Could not register the global shortcut.");
     let locale = Locale::current();
     let key = if matches!(error, Error::GlobalHotkey(reason) if reason.starts_with("HotKey already registered:"))
     {
@@ -264,7 +263,7 @@ mod tests {
             },
         );
         assert_eq!(commands, [(old, false)]);
-        assert_eq!(result, Err(ChangeFailure::Remove("could not remove")));
+        assert_eq!(result, Err(ChangeFailure::Remove));
     }
 
     #[test]

@@ -9,4 +9,13 @@ if (about) {
   }
   document.querySelector('#release-notes').href = about.release_url;
   document.querySelector('#update-action').hidden = !about.update_action;
+  const copy = document.querySelector('.copy');
+  let resetCopyLabel;
+  copy.addEventListener('click', () => {
+    copy.textContent = about.about_copied;
+    clearTimeout(resetCopyLabel);
+    resetCopyLabel = setTimeout(() => {
+      copy.textContent = about.about_copy_details;
+    }, 2500);
+  });
 }

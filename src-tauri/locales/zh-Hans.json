@@ -1,4 +1,6 @@
 {
+  "about_open_logs": "打开日志文件夹",
+  "about_copied": "已复制",
   "settings_troubleshooting": "故障排除",
   "clear_cache_reload": "清除缓存并重新加载…",
   "clear_second_cache_reload": "清除第二个帐号的缓存并重新加载…",

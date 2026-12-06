@@ -1,4 +1,6 @@
 {
+  "about_open_logs": "Ouvrir le dossier des journaux",
+  "about_copied": "Copié",
   "settings_troubleshooting": "Dépannage",
   "clear_cache_reload": "Vider le cache et recharger…",
   "clear_second_cache_reload": "Vider le cache du second compte et recharger…",

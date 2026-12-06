@@ -30,8 +30,8 @@ const SOURCES: [&str; 9] = [
 type Catalog = BTreeMap<String, String>;
 static CATALOGS: LazyLock<[Catalog; SOURCES.len()]> = LazyLock::new(|| {
     SOURCES.map(|source| {
-        serde_json::from_str(source).unwrap_or_else(|error| {
-            log::warn!("Could not load a translation catalog: {error}");
+        serde_json::from_str(source).unwrap_or_else(|_| {
+            log::warn!("Could not load a translation catalog.");
             Catalog::new()
         })
     })

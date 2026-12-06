@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Open the local log folder from About TextPier.
+
 - Clear the cache and reload a Messages window while keeping its phone pairing.
 
 - Pause notifications or change window size from the taskbar preview.

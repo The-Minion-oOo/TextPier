@@ -8,8 +8,11 @@ the app.
   [Google’s Privacy Policy](https://policies.google.com/privacy).
 - WebView2 saves the pairing session, cookies and other browsing data under
   `%LOCALAPPDATA%\io.github.theminionooo.textpier` on Windows. TextPier writes
-  local diagnostic logs in the `logs` subfolder. Its log messages omit URLs
-  and message contents.
+  local diagnostic logs in the `logs` subfolder. A log entry contains a
+  timestamp, severity, component and a short description of an app warning or
+  error. Some Windows failures include a numeric error code. Logs omit message
+  text, sender titles, one-time codes, URLs, pairing data, device details and
+  local paths. Choose **Open log folder** in **About TextPier** to find them.
 - A portable copy keeps its settings, WebView2 profiles and logs in the
   `data` folder beside `textpier.exe`. Quit TextPier and delete that
   folder to remove its local data.

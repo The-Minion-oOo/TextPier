@@ -24,3 +24,10 @@ body:
       label: Expected and actual behavior
     validations:
       required: true
+  - type: textarea
+    id: diagnostic_log
+    attributes:
+      label: Diagnostic log
+      description: Open About TextPier and choose Open log folder. Read the log first and remove any private information. You can then drag the checked file here.
+    validations:
+      required: false

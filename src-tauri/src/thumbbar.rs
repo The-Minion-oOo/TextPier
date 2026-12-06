@@ -93,7 +93,8 @@ mod native {
     static FAILED: Once = Once::new();
 
     fn report(error: &Error) {
-        FAILED.call_once(|| log::warn!("Could not update the taskbar preview buttons: {error}"));
+        let code = error.code().0;
+        FAILED.call_once(|| log::warn!("Could not update the taskbar preview buttons: {code:#x}"));
     }
 
     pub fn button_created_message() -> u32 {

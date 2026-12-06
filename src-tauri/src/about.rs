@@ -29,12 +29,15 @@ const PAGE: &str = "textpier-about-ui://localhost/";
 const WINDOWS_PAGE: &str = "http://textpier-about-ui.localhost/";
 const COPY_DETAILS: &str = "textpier-about://copy-details";
 const CHECK_UPDATE: &str = "textpier-about://install";
+const OPEN_LOGS: &str = "textpier-about://open-logs";
 
 const LABELS: &[&str] = &[
     "about",
     "about_at_a_glance",
     "about_details",
     "about_copy_details",
+    "about_copied",
+    "about_open_logs",
     "about_app_version",
     "about_windows_edition",
     "about_windows_version",
@@ -104,6 +107,7 @@ enum Navigation {
     Page,
     Browser,
     CopyDetails,
+    OpenLogs,
     CheckUpdate,
     Ignore,
 }
@@ -112,6 +116,7 @@ fn navigation(url: &Url) -> Navigation {
     match url.as_str() {
         PAGE | WINDOWS_PAGE => Navigation::Page,
         COPY_DETAILS => Navigation::CopyDetails,
+        OPEN_LOGS => Navigation::OpenLogs,
         CHECK_UPDATE => Navigation::CheckUpdate,
         _ if url.scheme() == "https" => Navigation::Browser,
         _ => Navigation::Ignore,
@@ -121,6 +126,7 @@ fn navigation(url: &Url) -> Navigation {
 fn dispatch(app: &AppHandle, url: &Url, action: Navigation, details: &Arc<String>) {
     match action {
         Navigation::Browser => open_in_browser(app, url),
+        Navigation::OpenLogs => open_logs(app),
         Navigation::CheckUpdate => update::check(app, update::CheckMode::Manual),
         Navigation::CopyDetails => {
             #[cfg(windows)]
@@ -143,6 +149,21 @@ fn dispatch(app: &AppHandle, url: &Url, action: Navigation, details: &Arc<String
         }
         Navigation::Page | Navigation::Ignore => {}
     }
+}
+
+fn open_logs(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+            let dir = crate::storage::log_dir(&app)?;
+            std::fs::create_dir_all(&dir)?;
+            tauri_plugin_opener::open_path(&dir, None::<&str>)?;
+            Ok(())
+        })();
+        if result.is_err() {
+            log::warn!("Could not open the log folder.");
+        }
+    });
 }
 
 pub fn open(app: &AppHandle) {
@@ -408,6 +429,12 @@ mod tests {
             (WINDOWS_PAGE, Navigation::Page),
             (COPY_DETAILS, Navigation::CopyDetails),
             (CHECK_UPDATE, Navigation::CheckUpdate),
+            (OPEN_LOGS, Navigation::OpenLogs),
+            ("textpier-about://open-logs?path=other", Navigation::Ignore),
+            ("textpier-about://open-logs#other", Navigation::Ignore),
+            ("textpier-about://open-logs/", Navigation::Ignore),
+            ("textpier-about://open-logs.example", Navigation::Ignore),
+            ("textpier-about://user@open-logs", Navigation::Ignore),
             ("https://example.test/releases", Navigation::Browser),
             (
                 "http://textpier-about-ui.localhost/other",

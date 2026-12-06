@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+// Keep log messages to fixed descriptions and numeric error codes. Omit personal
+// data, message text, URLs and local paths, including those in error strings.
 mod about;
 mod accounts;
 mod autostart;
@@ -52,16 +54,16 @@ const START_HIDDEN: &str = "--minimized";
 
 fn main() -> tauri::Result<()> {
     let storage = storage::Storage::detect(&std::env::current_exe()?)?;
-    let log_target = if let Some(root) = storage.portable_root() {
+    let log_target = if let Some(path) = storage.portable_log_dir() {
         #[cfg(windows)]
         if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some() {
             return Err(
                 std::io::Error::other("A shared WebView2 profile override is active.").into(),
             );
         }
-        std::fs::create_dir_all(root)?;
+        std::fs::create_dir_all(&path)?;
         TargetKind::Folder {
-            path: root.join("logs"),
+            path,
             file_name: None,
         }
     } else {
