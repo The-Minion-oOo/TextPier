@@ -55,6 +55,7 @@ struct MenuChecks {
     sound: SoundMenu,
 }
 
+#[derive(Clone)]
 struct WindowMenu {
     compact: CheckMenuItem<tauri::Wry>,
     keep_on_top: CheckMenuItem<tauri::Wry>,
@@ -72,6 +73,10 @@ impl WindowMenu {
                 log::warn!("Could not change the window mode: {error}");
             }
         }
+        self.refresh(app);
+    }
+
+    fn refresh(&self, app: &AppHandle) {
         let preferences = app
             .try_state::<SettingsStore>()
             .map(|settings| settings.window_preferences())
@@ -388,6 +393,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let (menu, checks) = build_menu(app)?;
     let login_check = checks.start_at_login.clone();
     let quiet_check = checks.quiet.clone();
+    let window_check = checks.window.clone();
     let muted_check = checks.muted.clone();
     let zoom_check = checks.zoom.clone();
     app.manage(TrayUnread::default());
@@ -475,6 +481,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     MouseButton::Right => {
                         tray_theme::refresh(app, TRAY_ID);
                         refresh_start_at_login(&login_check);
+                        window_check.refresh(app);
                         quiet_check.refresh(app);
                         muted_check.refresh(app);
                         refresh_tooltip(app);
@@ -741,7 +748,7 @@ fn quiet_preferences(app: &AppHandle) -> QuietPreferences {
         .unwrap_or_default()
 }
 
-fn refresh_tooltip(app: &AppHandle) {
+pub fn refresh_tooltip(app: &AppHandle) {
     if let (Some(tray), Some(unread)) = (app.tray_by_id(TRAY_ID), app.try_state::<TrayUnread>()) {
         let count = unread.0.load(Ordering::Relaxed);
         let tooltip = tooltip(

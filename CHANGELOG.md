@@ -7,6 +7,7 @@
 - Mute a conversation for one hour from its notification without changing the unread count.
 - Choose a text size from the tray and keep it between launches.
 - Choose the default Windows notification sound, the message sound or silence.
+- Open TextPier, switch compact mode, pause notifications, check for updates or quit from the Windows taskbar menu.
 
 ## v0.3.4 — 2026-12-06
 

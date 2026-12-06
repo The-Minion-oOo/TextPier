@@ -89,3 +89,8 @@ Rust applies the saved **Text size** preset through the webview's zoom API.
 WebView2 handles zoom shortcuts directly. When the tray menu opens, Rust reads
 the current zoom and checks a matching preset if there is one. A shortcut
 changes the current page's zoom. The saved preset stays the default.
+
+Installed Windows builds publish five localized tasks on the taskbar button.
+Each task launches TextPier with one fixed argument. The single-instance
+handler routes that argument to the running app. It ignores unknown or
+combined arguments.

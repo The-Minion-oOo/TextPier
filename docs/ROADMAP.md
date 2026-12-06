@@ -40,7 +40,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 22 | Mute a conversation for an hour | [#111](https://github.com/The-Minion-oOo/TextPier/issues/111) | Done |
 | 23 | Text size presets | [#113](https://github.com/The-Minion-oOo/TextPier/issues/113) | Done |
 | 24 | Choice of notification sound | [#115](https://github.com/The-Minion-oOo/TextPier/issues/115) | Done |
-| 25 | Taskbar jump list | — | Planned |
+| 25 | Taskbar jump list | [#117](https://github.com/The-Minion-oOo/TextPier/issues/117) | Done |
 | 26 | Unread dot on the tray icon | — | Planned |
 | 27 | Hide when Windows locks | — | Planned |
 | 28 | Themed About window | — | Planned |
