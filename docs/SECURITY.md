@@ -26,7 +26,8 @@ It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
 Rust hashes the sanitized sender title locally to group Windows notifications.
-Choosing **Mute for 1 hour** saves the tag and expiry in local settings.
+Choosing **Mute** saves the sender tag, the cleaned title, the account slot
+and the selected end time in local settings.
 TextPier omits sender titles and tags from its logs. When the page's unread
 count drops to zero, Rust clears notification history for TextPier's app ID only.
 
@@ -85,11 +86,12 @@ They omit paths, Windows user names and account details.
 
 The bundled Settings page serves its assets only to the local `settings`
 window. It shares About's content security policy and has no Tauri
-capability or commands. Rust sends saved preferences and never includes
-message data or account identifiers.
+capability or commands. Rust sends saved preferences, including the titles, tags and end times of active
+mutes. The snapshot omits message text and Google account identifiers.
 
 Settings changes use fixed custom-protocol URLs. Rust matches only known
-actions and values with no extra path components, query or fragment. Rust
+actions and values with no extra path components, query or fragment.
+Individual unmute actions carry a 16-character hexadecimal tag. Rust
 sends the updated state back to the window as JSON. HTTPS links use the
 same browser opener and rate limit as Messages.
 

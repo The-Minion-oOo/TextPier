@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Choose how long to mute a conversation and unmute individual senders in Settings.
+
 - Move preferences into a Settings window and keep everyday actions in the tray.
 
 ## v0.4.0 — 2026-12-06

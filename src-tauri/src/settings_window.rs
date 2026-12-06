@@ -17,6 +17,7 @@ use crate::{
     accounts::{self, Account},
     autostart, hello, local_window,
     locale::Locale,
+    mutes::{self, End, Entry as MuteEntry},
     notify::Sound,
     open_in_browser, quiet,
     settings::SettingsStore,
@@ -81,7 +82,7 @@ pub fn serve(
     ))
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 enum Action {
     Previews(bool),
     Sound(Sound),
@@ -95,6 +96,7 @@ enum Action {
     StartAtLogin(bool),
     AutomaticUpdates(bool),
     UnmuteAll,
+    Unmute(String),
     RemoveSecond,
     CheckUpdate,
 }
@@ -114,6 +116,9 @@ fn parse_action(url: &Url) -> Option<Action> {
         "textpier-settings://remove-second" => return Some(RemoveSecond),
         "textpier-settings://check-now" => return Some(CheckUpdate),
         _ => {}
+    }
+    if let Some(tag) = url.as_str().strip_prefix("textpier-settings://unmute/") {
+        return mutes::valid_tag(tag).then(|| Unmute(tag.to_ascii_lowercase()));
     }
     let (key, value) = url
         .as_str()
@@ -199,8 +204,7 @@ struct State {
     hello_hint: &'static str,
     has_second_profile: bool,
     start_at_login: Option<bool>,
-    muted_count: usize,
-    muted_label: String,
+    muted: Vec<MutedConversation>,
     paused_until: Option<String>,
 }
 
@@ -208,7 +212,7 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
     let settings = app.try_state::<SettingsStore>()?;
     let status = hello::option(app);
     let now = Utc::now().timestamp();
-    let muted_count = settings.muted_sender_count(now);
+    let muted = active_mutes(&settings, now, locale);
     let paused_until =
         quiet::active_pause(now, settings.quiet_preferences().paused_until).map(|until| {
             locale.format(
@@ -234,10 +238,46 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
         }),
         has_second_profile: accounts::has_second_profile(app),
         start_at_login: autostart::is_enabled(app).ok(),
-        muted_count,
-        muted_label: locale.format("muted_count", &[("count", &muted_count.to_string())]),
+        muted,
         paused_until,
     })
+}
+
+#[derive(Serialize)]
+struct MutedConversation {
+    tag: String,
+    title: String,
+    ends: String,
+}
+
+fn active_mutes(settings: &SettingsStore, now: i64, locale: Locale) -> Vec<MutedConversation> {
+    settings
+        .muted_conversations(now)
+        .into_iter()
+        .filter_map(|(tag, entry)| {
+            let ends = match entry.end() {
+                End::At(end) => {
+                    let end = chrono::DateTime::from_timestamp(end, 0)?.with_timezone(&Local);
+                    locale.format(
+                        "muted_until",
+                        &[(
+                            "time",
+                            &end.format(locale.text("pause_date_format")).to_string(),
+                        )],
+                    )
+                }
+                End::Always => locale.text("mute_always").into(),
+            };
+            let title = match entry {
+                MuteEntry::Conversation { account, title, .. } => {
+                    let title = crate::bridge::clean_text(&title, 64, false);
+                    format!("{title}{}", account.suffix())
+                }
+                MuteEntry::Legacy(_) => locale.text("muted_previous").into(),
+            };
+            Some(MutedConversation { tag, title, ends })
+        })
+        .collect()
 }
 
 #[derive(Serialize)]
@@ -299,6 +339,10 @@ const LABELS: &[&str] = &[
     "notification_sound",
     "quiet_hours",
     "unmute_all",
+    "unmute",
+    "unmute_sender",
+    "muted_conversations",
+    "muted_none",
     "text_size",
     "mica_title_bar",
     "hide_on_lock",
@@ -398,6 +442,7 @@ fn apply(app: &AppHandle, action: Action) {
         Action::StartAtLogin(enabled) => set_start_at_login(app, enabled),
         Action::AutomaticUpdates(enabled) => settings.set_automatic_update_checks(enabled),
         Action::UnmuteAll => settings.unmute_all(),
+        Action::Unmute(tag) => settings.unmute_sender(&tag),
         Action::RemoveSecond if accounts::has_second_profile(app) => accounts::remove_second(app),
         Action::RemoveSecond => {}
         Action::CheckUpdate => update::check(app, update::CheckMode::Manual),
@@ -569,6 +614,7 @@ mod tests {
             ("set/start-at-login/off", StartAtLogin(false)),
             ("set/automatic-updates/on", AutomaticUpdates(true)),
             ("unmute-all", UnmuteAll),
+            ("unmute/0123456789ABCDEF", Unmute("0123456789abcdef".into())),
             ("remove-second", RemoveSecond),
             ("check-now", CheckUpdate),
         ] {
@@ -591,6 +637,12 @@ mod tests {
             "textpier-settings://set/quiet-hours/04-05",
             "textpier-settings://set/text-size/0125",
             "textpier-settings://set/shortcut/any",
+            "textpier-settings://unmute/0123456789abcde",
+            "textpier-settings://unmute/0123456789abcdeg",
+            "textpier-settings://unmute/0123456789abcdef?",
+            "textpier-settings://unmute/0123456789abcdef#part",
+            "textpier-settings://unmute/0123456789abcdef/extra",
+            "textpier-settings://unmute/a%620123456789abcd",
             "textpier-settings://remove-second/",
             "textpier-settings://check-now?url=https://example.com",
             PAGE,

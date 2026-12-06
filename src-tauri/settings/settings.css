@@ -57,4 +57,16 @@ button { max-width: 100%; text-align: start; }
 input { width: 17px; height: 17px; margin: 0 4px; accent-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :disabled { opacity: .55; }
-#muted { color: var(--muted); }
+h3 { margin: 0; font-size: 14px; font-weight: 600; }
+#muted-list { margin: 0; padding: 0; list-style: none; }
+#muted-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 15px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#muted-list small { color: var(--muted); }
+#muted-list button { flex-shrink: 0; }

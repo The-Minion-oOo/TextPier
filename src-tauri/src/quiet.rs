@@ -58,6 +58,10 @@ pub fn pause_end(now_local: &DateTime<impl TimeZone>, pause: Pause) -> Option<i6
         return now_local.timestamp().checked_add(3_600);
     }
 
+    tomorrow_at_eight(now_local)
+}
+
+pub fn tomorrow_at_eight(now_local: &DateTime<impl TimeZone>) -> Option<i64> {
     let tomorrow = now_local.date_naive().succ_opt()?.and_hms_opt(8, 0, 0)?;
     let zone = now_local.timezone();
     // Advance to the first valid local minute if the clock skips the set time.
