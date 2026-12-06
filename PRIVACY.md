@@ -32,9 +32,12 @@ the app.
   to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
-- A one-hour conversation mute saves a hash of the sender title and an expiry
-  time in the local settings file. Settings shows the number of active
-  mutes. It omits sender names.
+- Muting a conversation saves a sender tag, the sender title with up to
+  64 characters, the account slot and the end time or **Always** in local
+  settings. TextPier saves the title without control characters and omits
+  the message text. Settings shows active mutes and removes the entry when
+  you unmute or the mute expires. **Remove second account data…** also clears
+  second-account mutes and older mutes saved without an account slot.
 - **Copy code** copies only the one-time code and asks Windows to keep it out of
   clipboard history and sync. TextPier clears its copy after 60 seconds if you
   haven't replaced the clipboard contents. The code stays on your PC.

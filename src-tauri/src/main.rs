@@ -12,6 +12,7 @@ mod hello;
 mod jump_list;
 mod local_window;
 mod locale;
+mod mutes;
 mod nav;
 mod notify;
 mod one_time_code;
@@ -157,6 +158,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     shortcut::restore(app.handle());
     let window = create_messages_window(app.handle(), Account::Main)?;
     hello::start(&window);
+    #[cfg(windows)]
+    mutes::start_cleanup(app.handle());
     prepare_messages_window(&window);
     let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {

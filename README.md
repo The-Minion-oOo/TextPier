@@ -83,7 +83,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - See a generic notification when the unread count rises in the background and TextPier receives no page notification for the rise.
 - Keep the latest notification for each sender title. TextPier clears its notifications when the unread count drops to zero.
 - Copy a one-time code from its notification when message previews are on.
-- Choose **Mute for 1 hour** on a notification banner with a sender preview. The conversation still counts as unread.
+- Choose a duration on a notification with a sender preview, then select **Mute**. Choose one hour, eight hours, until 08:00 tomorrow or always. The conversation still counts as unread.
 - Turn off **Show message previews** to hide the sender and message text from new notifications.
 - Set **Quiet hours** in Settings for a daily schedule or use **Pause notifications** from the tray. Unread counts still update.
 - Choose the default Windows sound, the message sound or silence.
@@ -125,7 +125,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
     <td align="center">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/images/toast-dark.png">
-        <img src="docs/images/toast-light.png" alt="TextPier notification illustration with Copy code and Mute for 1 hour buttons" width="384">
+        <img src="docs/images/toast-light.png" alt="TextPier notification illustration with Copy code, a duration picker and Mute" width="384">
       </picture><br><strong>Windows notification</strong>
     </td>
   </tr>
@@ -159,7 +159,7 @@ account is enabled, choose **Open second account** from the same menu.
 
 | Section | Options |
 | --- | --- |
-| **Notifications** | Show previews, choose a sound or quiet hours, and clear muted conversations. |
+| **Notifications** | Show previews, choose a sound or quiet hours, and view or clear individual mutes or all mutes. |
 | **Window** | Set the default text size, Mica title bar, lock-screen behavior and show or hide shortcut. The shortcut starts as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |
 | **Privacy and security** | Use Windows Hello at launch, after 5 or 15 minutes away, or every time the window opens. Previews stay off while the lock is on. |
 | **Accounts** | Turn the second account on or off, or remove its pairing and browsing data after confirming. |

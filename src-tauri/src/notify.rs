@@ -4,11 +4,11 @@ use tauri::AppHandle;
 use crate::{accounts::Account, quiet, settings::SettingsStore};
 
 #[cfg(any(windows, test))]
-use crate::locale::Locale;
+use crate::{locale::Locale, mutes::Duration as MuteDuration};
 #[cfg(windows)]
 use windows::{
     Data::Xml::Dom::XmlDocument,
-    Foundation::TypedEventHandler,
+    Foundation::{IPropertyValue, TypedEventHandler},
     UI::Notifications::{ToastActivatedEventArgs, ToastNotification, ToastNotificationManager},
     core::{HSTRING, IInspectable, Interface, h},
 };
@@ -17,6 +17,8 @@ use windows::{
 const COPY_CODE: &str = "copy-code";
 #[cfg(any(windows, test))]
 const MUTE_SENDER: &str = "mute-sender";
+#[cfg(windows)]
+const MUTE_DURATION: &str = "mute-duration";
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -61,7 +63,7 @@ pub fn sound(app: &AppHandle) -> Sound {
 #[derive(Debug, PartialEq, Eq)]
 enum ToastAction<'a> {
     Copy(&'a str),
-    Mute(&'a str),
+    Mute(&'a str, MuteDuration),
     Focus,
     Ignore,
 }
@@ -71,11 +73,12 @@ fn toast_action<'a>(
     argument: Option<&str>,
     code: Option<&'a str>,
     mute_tag: Option<&'a str>,
+    duration: Option<MuteDuration>,
 ) -> ToastAction<'a> {
-    match (argument, code, mute_tag) {
-        (Some(COPY_CODE), Some(code), _) => ToastAction::Copy(code),
-        (Some(MUTE_SENDER), _, Some(tag)) => ToastAction::Mute(tag),
-        (None, _, _) => ToastAction::Focus,
+    match (argument, code, mute_tag, duration) {
+        (Some(COPY_CODE), Some(code), _, _) => ToastAction::Copy(code),
+        (Some(MUTE_SENDER), _, Some(tag), Some(duration)) => ToastAction::Mute(tag, duration),
+        (None, _, _, _) => ToastAction::Focus,
         _ => ToastAction::Ignore,
     }
 }
@@ -88,7 +91,7 @@ fn message_buttons(
 ) -> [Option<(&'static str, &'static str)>; 2] {
     [
         code.map(|_| (locale.text("copy_code"), COPY_CODE)),
-        can_mute.then(|| (locale.text("mute_hour"), MUTE_SENDER)),
+        can_mute.then(|| (locale.text("mute"), MUTE_SENDER)),
     ]
 }
 
@@ -155,50 +158,77 @@ pub fn show(
         let locale = Locale::current();
         let mute_tag = tag.as_ref().filter(|_| can_mute);
         let buttons = message_buttons(locale, code.as_deref(), mute_tag.is_some());
-        let toast = make_toast(account, title, body, tag.as_deref(), &buttons, sound(app))?;
+        let toast = make_toast(
+            locale,
+            account,
+            title,
+            body,
+            tag.as_deref(),
+            &buttons,
+            sound(app),
+        )?;
+        let sender = mute_tag.map(|_| title.to_owned());
         let mute_tag = tag.filter(|_| can_mute);
         // Windows receives action names without the code or sender tag in arguments.
         toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(
             move |_, args| {
+                let args = args
+                    .as_ref()
+                    .and_then(|args| args.cast::<ToastActivatedEventArgs>().ok());
                 let action = args
                     .as_ref()
-                    .and_then(|args| args.cast::<ToastActivatedEventArgs>().ok())
                     .and_then(|args| args.Arguments().ok())
                     .filter(|arguments| !arguments.is_empty())
                     .map(|arguments| arguments.to_string_lossy());
-                let result =
-                    match toast_action(action.as_deref(), code.as_deref(), mute_tag.as_deref()) {
-                        ToastAction::Copy(code) => {
-                            let code = code.to_owned();
-                            let handle = callback_handle.clone();
-                            callback_handle.run_on_main_thread(move || {
-                                if handle
-                                    .try_state::<SettingsStore>()
-                                    .is_some_and(|settings| settings.show_message_previews())
-                                    && let Some(window) = account.window(&handle)
-                                {
-                                    code_clipboard::copy(&window, &code);
-                                }
-                            })
-                        }
-                        ToastAction::Mute(tag) => {
-                            let tag = tag.to_owned();
-                            let handle = callback_handle.clone();
-                            callback_handle.run_on_main_thread(move || {
-                                if let Some(settings) = handle.try_state::<SettingsStore>()
-                                    && !settings.hello_lock().enabled()
-                                {
-                                    settings.mute_sender(tag, chrono::Utc::now().timestamp());
-                                    crate::settings_window::refresh(&handle);
-                                }
-                            })
-                        }
-                        ToastAction::Focus => {
-                            focus_from_banner(&callback_handle, account);
-                            Ok(())
-                        }
-                        ToastAction::Ignore => Ok(()),
-                    };
+                let duration = if action.as_deref() == Some(MUTE_SENDER) {
+                    args.as_ref().and_then(selected_duration)
+                } else {
+                    None
+                };
+                let result = match toast_action(
+                    action.as_deref(),
+                    code.as_deref(),
+                    mute_tag.as_deref(),
+                    duration,
+                ) {
+                    ToastAction::Copy(code) => {
+                        let code = code.to_owned();
+                        let handle = callback_handle.clone();
+                        callback_handle.run_on_main_thread(move || {
+                            if handle
+                                .try_state::<SettingsStore>()
+                                .is_some_and(|settings| settings.show_message_previews())
+                                && let Some(window) = account.window(&handle)
+                            {
+                                code_clipboard::copy(&window, &code);
+                            }
+                        })
+                    }
+                    ToastAction::Mute(tag, duration) => {
+                        let tag = tag.to_owned();
+                        let sender = sender.clone();
+                        let handle = callback_handle.clone();
+                        callback_handle.run_on_main_thread(move || {
+                            let now = chrono::Local::now();
+                            if let Some(settings) = handle.try_state::<SettingsStore>()
+                                && settings.show_message_previews()
+                                && (account == Account::Main || settings.second_enabled())
+                                && let Some(end) = duration.end(&now)
+                                && let Some(entry) = sender
+                                    .as_deref()
+                                    .and_then(|title| crate::mutes::Entry::new(account, title, end))
+                            {
+                                settings.mute_sender(tag, entry, now.timestamp());
+                                crate::settings_window::refresh(&handle);
+                            }
+                        })
+                    }
+                    ToastAction::Focus => {
+                        focus_from_banner(&callback_handle, account);
+                        Ok(())
+                    }
+                    ToastAction::Ignore => Ok(()),
+                };
                 if result.is_err() {
                     log::warn!("Could not schedule the notification action.");
                 }
@@ -210,6 +240,20 @@ pub fn show(
     if result.is_err() {
         log::warn!("Could not show a Windows notification.");
     }
+}
+
+#[cfg(windows)]
+fn selected_duration(args: &ToastActivatedEventArgs) -> Option<MuteDuration> {
+    let value = args
+        .UserInput()
+        .ok()?
+        .Lookup(&HSTRING::from(MUTE_DURATION))
+        .ok()?
+        .cast::<IPropertyValue>()
+        .ok()?
+        .GetString()
+        .ok()?;
+    MuteDuration::from_choice(&value.to_string_lossy())
 }
 
 #[cfg(not(windows))]
@@ -286,6 +330,7 @@ fn unread_toast(
         Account::Second => "unread-2",
     };
     make_toast(
+        locale,
         account,
         crate::locale::APP_NAME,
         &text,
@@ -305,6 +350,7 @@ fn notification_group(account: Account) -> &'static HSTRING {
 
 #[cfg(windows)]
 fn make_toast(
+    locale: Locale,
     account: Account,
     title: &str,
     body: &str,
@@ -325,10 +371,31 @@ fn make_toast(
     }
     if buttons.iter().any(Option::is_some) {
         let actions = xml.CreateElement(h!("actions"))?;
+        let duration_id = HSTRING::from(MUTE_DURATION);
+        if buttons
+            .iter()
+            .flatten()
+            .any(|&(_, action)| action == MUTE_SENDER)
+        {
+            let input = xml.CreateElement(h!("input"))?;
+            input.SetAttribute(h!("id"), &duration_id)?;
+            input.SetAttribute(h!("type"), h!("selection"))?;
+            input.SetAttribute(h!("defaultInput"), h!("hour"))?;
+            for (key, label, _) in MuteDuration::CHOICES {
+                let selection = xml.CreateElement(h!("selection"))?;
+                selection.SetAttribute(h!("id"), &HSTRING::from(key))?;
+                selection.SetAttribute(h!("content"), &HSTRING::from(locale.text(label)))?;
+                input.AppendChild(&selection)?;
+            }
+            actions.AppendChild(&input)?;
+        }
         for &(label, action) in buttons.iter().flatten() {
             let button = xml.CreateElement(h!("action"))?;
             button.SetAttribute(h!("content"), &HSTRING::from(label))?;
             button.SetAttribute(h!("arguments"), &HSTRING::from(action))?;
+            if action == MUTE_SENDER {
+                button.SetAttribute(h!("hint-inputId"), &duration_id)?;
+            }
             actions.AppendChild(&button)?;
         }
         xml.DocumentElement()?.AppendChild(&actions)?;
@@ -344,8 +411,8 @@ fn make_toast(
 #[cfg(test)]
 mod tests {
     use super::{
-        COPY_CODE, Locale, MUTE_SENDER, ToastAction, message_buttons, notification_code,
-        toast_action,
+        COPY_CODE, Locale, MUTE_SENDER, MuteDuration, ToastAction, message_buttons,
+        notification_code, toast_action,
     };
     use crate::accounts::Account;
 
@@ -359,7 +426,7 @@ mod tests {
             message_buttons(locale, preview.as_deref(), true),
             [
                 Some(("Code kopieren", COPY_CODE)),
-                Some(("1 Stunde stummschalten", MUTE_SENDER)),
+                Some(("Stummschalten", MUTE_SENDER)),
             ]
         );
         let redacted = notification_code(body, false);
@@ -369,23 +436,26 @@ mod tests {
         );
         assert_eq!(
             message_buttons(locale, None, true),
-            [None, Some(("1 Stunde stummschalten", MUTE_SENDER))]
+            [None, Some(("Stummschalten", MUTE_SENDER))]
         );
     }
 
     #[test]
     fn copies_only_the_in_memory_code_for_the_copy_action() {
-        assert_eq!(toast_action(None, Some("142653"), None), ToastAction::Focus);
         assert_eq!(
-            toast_action(Some(COPY_CODE), Some("142653"), None),
+            toast_action(None, Some("142653"), None, None),
+            ToastAction::Focus
+        );
+        assert_eq!(
+            toast_action(Some(COPY_CODE), Some("142653"), None, None),
             ToastAction::Copy("142653")
         );
         assert_eq!(
-            toast_action(Some(COPY_CODE), None, None),
+            toast_action(Some(COPY_CODE), None, None, None),
             ToastAction::Ignore
         );
         assert_eq!(
-            toast_action(Some("142653"), Some("724081"), None),
+            toast_action(Some("142653"), Some("724081"), None, None),
             ToastAction::Ignore
         );
     }
@@ -394,15 +464,24 @@ mod tests {
     fn mute_uses_only_the_sender_tag_from_the_toast_callback() {
         let tag = "0123456789abcdef";
         assert_eq!(
-            toast_action(Some(MUTE_SENDER), None, Some(tag)),
-            ToastAction::Mute(tag)
+            toast_action(
+                Some(MUTE_SENDER),
+                None,
+                Some(tag),
+                Some(MuteDuration::EightHours)
+            ),
+            ToastAction::Mute(tag, MuteDuration::EightHours)
         );
         assert_eq!(
-            toast_action(Some(MUTE_SENDER), None, None),
+            toast_action(Some(MUTE_SENDER), None, None, Some(MuteDuration::Hour)),
             ToastAction::Ignore
         );
         assert_eq!(
-            toast_action(Some(tag), None, Some(tag)),
+            toast_action(Some(MUTE_SENDER), None, Some(tag), None),
+            ToastAction::Ignore
+        );
+        assert_eq!(
+            toast_action(Some(tag), None, Some(tag), Some(MuteDuration::Hour)),
             ToastAction::Ignore
         );
     }
@@ -425,9 +504,10 @@ mod tests {
         let tag = super::sender_tag(Account::Main, "Example Sender");
         let buttons = [
             Some(("Copy & paste", COPY_CODE)),
-            Some(("Mute for 1 hour", MUTE_SENDER)),
+            Some(("Mute", MUTE_SENDER)),
         ];
         let first = super::make_toast(
+            Locale::English,
             Account::Main,
             "Example Sender",
             "<first preview>",
@@ -436,6 +516,7 @@ mod tests {
             super::Sound::default(),
         )?;
         let second = super::make_toast(
+            Locale::English,
             Account::Main,
             "TextPier",
             "New message",
@@ -450,6 +531,13 @@ mod tests {
         assert!(xml.contains("Copy &amp; paste"));
         assert!(xml.contains("arguments=\"copy-code\""));
         assert!(xml.contains("arguments=\"mute-sender\""));
+        assert!(xml.contains("type=\"selection\""));
+        assert!(xml.contains("defaultInput=\"hour\""));
+        assert!(xml.contains("hint-inputId=\"mute-duration\""));
+        for (key, label, _) in MuteDuration::CHOICES {
+            assert!(xml.contains(&format!("id=\"{key}\"")));
+            assert!(xml.contains(Locale::English.text(label)));
+        }
         assert!(!xml.contains(&tag));
         Ok(())
     }
@@ -494,7 +582,15 @@ mod tests {
 
         for sound in Sound::ALL {
             for toast in [
-                super::make_toast(Account::Main, "Example Sender", "Sample", None, &[], sound)?,
+                super::make_toast(
+                    Locale::English,
+                    Account::Main,
+                    "Example Sender",
+                    "Sample",
+                    None,
+                    &[],
+                    sound,
+                )?,
                 super::unread_toast(Locale::English, crate::accounts::Account::Main, 2, sound)?,
             ] {
                 let xml = toast.Content()?.GetXml()?.to_string_lossy();

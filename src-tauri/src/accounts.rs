@@ -8,11 +8,13 @@ use std::{
     time::Duration,
 };
 
+use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
 use crate::{bridge, locale::Locale, placement, settings::SettingsStore, tray};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Account {
     #[default]
     Main,
@@ -222,16 +224,21 @@ fn delete_second(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let root = crate::storage::profile_dir(app)?;
     validate_second_profile(&root)?;
     close_second(app)?;
-    // Let the closed WebView2 controller release its files.
-    for _ in 0..12 {
+    // Give the closed WebView2 controller time to release its files.
+    let removed = (0..12).any(|_| {
         if remove_second_profile(&root).is_ok() {
-            #[cfg(windows)]
-            crate::notify::clear_second_history(app);
-            return Ok(());
+            return true;
         }
         std::thread::sleep(Duration::from_millis(250));
+        false
+    });
+    if !removed {
+        remove_second_profile(&root)?;
     }
-    remove_second_profile(&root)?;
+    if let Some(settings) = app.try_state::<SettingsStore>() {
+        settings.clear_second_mutes();
+    }
+
     #[cfg(windows)]
     crate::notify::clear_second_history(app);
     Ok(())

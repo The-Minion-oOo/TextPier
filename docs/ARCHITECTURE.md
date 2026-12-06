@@ -34,7 +34,7 @@ The badge, tray icon and tooltip use the sum of both unread counts. The
 tooltip also shows each count. The fallback notification waits independently
 for each account. A second-account notification ends its title with ` (2)`
 and opens that window when clicked. Quiet hours and the preview setting apply
-to both. Sender tags keep one-hour mutes scoped to their account.
+to both. Sender tags keep mutes scoped to their account.
 
 ## Unread counts and notifications
 
@@ -88,10 +88,11 @@ even with previews off. Two conversations with the same title in one account
 share a tag. When the combined unread count drops to zero, Rust clears
 TextPier's notification history.
 
-**Mute for 1 hour** uses the same tag. Rust keeps the tag and expiry in
-settings across restarts. Muting suppresses the sender's toast and leaves the
-unread count alone. Settings shows the count of active mutes and an
-**Unmute all** action.
+**Mute** uses the same tag. The notification offers one hour, eight hours,
+08:00 the next morning or a permanent mute. Rust keeps the tag, sender title,
+account slot and expiry in settings across restarts. Muting suppresses the
+sender's toast and leaves the unread count alone. Settings shows the active
+mutes and offers **Unmute** and **Unmute all**.
 
 The WebView2 notification event covers page notifications created with
 `Notification()`. It does not expose persistent notifications created with

@@ -16,7 +16,14 @@
       <label><span data-label="notification_sound"></span><select data-setting="sound"></select></label>
       <label><span data-label="quiet_hours"></span><select data-setting="quiet-hours"></select></label>
       <p id="paused" hidden></p>
-      <div class="action"><span id="muted"></span><button type="button" data-action="unmute-all" data-label="unmute_all"></button></div>
+      <div class="muted" aria-labelledby="muted-heading">
+        <div class="action">
+          <h3 id="muted-heading" tabindex="-1" data-label="muted_conversations"></h3>
+          <button type="button" data-action="unmute-all" data-label="unmute_all"></button>
+        </div>
+        <p id="muted-none" data-label="muted_none"></p>
+        <ul id="muted-list"></ul>
+      </div>
     </section>
     <section aria-labelledby="window-heading">
       <h2 id="window-heading" data-label="settings_window"></h2>
