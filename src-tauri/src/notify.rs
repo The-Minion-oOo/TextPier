@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
 use crate::{quiet, settings::SettingsStore};
@@ -16,6 +17,44 @@ use windows::{
 const COPY_CODE: &str = "copy-code";
 #[cfg(any(windows, test))]
 const MUTE_SENDER: &str = "mute-sender";
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sound {
+    #[default]
+    WindowsDefault,
+    Message,
+    Silent,
+}
+
+impl Sound {
+    pub const ALL: [Self; 3] = [Self::WindowsDefault, Self::Message, Self::Silent];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::WindowsDefault => "sound_windows_default",
+            Self::Message => "sound_message",
+            Self::Silent => "sound_silent",
+        }
+    }
+
+    #[cfg(windows)]
+    fn audio_attribute(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::WindowsDefault => None,
+            Self::Message => Some(("src", "ms-winsoundevent:Notification.SMS")),
+            Self::Silent => Some(("silent", "true")),
+        }
+    }
+}
+
+pub fn sound(app: &AppHandle) -> Sound {
+    use tauri::Manager;
+
+    app.try_state::<SettingsStore>()
+        .map(|settings| settings.notification_sound())
+        .unwrap_or_default()
+}
 
 #[cfg(any(windows, test))]
 #[derive(Debug, PartialEq, Eq)]
@@ -114,7 +153,7 @@ pub fn show(
         let locale = Locale::current();
         let mute_tag = tag.as_ref().filter(|_| can_mute);
         let buttons = message_buttons(locale, code.as_deref(), mute_tag.is_some());
-        let toast = make_toast(title, body, tag.as_deref(), &buttons)?;
+        let toast = make_toast(title, body, tag.as_deref(), &buttons, sound(app))?;
         let mute_tag = tag.filter(|_| can_mute);
         // Windows receives action names without the code or sender tag in arguments.
         toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(
@@ -191,7 +230,7 @@ pub fn clear_history(app: &AppHandle) {
 pub fn show_unread(app: &AppHandle, increase: u32) {
     let handle = app.clone();
     let result = (|| {
-        let toast = unread_toast(Locale::current(), increase)?;
+        let toast = unread_toast(Locale::current(), increase, sound(app))?;
         toast.Activated(&TypedEventHandler::new(move |_, _| {
             focus_from_banner(&handle);
             Ok(())
@@ -204,13 +243,17 @@ pub fn show_unread(app: &AppHandle, increase: u32) {
 }
 
 #[cfg(windows)]
-fn unread_toast(locale: Locale, increase: u32) -> windows::core::Result<ToastNotification> {
+fn unread_toast(
+    locale: Locale,
+    increase: u32,
+    sound: Sound,
+) -> windows::core::Result<ToastNotification> {
     let text = if increase == 1 {
         locale.text("new_message").into()
     } else {
         locale.format("unread_messages", &[("count", &increase.to_string())])
     };
-    make_toast(crate::locale::APP_NAME, &text, Some("unread"), &[])
+    make_toast(crate::locale::APP_NAME, &text, Some("unread"), &[], sound)
 }
 
 #[cfg(windows)]
@@ -219,12 +262,18 @@ fn make_toast(
     body: &str,
     tag: Option<&str>,
     buttons: &[Option<(&str, &str)>],
+    sound: Sound,
 ) -> windows::core::Result<ToastNotification> {
     let xml = XmlDocument::new()?;
     xml.LoadXml(h!(r#"<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>"#))?;
     let nodes = xml.GetElementsByTagName(h!("text"))?;
     nodes.Item(0)?.SetInnerText(&HSTRING::from(title))?;
     nodes.Item(1)?.SetInnerText(&HSTRING::from(body))?;
+    if let Some((key, value)) = sound.audio_attribute() {
+        let audio = xml.CreateElement(h!("audio"))?;
+        audio.SetAttribute(&HSTRING::from(key), &HSTRING::from(value))?;
+        xml.DocumentElement()?.AppendChild(&audio)?;
+    }
     if buttons.iter().any(Option::is_some) {
         let actions = xml.CreateElement(h!("actions"))?;
         for &(label, action) in buttons.iter().flatten() {
@@ -327,8 +376,20 @@ mod tests {
             Some(("Copy & paste", COPY_CODE)),
             Some(("Mute for 1 hour", MUTE_SENDER)),
         ];
-        let first = super::make_toast("Example Sender", "<first preview>", Some(&tag), &buttons)?;
-        let second = super::make_toast("TextPier", "New message", Some(&tag), &[])?;
+        let first = super::make_toast(
+            "Example Sender",
+            "<first preview>",
+            Some(&tag),
+            &buttons,
+            super::Sound::default(),
+        )?;
+        let second = super::make_toast(
+            "TextPier",
+            "New message",
+            Some(&tag),
+            &[],
+            super::Sound::default(),
+        )?;
         assert_eq!(first.Tag()?, second.Tag()?);
         assert_eq!(first.Group()?.to_string_lossy(), "messages");
         let xml = first.Content()?.GetXml()?.to_string_lossy();
@@ -344,12 +405,36 @@ mod tests {
     #[test]
     fn unread_toasts_share_a_tag_and_have_no_preview_or_actions() -> windows::core::Result<()> {
         for (count, expected) in [(1, "New message"), (3, "3 unread messages")] {
-            let toast = super::unread_toast(Locale::English, count)?;
+            let toast = super::unread_toast(Locale::English, count, super::Sound::default())?;
             assert_eq!(toast.Tag()?.to_string_lossy(), "unread");
             assert_eq!(toast.Group()?.to_string_lossy(), "messages");
             let xml = toast.Content()?.GetXml()?.to_string_lossy();
             assert!(xml.contains(expected));
             assert!(!xml.contains("<actions"));
+        }
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn page_and_generic_toasts_share_the_sound_preference() -> windows::core::Result<()> {
+        use super::Sound;
+
+        for sound in Sound::ALL {
+            for toast in [
+                super::make_toast("Example Sender", "Sample", None, &[], sound)?,
+                super::unread_toast(Locale::English, 2, sound)?,
+            ] {
+                let xml = toast.Content()?.GetXml()?.to_string_lossy();
+                assert!(xml.contains("<visual>"));
+                match sound {
+                    Sound::WindowsDefault => assert!(!xml.contains("<audio")),
+                    Sound::Message => {
+                        assert!(xml.contains("src=\"ms-winsoundevent:Notification.SMS\""))
+                    }
+                    Sound::Silent => assert!(xml.contains("silent=\"true\"")),
+                }
+            }
         }
         Ok(())
     }

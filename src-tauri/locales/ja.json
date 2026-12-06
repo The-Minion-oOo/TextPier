@@ -1,4 +1,8 @@
 {
+  "notification_sound": "通知音",
+  "sound_windows_default": "Windows の既定値",
+  "sound_message": "メッセージ",
+  "sound_silent": "消音",
   "text_size": "文字サイズ",
   "mute_hour": "1 時間ミュート",
   "muted_conversations": "ミュート中の会話",

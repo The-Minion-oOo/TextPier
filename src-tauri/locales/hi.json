@@ -1,4 +1,8 @@
 {
+  "notification_sound": "सूचना की आवाज़",
+  "sound_windows_default": "Windows की डिफ़ॉल्ट ध्वनि",
+  "sound_message": "संदेश",
+  "sound_silent": "मौन",
   "text_size": "टेक्स्ट का आकार",
   "mute_hour": "1 घंटे के लिए म्यूट करें",
   "muted_conversations": "म्यूट की गई बातचीत",

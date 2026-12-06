@@ -39,7 +39,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 21 | One notification per conversation, cleared once read | [#109](https://github.com/The-Minion-oOo/TextPier/issues/109) | Done |
 | 22 | Mute a conversation for an hour | [#111](https://github.com/The-Minion-oOo/TextPier/issues/111) | Done |
 | 23 | Text size presets | [#113](https://github.com/The-Minion-oOo/TextPier/issues/113) | Done |
-| 24 | Choice of notification sound | — | Planned |
+| 24 | Choice of notification sound | [#115](https://github.com/The-Minion-oOo/TextPier/issues/115) | Done |
 | 25 | Taskbar jump list | — | Planned |
 | 26 | Unread dot on the tray icon | — | Planned |
 | 27 | Hide when Windows locks | — | Planned |

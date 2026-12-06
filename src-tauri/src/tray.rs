@@ -52,6 +52,7 @@ struct MenuChecks {
     quiet: QuietMenu,
     muted: MutedMenu,
     zoom: ZoomMenu,
+    sound: SoundMenu,
 }
 
 struct WindowMenu {
@@ -102,6 +103,10 @@ struct MutedMenu {
 #[derive(Clone)]
 struct ZoomMenu {
     choices: Vec<(CheckMenuItem<tauri::Wry>, zoom::Preset)>,
+}
+
+struct SoundMenu {
+    choices: Vec<(CheckMenuItem<tauri::Wry>, notify::Sound)>,
 }
 
 struct ShortcutMenu {
@@ -336,6 +341,45 @@ impl ZoomMenu {
     }
 }
 
+impl SoundMenu {
+    fn build(app: &AppHandle) -> tauri::Result<(Submenu<tauri::Wry>, Self)> {
+        let locale = Locale::current();
+        let menu = Submenu::new(app, locale.text("notification_sound"), true)?;
+        let active = notify::sound(app);
+        let mut choices = Vec::new();
+        for sound in notify::Sound::ALL {
+            let key = sound.label();
+            let item = CheckMenuItem::with_id(
+                app,
+                format!("sound-{key}"),
+                locale.text(key),
+                true,
+                sound == active,
+                None::<&str>,
+            )?;
+            menu.append(&item)?;
+            choices.push((item, sound));
+        }
+        Ok((menu, Self { choices }))
+    }
+
+    fn select(&self, app: &AppHandle, id: &str) {
+        if let Some((_, active)) = self
+            .choices
+            .iter()
+            .find(|(item, _)| item.id().as_ref() == id)
+            && let Some(settings) = app.try_state::<SettingsStore>()
+        {
+            settings.set_notification_sound(*active);
+            for (item, sound) in &self.choices {
+                if item.set_checked(sound == active).is_err() {
+                    log::warn!("Could not update the notification sound menu.");
+                }
+            }
+        }
+    }
+}
+
 pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle();
     let theme = TrayTheme::current();
@@ -412,6 +456,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             QUIT => app.exit(0),
             id if id.starts_with("shortcut-") => checks.hotkey.select(app, id),
             id if id.starts_with("text-size-") => checks.zoom.select(app, id),
+            id if id.starts_with("sound-") => checks.sound.select(app, id),
             id => checks.quiet.select(app, id),
         })
         .on_tray_icon_event(move |tray, event| {
@@ -522,6 +567,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
     let (quiet_hours, quiet) = QuietMenu::build(app)?;
     let (muted_conversations, muted) = MutedMenu::build(app)?;
     let (text_size, zoom) = ZoomMenu::build(app)?;
+    let (notification_sound, sound) = SoundMenu::build(app)?;
     let menu = Menu::with_items(
         app,
         &[
@@ -531,6 +577,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &keep_on_top,
             &PredefinedMenuItem::separator(app)?,
             &previews,
+            &notification_sound,
             &quiet_hours,
             &muted_conversations,
             &text_size,
@@ -575,6 +622,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             quiet,
             muted,
             zoom,
+            sound,
         },
     ))
 }

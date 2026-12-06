@@ -1,4 +1,8 @@
 {
+  "notification_sound": "Benachrichtigungston",
+  "sound_windows_default": "Windows-Standard",
+  "sound_message": "Nachricht",
+  "sound_silent": "Lautlos",
   "text_size": "Textgröße",
   "mute_hour": "1 Stunde stummschalten",
   "muted_conversations": "Stummgeschaltete Unterhaltungen",
