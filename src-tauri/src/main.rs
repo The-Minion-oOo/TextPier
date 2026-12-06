@@ -14,6 +14,7 @@ mod shortcut;
 mod tray;
 mod tray_theme;
 mod update;
+mod window_frame;
 
 use std::sync::{
     Arc, Mutex,
@@ -85,6 +86,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     }
     shortcut::restore(app.handle());
     let window = create_main_window(app)?;
+    window_frame::apply(&window);
     let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {
         log::warn!("Could not create the tray icon.");

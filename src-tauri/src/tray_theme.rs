@@ -159,7 +159,18 @@ mod windows {
         } else if message == WM_SETTINGCHANGE && unsafe { is_color_change(lparam) } {
             // The subclass keeps this data valid until removal on the window thread.
             let listener = unsafe { &*(data as *const Listener) };
-            let _ = super::queue_refresh(&listener.app, listener.tray_id);
+            let app = listener.app.clone();
+            let tray_id = listener.tray_id;
+            // Let Tao update the window's app theme before reading it for the title bar.
+            let result = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                super::refresh(&handle, tray_id);
+                if let Some(window) = handle.get_webview_window(crate::MAIN_WINDOW) {
+                    crate::window_frame::apply(&window);
+                }
+            });
+            return result;
         }
         // Forward the message so Windows and the webview can also handle it.
         unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }

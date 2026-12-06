@@ -19,6 +19,7 @@
   --code-bg: rgb(21 52 60 / 0.06);
   --header-bg: rgb(247 245 241 / 0.72);
   --win-bg: #ffffff;
+  --win-frame: #f4f2f3;
   --win-side: #f4f1ec;
   --bubble-in: #ece8e1;
   --bubble-out: #15343c;
@@ -54,6 +55,7 @@
     --code-bg: rgb(255 255 255 / 0.05);
     --header-bg: rgb(7 11 12 / 0.7);
     --win-bg: #11191b;
+    --win-frame: #211e21;
     --win-side: #0c1315;
     --bubble-in: #1d282b;
     --bubble-out: #ffd096;
@@ -87,6 +89,7 @@
   --code-bg: rgb(255 255 255 / 0.05);
   --header-bg: rgb(7 11 12 / 0.7);
   --win-bg: #11191b;
+  --win-frame: #211e21;
   --win-side: #0c1315;
   --bubble-in: #1d282b;
   --bubble-out: #ffd096;
@@ -308,7 +311,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   align-items: center;
   justify-content: space-between;
   padding-left: 12px;
-  background: var(--win-side);
+  background: var(--win-frame);
   border-bottom: 1px solid var(--border);
 }
 .win-title { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); }

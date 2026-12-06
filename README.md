@@ -68,6 +68,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Use a resizable compact window that stays above other apps, or keep the full-size window on top.
 - TextPier menus and dialogs follow your Windows display language. English, Spanish, French, German, Brazilian Portuguese, Italian, Japanese, Simplified Chinese and Hindi are available.
 - Keep your window position and size between launches and follow the Windows theme.
+- Use the Mica title bar on Windows 11 22H2 or later.
 
 ### Notifications
 
@@ -128,6 +129,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Open TextPier** or **Reload** | Open the window or reload Messages for Web. |
 | **Compact window** | Move a smaller window to the bottom-right of the current display and keep it on top. Turn this off to restore the previous layout. |
 | **Keep on top** | Keep the window above other apps at its current size. Compact mode always stays on top. |
+| **Mica title bar** | Use the Windows 11 backdrop on the title bar. On by default on Windows 11 22H2 or later. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
 | **Show or hide shortcut** | Choose the keys that show or hide TextPier, or choose **Off**. The default is <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>. |

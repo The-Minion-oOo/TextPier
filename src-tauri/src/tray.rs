@@ -15,7 +15,7 @@ use crate::{
     settings::{QuietPreferences, SettingsStore},
     shortcut::{self, HotkeyPreset},
     tray_theme::{self, TrayTheme},
-    update,
+    update, window_frame,
 };
 
 const TRAY_ID: &str = "textpier";
@@ -24,6 +24,7 @@ const RELOAD: &str = "reload";
 const PREVIEWS: &str = "message-previews";
 const COMPACT: &str = "compact-window";
 const KEEP_ON_TOP: &str = "keep-on-top";
+const MICA: &str = "mica-title-bar";
 const START_AT_LOGIN: &str = "start-at-login";
 const CHECK_UPDATES: &str = "check-updates";
 const AUTOMATIC_UPDATES: &str = "automatic-update-checks";
@@ -42,6 +43,7 @@ const QUIET_PRESETS: [(&str, Option<quiet::Hours>); 5] = [
 
 struct MenuChecks {
     previews: CheckMenuItem<tauri::Wry>,
+    mica: Option<CheckMenuItem<tauri::Wry>>,
     window: WindowMenu,
     hotkey: ShortcutMenu,
     start_at_login: CheckMenuItem<tauri::Wry>,
@@ -220,6 +222,7 @@ impl QuietMenu {
 pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle();
     let theme = TrayTheme::current();
+    tray_theme::install(window, TRAY_ID, theme);
     let icon = theme.icon()?;
     let (menu, checks) = build_menu(app)?;
     let login_check = checks.start_at_login.clone();
@@ -248,6 +251,15 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                 }
             }
             COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
+            MICA => {
+                if let Some(item) = &checks.mica
+                    && let Some(window) = app.get_webview_window(MAIN_WINDOW)
+                    && let Ok(enabled) = item.is_checked()
+                {
+                    app.state::<SettingsStore>().set_mica_title_bar(enabled);
+                    window_frame::apply(&window);
+                }
+            }
             PREVIEWS => {
                 if let (Some(settings), Ok(enabled)) = (
                     app.try_state::<SettingsStore>(),
@@ -306,7 +318,6 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             }
         })
         .build(app)?;
-    tray_theme::install(window, TRAY_ID, theme);
     Ok(())
 }
 
@@ -393,11 +404,26 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &quit,
         ],
     )?;
+    let mica = if window_frame::supports_mica() {
+        let mica = CheckMenuItem::with_id(
+            app,
+            MICA,
+            locale.text("mica_title_bar"),
+            true,
+            app.state::<SettingsStore>().mica_title_bar(),
+            None::<&str>,
+        )?;
+        menu.insert(&mica, 4)?;
+        Some(mica)
+    } else {
+        None
+    };
 
     Ok((
         menu,
         MenuChecks {
             previews,
+            mica,
             window: WindowMenu {
                 compact,
                 keep_on_top,

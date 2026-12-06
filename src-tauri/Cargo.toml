@@ -32,6 +32,7 @@ tempfile = "3"
 tauri-winrt-notification = "0.8.1"
 windows-sys = { version = "0.61", features = [
   "Win32_Globalization",
+  "Win32_Graphics_Dwm",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }

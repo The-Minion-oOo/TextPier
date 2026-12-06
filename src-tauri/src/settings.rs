@@ -29,6 +29,7 @@ pub struct Settings {
     pub hotkey: Option<HotkeyPreset>,
     pub automatic_update_checks: bool,
     pub last_update_check: Option<u64>,
+    pub mica_title_bar: bool,
     #[serde(flatten)]
     pub quiet: QuietPreferences,
     #[serde(flatten)]
@@ -43,6 +44,7 @@ impl Default for Settings {
             hotkey: Some(HotkeyPreset::default()),
             automatic_update_checks: true,
             last_update_check: None,
+            mica_title_bar: true,
             quiet: QuietPreferences::default(),
             window: WindowPreferences::default(),
         }
@@ -147,6 +149,19 @@ impl SettingsStore {
             .unwrap_or_default()
     }
 
+    pub fn mica_title_bar(&self) -> bool {
+        self.current
+            .lock()
+            .is_ok_and(|settings| settings.mica_title_bar)
+    }
+
+    pub fn set_mica_title_bar(&self, enabled: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.mica_title_bar = enabled;
+            self.persist(&settings);
+        }
+    }
+
     pub fn set_window_preferences(&self, preferences: WindowPreferences) {
         if let Ok(mut settings) = self.current.lock() {
             settings.window = preferences;
@@ -223,6 +238,7 @@ mod tests {
         assert!(!settings.tray_hint_shown);
         assert_eq!(settings.hotkey, Some(HotkeyPreset::default()));
         assert!(settings.automatic_update_checks);
+        assert!(settings.mica_title_bar);
         assert!(settings.last_update_check.is_none());
         Ok(())
     }
@@ -234,6 +250,7 @@ mod tests {
         store.set_message_previews(false);
         store.set_hotkey(Some(HotkeyPreset::CtrlAltM));
         store.set_automatic_update_checks(false);
+        store.set_mica_title_bar(false);
         store.record_update_check(123);
         assert!(store.take_tray_hint());
         assert!(!store.take_tray_hint());
@@ -242,6 +259,7 @@ mod tests {
         assert!(!reopened.show_message_previews());
         assert_eq!(reopened.hotkey(), Some(HotkeyPreset::CtrlAltM));
         assert_eq!(reopened.update_preferences(), (false, Some(123)));
+        assert!(!reopened.mica_title_bar());
         assert!(!reopened.take_tray_hint());
         assert_eq!(fs::read_dir(directory.path())?.count(), 1);
         Ok(())
