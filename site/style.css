@@ -446,9 +446,15 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   border-radius: 5px;
   background: var(--code-bg);
 }
+.toast-duration {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  background: var(--surface-solid);
+}
 .toast-duration::after {
   content: "";
-  display: inline-block;
   margin-inline-start: 8px;
   border: 4px solid transparent;
   border-top-color: currentColor;
