@@ -17,8 +17,20 @@ const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const VALUE_NAME: &str = "TextPier";
 
 #[cfg(windows)]
-pub fn is_enabled() -> io::Result<bool> {
-    current_value().map(|value| value.is_some())
+pub fn is_enabled(app: &tauri::AppHandle) -> io::Result<bool> {
+    let value = current_value()?;
+    if crate::storage::is_portable(app) {
+        return launch_command().map(|command| value.as_ref() == Some(&command));
+    }
+    Ok(value.is_some())
+}
+
+#[cfg(windows)]
+fn launch_command() -> io::Result<OsString> {
+    let mut command = OsString::from("\"");
+    command.push(std::env::current_exe()?);
+    command.push(format!("\" {START_HIDDEN}"));
+    Ok(command)
 }
 
 #[cfg(windows)]
@@ -37,12 +49,9 @@ fn current_value() -> io::Result<Option<OsString>> {
 pub fn set_enabled(enabled: bool) -> io::Result<()> {
     let user = RegKey::predef(HKEY_CURRENT_USER);
     if enabled {
-        let mut command = OsString::from("\"");
-        command.push(std::env::current_exe()?);
-        command.push(format!("\" {START_HIDDEN}"));
         user.create_subkey(RUN_KEY)?
             .0
-            .set_value(VALUE_NAME, &command)
+            .set_value(VALUE_NAME, &launch_command()?)
     } else {
         match user
             .open_subkey_with_flags(RUN_KEY, KEY_SET_VALUE)
@@ -65,7 +74,7 @@ pub fn quote_existing_entry() -> io::Result<()> {
 }
 
 #[cfg(not(windows))]
-pub fn is_enabled() -> io::Result<bool> {
+pub fn is_enabled(_: &tauri::AppHandle) -> io::Result<bool> {
     Ok(false)
 }
 

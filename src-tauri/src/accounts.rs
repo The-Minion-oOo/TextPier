@@ -125,7 +125,7 @@ fn open_second(app: &AppHandle, show: bool) -> Result<(), Box<dyn std::error::Er
         if std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_some() {
             return Err(io::Error::other("A shared WebView2 profile override is active.").into());
         }
-        let root = app.path().app_local_data_dir()?;
+        let root = crate::storage::profile_dir(app)?;
         validate_second_profile(&root)?;
         let window = crate::create_messages_window(app, Account::Second)?;
         // WebView2 creation stays off the GUI thread. Native window setup goes back to it.
@@ -184,9 +184,7 @@ fn refresh_controls(app: &AppHandle) {
 }
 
 pub fn has_second_profile(app: &AppHandle) -> bool {
-    app.path()
-        .app_local_data_dir()
-        .is_ok_and(|root| Account::Second.profile(&root).is_dir())
+    crate::storage::profile_dir(app).is_ok_and(|root| Account::Second.profile(&root).is_dir())
 }
 
 pub fn remove_second(app: &AppHandle) {
@@ -216,7 +214,7 @@ pub fn remove_second(app: &AppHandle) {
 }
 
 fn delete_second(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let root = app.path().app_local_data_dir()?;
+    let root = crate::storage::profile_dir(app)?;
     validate_second_profile(&root)?;
     close_second(app)?;
     // Let the closed WebView2 controller release its files.

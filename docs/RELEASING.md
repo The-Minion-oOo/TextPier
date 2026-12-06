@@ -23,22 +23,24 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    ```
 
 4. Wait for the [release workflow](../.github/workflows/release.yml).
-   The build matrix checks the tag and builds an MSI and setup executable
+   The build matrix checks the tag and builds an MSI, setup executable and portable ZIP
    for x64 and ARM64 with a read-only token. The ARM64 runner installs the
    setup, checks the installed binary and starts TextPier. Only the tagged
    build step receives the repository secret
    `TAURI_SIGNING_PRIVATE_KEY` and an empty
-   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. It uploads the installers and the
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. It uploads the installers, ZIPs and the
    setup executables' `.sig` files. Keep a private backup of the signing key
    outside the repository.
    The `release` job writes `latest.json` and `SHA256SUMS.txt`, attests all
-   four installers and the manifest, then attaches the files to a draft.
+   four installers, both portable ZIPs and the manifest, then attaches the
+   files to a draft.
 5. Download all draft assets. Check the filenames, versions and release
    notes. Confirm `latest.json` lists the release version, the setup
    executable's GitHub download URL and signature for both
    `windows-x86_64` and `windows-aarch64`, and the tagged changelog's bullets.
-   Verify the checksums and the attestations for all installers and the
-   manifest using the [install guide](INSTALL.md#download-and-check).
+   Verify the checksums and the attestations for all installers, ZIPs and the
+   manifest using the [install guide](INSTALL.md#download-and-check). Check
+   that each ZIP contains only `textpier.exe` and `portable.txt`.
 6. Publish the draft as Latest after those checks pass. Download the public
    files without signing in and verify their checksums again. Close the
    issue and record the release and any outstanding
@@ -56,3 +58,16 @@ its `InstallerUrl` and verified `InstallerSha256` from `SHA256SUMS.txt`.
 Run `winget validate packaging/winget/` and test the local
 manifest on a test Windows user. Submit the verified manifests to the
 [winget package repository](https://github.com/microsoft/winget-pkgs).
+
+## Update the Scoop manifest
+
+After publishing, put the verified public ZIPs and `SHA256SUMS.txt` in the
+same folder. Generate `bucket/textpier.json` for the release record.
+
+```powershell
+node tools/check-release.mjs --write-scoop-manifest vX.Y.Z path-to-release-files
+```
+
+Check both URLs and hashes. If Scoop is installed, query the new version
+with its [checkver script](https://github.com/ScoopInstaller/Scoop/wiki/App-Manifest-Autoupdate).
+The manifest preserves the portable `data` folder between Scoop updates.

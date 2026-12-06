@@ -10,6 +10,9 @@ the app.
   `%LOCALAPPDATA%\io.github.theminionooo.textpier` on Windows. TextPier writes
   local diagnostic logs in the `logs` subfolder. Its log messages omit URLs
   and message contents.
+- A portable copy keeps its settings, WebView2 profiles and logs in the
+  `data` folder beside `textpier.exe`. Quit TextPier and delete that
+  folder to remove its local data.
 - **Second account** uses a separate WebView2 profile under
   `%LOCALAPPDATA%\io.github.theminionooo.textpier\profiles\second`.
   Turning off the second account keeps that profile. Choose

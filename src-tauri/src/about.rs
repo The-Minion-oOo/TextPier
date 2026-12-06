@@ -346,7 +346,7 @@ fn data(app: &AppHandle, locale: Locale) -> Data {
         )
     };
     let state_text = |on| locale.text(if on { "about_on" } else { "off" }).to_owned();
-    let login = autostart::is_enabled()
+    let login = autostart::is_enabled(app)
         .map(state_text)
         .unwrap_or_else(|_| unknown.into());
     let mica = if window_frame::supports_mica() {

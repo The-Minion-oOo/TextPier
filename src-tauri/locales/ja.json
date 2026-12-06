@@ -89,6 +89,8 @@
   "version_available": "TextPier {version} を利用できます。現在のバージョンは {current} です。",
   "whats_new": "新機能と変更点：",
   "update_question": "今すぐインストールしますか？ TextPier が再起動します。",
+  "portable_login_warning": "Windows はこのフォルダーから TextPier を起動します。フォルダーを移動した場合は、ログイン時の起動を有効にし直してください。",
+  "portable_update_question": "リリースページを開いて新しいポータブル ZIP をダウンロードしますか？",
   "install": "インストール",
   "later": "後で",
   "release_notes": "リリースノート",

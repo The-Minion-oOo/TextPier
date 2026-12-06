@@ -89,6 +89,8 @@
   "version_available": "TextPier {version} 已发布。你当前使用的是 {current}。",
   "whats_new": "更新内容：",
   "update_question": "现在安装吗？TextPier 将重新启动。",
+  "portable_login_warning": "Windows 将从此文件夹启动 TextPier。移动文件夹后，请重新启用登录时启动。",
+  "portable_update_question": "打开发布页面以下载新的便携版 ZIP？",
   "install": "安装",
   "later": "稍后",
   "release_notes": "发行说明",

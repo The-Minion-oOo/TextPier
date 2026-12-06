@@ -89,6 +89,8 @@
   "version_available": "TextPier {version} उपलब्ध है। आपका मौजूदा वर्शन {current} है।",
   "whats_new": "नया क्या है:",
   "update_question": "अभी इंस्टॉल करें? TextPier फिर से शुरू होगा।",
+  "portable_login_warning": "Windows इस फ़ोल्डर से TextPier शुरू करेगा। फ़ोल्डर ले जाने पर लॉगिन पर शुरू करने का विकल्प फिर चालू करें।",
+  "portable_update_question": "नया पोर्टेबल ZIP डाउनलोड करने के लिए रिलीज़ पेज खोलें?",
   "install": "इंस्टॉल करें",
   "later": "बाद में",
   "release_notes": "रिलीज़ नोट",

@@ -83,7 +83,20 @@ jobs:
           $setup = Join-Path $package.target_directory "$env:RUST_TARGET/release/bundle/nsis/TextPier_${version}_arm64-setup.exe"
           ./tools/check-arm64-setup.ps1 -Installer $setup
       # - name: Sign Windows installers
-      # Sign both packages here before computing their checksums.
+      # Sign Windows binaries before packaging the portable ZIPs and computing checksums.
+      - name: Build portable ZIP
+        env:
+          RUST_TARGET: ${{ matrix.target }}
+          BUNDLE_ARCH: ${{ matrix.arch }}
+        run: |
+          $metadata = cargo metadata --locked --no-deps --format-version 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $package = $metadata | ConvertFrom-Json
+          $version = ($package.packages | Where-Object name -eq 'textpier').version
+          $target = Join-Path $package.target_directory "$env:RUST_TARGET/release"
+          $exe = Join-Path $target 'textpier.exe'
+          $zip = Join-Path $target "bundle/TextPier_${version}_$($env:BUNDLE_ARCH)_portable.zip"
+          ./tools/package-portable.ps1 -Executable $exe -Archive $zip
       - name: Stage installers and update signature
         if: github.event_name == 'push'
         env:
@@ -97,8 +110,9 @@ jobs:
           $target = Join-Path ($metadata | ConvertFrom-Json).target_directory "$env:RUST_TARGET/release/bundle"
           $msi = Join-Path $target "msi/TextPier_${version}_$($env:BUNDLE_ARCH)_en-US.msi"
           $nsis = Join-Path $target "nsis/TextPier_${version}_$($env:BUNDLE_ARCH)-setup.exe"
+          $portable = Join-Path $target "TextPier_${version}_$($env:BUNDLE_ARCH)_portable.zip"
           New-Item -ItemType Directory -Path release-assets | Out-Null
-          Copy-Item -LiteralPath $msi, $nsis, "$nsis.sig" -Destination release-assets
+          Copy-Item -LiteralPath $msi, $nsis, "$nsis.sig", $portable -Destination release-assets
       - name: Upload release files
         if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -136,12 +150,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node tools/write-checksums.mjs release-assets
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Attest the installers and update manifest
+      - name: Attest the installers, ZIPs and update manifest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             release-assets/*.msi
             release-assets/*.exe
+            release-assets/*.zip
             release-assets/latest.json
           create-storage-record: false
       - name: Create draft release
@@ -154,6 +169,7 @@ jobs:
             "release-assets/TextPier_${version}_${arch}_en-US.msi"
             "release-assets/TextPier_${version}_${arch}-setup.exe"
             "release-assets/TextPier_${version}_${arch}-setup.exe.sig"
+            "release-assets/TextPier_${version}_${arch}_portable.zip"
           }
           gh release create $env:RELEASE_TAG @files release-assets/latest.json release-assets/SHA256SUMS.txt `
             --repo $env:GITHUB_REPOSITORY --verify-tag --draft `

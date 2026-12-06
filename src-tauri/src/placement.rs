@@ -292,7 +292,10 @@ fn set_background(window: &WebviewWindow, theme: Theme) {
 
 fn legacy_layout(window: &WebviewWindow) -> Option<NormalLayout> {
     let app = window.app_handle();
-    let path = app.path().app_config_dir().ok()?.join(app.filename());
+    if crate::storage::is_portable(app) {
+        return None;
+    }
+    let path = crate::storage::settings_dir(app).ok()?.join(app.filename());
     let file = File::open(path).ok()?;
     let mut layouts: std::collections::HashMap<String, LegacyLayout> =
         serde_json::from_reader(BufReader::new(file)).ok()?;
