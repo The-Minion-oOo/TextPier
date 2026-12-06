@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 205" role="img" aria-labelledby="title">
+  <title id="title">TextPier private working set on Windows runners by release, in MB</title>
+  <style>
+    svg { --surface:#f7f5f1; --text:#183038; --line:#bbc9c9; --x64:#246e7e; --arm:#96421c; }
+    @media (prefers-color-scheme: dark) { svg { --surface:#121c20; --text:#edf2f4; --line:#567076; --x64:#7dd4df; --arm:#ffb588; } }
+    text { fill:var(--text); font:12px "Segoe UI",sans-serif; }
+    line { stroke:var(--line); }
+    polyline { fill:none; stroke-width:2; }
+    polyline.x64 { stroke:var(--x64); }
+    polyline.arm64 { stroke:var(--arm); }
+    circle.x64 { fill:var(--x64); }
+    circle.arm64 { fill:var(--arm); }
+  </style>
+  <rect width="600" height="205" rx="12" fill="var(--surface)"/>
+  <text x="20" y="26">Private working set (MB)</text>
+  <circle class="x64" cx="455" cy="22" r="4"/><text x="466" y="26">x64</text>
+  <circle class="arm64" cx="520" cy="22" r="4"/><text x="531" y="26">ARM64</text>
+  <line x1="58" x2="570" y1="50" y2="50"/><text x="21" y="54">50</text>
+  <line x1="58" x2="570" y1="170" y2="170"/><text x="33" y="174">0</text>
+  <polyline class="x64" points=""/>
+  <polyline class="arm64" points=""/>
+</svg>

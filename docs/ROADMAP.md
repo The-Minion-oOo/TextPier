@@ -54,6 +54,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 36 | Clear cache and reload | [#147](https://github.com/The-Minion-oOo/TextPier/issues/147) | Done |
 | 37 | Open log folder | [#149](https://github.com/The-Minion-oOo/TextPier/issues/149) | Done |
 | 38 | README feature pictures and a shared website illustration | [#156](https://github.com/The-Minion-oOo/TextPier/issues/156) | Done |
+| 39 | Measure memory in About and publish release benchmarks | [#158](https://github.com/The-Minion-oOo/TextPier/issues/158) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →

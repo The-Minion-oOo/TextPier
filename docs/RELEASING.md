@@ -34,6 +34,8 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    The `release` job writes `latest.json` and `SHA256SUMS.txt`, attests all
    four installers, both portable ZIPs and the manifest, then attaches the
    files to a draft.
+   The `measure` job uploads one memory record for each architecture as a
+   workflow artifact.
 5. Download all draft assets. Check the filenames, versions and release
    notes. Confirm `latest.json` lists the release version, the setup
    executable's GitHub download URL and signature for both
@@ -45,6 +47,21 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    files without signing in and verify their checksums again. Close the
    issue and record the release and any outstanding
    [manual checks](VALIDATION.md) in the validation guide.
+
+## Record the memory readings
+
+Add both `measure` artifacts to [the memory data](performance/memory.json)
+in the release documentation pull request, newest release first. Compare
+TextPier with the previous release on the same runner image. If the
+headline figure rose by more than 15%, wait for review before merging the
+documentation update. Run `node tools/render-memory.mjs` to refresh the
+[table and chart](PERFORMANCE.md) and the README.
+
+To measure a published version again, run the Release workflow manually
+with its release tag as the version input. Include a check to run
+`tools/measure-memory.ps1 -Running` after a normal day of use in the
+installed-build issue. Add paired readings to the data file with the source
+`my PC, phone paired` when I have them.
 
 ## Update the winget manifests
 

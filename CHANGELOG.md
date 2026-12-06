@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Show memory in use in About TextPier.
+
 ## v0.5.0 — 2026-12-06
 
 - Move preferences into a Settings window.

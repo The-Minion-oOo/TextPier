@@ -200,6 +200,12 @@ I use Windows' WebView2 runtime, so there's no bundled browser. TextPier has no 
 WebView2 keeps your pairing and browsing data on your PC. TextPier keeps no separate message history.
 Windows may retain notification previews in Notification Center.
 
+<!-- memory-summary:start -->
+
+[Memory measurements](docs/PERFORMANCE.md) compare TextPier with the Edge app on the same runner.
+
+<!-- memory-summary:end -->
+
 ### How it works
 
 ```mermaid

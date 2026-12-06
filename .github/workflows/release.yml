@@ -7,9 +7,16 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published release tag to measure
+        required: true
+        type: string
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -119,6 +126,73 @@ jobs:
         with:
           name: textpier-windows-installers-${{ matrix.arch }}
           path: release-assets/
+          if-no-files-found: error
+
+  measure:
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && needs.build.result == 'success')) }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            arch: x64
+          - runner: windows-11-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the built setup
+        if: github.event_name == 'push'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: textpier-windows-installers-${{ matrix.arch }}
+          path: memory-setup/
+      - name: Download the published setup
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ inputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+$') { throw 'Use a release tag such as v0.5.0.' }
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:RELEASE_TAG"
+          $name = "TextPier_$($env:RELEASE_TAG.Substring(1))_$($env:ARCH)-setup.exe"
+          $contents = (Invoke-WebRequest "$base/SHA256SUMS.txt").Content
+          if ($contents -is [byte[]]) { $contents = [Text.Encoding]::UTF8.GetString($contents) }
+          $sums = $contents -split '\r?\n'
+          $entry = @($sums | Where-Object { $_ -cmatch ('^[a-fA-F0-9]{64}  ' + [regex]::Escape($name) + '$') })
+          if (!$entry -and $env:ARCH -eq 'arm64' -and [version]$env:RELEASE_TAG.Substring(1) -lt [version]'0.4.0') {
+            'This release predates ARM64 setups.'
+            return
+          }
+          if ($entry.Count -ne 1) { throw 'The release is missing the setup checksum.' }
+          New-Item -ItemType Directory -Path memory-setup | Out-Null
+          Invoke-WebRequest "$base/$name" -OutFile "memory-setup/$name"
+          if ((Get-FileHash -LiteralPath "memory-setup/$name").Hash -ne $entry[0].Substring(0, 64)) {
+            throw 'The published setup checksum does not match.'
+          }
+      - name: Measure TextPier and Edge
+        id: benchmark
+        env:
+          RUNNER_LABEL: ${{ matrix.runner }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          if (!(Test-Path -LiteralPath memory-setup)) { return }
+          $setup = @(Get-ChildItem -LiteralPath memory-setup -Filter "*_${env:ARCH}-setup.exe" -File)
+          if ($setup.Count -ne 1) { throw 'Expected one setup for this architecture.' }
+          ./tools/measure-memory.ps1 -Installer $setup[0].FullName -Runner $env:RUNNER_LABEL -Output memory.json
+          'recorded=true' >> $env:GITHUB_OUTPUT
+      - name: Upload the memory record
+        if: steps.benchmark.outputs.recorded == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textpier-memory-${{ matrix.arch }}
+          path: memory.json
           if-no-files-found: error
 
   release:

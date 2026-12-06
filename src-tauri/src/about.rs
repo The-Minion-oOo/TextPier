@@ -44,6 +44,7 @@ const LABELS: &[&str] = &[
     "about_windows_build",
     "about_architecture",
     "about_webview_version",
+    "about_memory",
     "about_website",
     "release_notes",
     "about_changelog",
@@ -57,13 +58,14 @@ const LABELS: &[&str] = &[
     "start_at_login",
     "mica_title_bar",
 ];
-const DETAILS: [(&str, &str); 6] = [
+const DETAILS: [(&str, &str); 7] = [
     ("about_app_version", "version"),
     ("about_windows_edition", "windows_edition"),
     ("about_windows_version", "windows_version"),
     ("about_windows_build", "windows_build"),
     ("about_architecture", "architecture"),
     ("about_webview_version", "webview_version"),
+    ("about_memory", "memory"),
 ];
 
 type Data = BTreeMap<&'static str, String>;
@@ -313,6 +315,11 @@ fn data(app: &AppHandle, locale: Locale) -> Data {
             "webview_version",
             tauri::webview_version()
                 .map_or_else(|_| unknown.into(), |value| clean_text(&value, 48, false)),
+        ),
+        (
+            "memory",
+            crate::memory::private_working_set()
+                .map_or_else(|| unknown.into(), crate::memory::megabytes),
         ),
         (
             "release_url",
