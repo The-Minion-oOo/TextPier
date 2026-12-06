@@ -49,14 +49,17 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.4.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.4.0)
-on 2026-12-06 (UTC). The public downloads match `SHA256SUMS.txt`. The four
-installers, two portable ZIPs and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47654974141).
-Both updater signatures match the public setups and the public key built
-into TextPier. The live manifest lists the two architectures and the
-tagged changelog. The Windows on Arm runner installed the ARM64 setup and
-started TextPier with WebView2.
+I published [TextPier v0.5.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.0)
+on 2026-12-06 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
+portable ZIPs and `latest.json` have attestations from the
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47686695645).
+Both updater signatures match the public setups and the key built into
+TextPier. The Windows on Arm runner installed the ARM64 setup and launched
+TextPier with WebView2.
+
+I haven't checked v0.5.0 on my PC with my phone paired. The Settings lock,
+mute picker, taskbar preview and cache reload checks are in the
+[v0.5.0 checklist](https://github.com/The-Minion-oOo/TextPier/issues/142).
 
 I haven't tested v0.4.0 on my PC with two accounts paired. The Windows
 Hello PIN, second-account and portable startup checks are in the
