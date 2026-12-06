@@ -3,12 +3,14 @@ use std::ffi::OsStr;
 use tauri::{AppHandle, Manager};
 
 use crate::{
-    MAIN_WINDOW, focus_existing_window, placement, quiet, settings::SettingsStore, tray, update,
+    MAIN_WINDOW, accounts, focus_existing_window, placement, quiet, settings::SettingsStore, tray,
+    update,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Task {
     Open,
+    OpenSecond,
     Compact,
     PauseHour,
     CheckUpdates,
@@ -16,8 +18,9 @@ pub enum Task {
 }
 
 impl Task {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 6] = [
         Self::Open,
+        Self::OpenSecond,
         Self::Compact,
         Self::PauseHour,
         Self::CheckUpdates,
@@ -27,6 +30,7 @@ impl Task {
     fn argument(self) -> &'static str {
         match self {
             Self::Open => "--jump=open",
+            Self::OpenSecond => "--jump=open-second",
             Self::Compact => "--jump=compact",
             Self::PauseHour => "--jump=pause-hour",
             Self::CheckUpdates => "--jump=check-updates",
@@ -38,6 +42,7 @@ impl Task {
     fn label(self) -> &'static str {
         match self {
             Self::Open => "open",
+            Self::OpenSecond => "open_second",
             Self::Compact => "compact",
             Self::PauseHour => "pause_hour",
             Self::CheckUpdates => "check_updates",
@@ -48,6 +53,11 @@ impl Task {
     pub fn run(self, app: &AppHandle) {
         match self {
             Self::Open => focus_existing_window(app),
+            Self::OpenSecond => {
+                if accounts::second_enabled(app) {
+                    accounts::set_second(app, true, true);
+                }
+            }
             Self::Compact => {
                 if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
                     if placement::toggle_compact(&window).is_err() {
@@ -70,6 +80,13 @@ impl Task {
             Self::Quit => app.exit(0),
         }
     }
+}
+
+#[cfg(any(windows, test))]
+fn visible_tasks(second: bool) -> impl Iterator<Item = Task> {
+    Task::ALL
+        .into_iter()
+        .filter(move |task| *task != Task::OpenSecond || second)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -134,12 +151,12 @@ mod windows_tasks {
         }
     }
 
-    pub fn refresh(id: &str) {
+    pub fn refresh(id: &str, second: bool) {
         if cfg!(debug_assertions) {
             return;
         }
-        let result =
-            std::env::current_exe().is_ok_and(|exe| publish(id, &exe, Locale::current()).is_ok());
+        let result = std::env::current_exe()
+            .is_ok_and(|exe| publish(id, &exe, Locale::current(), second).is_ok());
         if !result {
             log::warn!("Could not refresh the Windows taskbar tasks.");
         }
@@ -161,7 +178,7 @@ mod windows_tasks {
         }
     }
 
-    fn publish(id: &str, exe: &Path, locale: Locale) -> windows::core::Result<()> {
+    fn publish(id: &str, exe: &Path, locale: Locale, second: bool) -> windows::core::Result<()> {
         let _apartment = Apartment::open()?;
         let id = HSTRING::from(id);
         let path = HSTRING::from(exe.as_os_str());
@@ -171,7 +188,7 @@ mod windows_tasks {
                 CoCreateInstance(&DestinationList, None, CLSCTX_INPROC_SERVER)?;
             let tasks: IObjectCollection =
                 CoCreateInstance(&EnumerableObjectCollection, None, CLSCTX_INPROC_SERVER)?;
-            for task in Task::ALL {
+            for task in super::visible_tasks(second) {
                 let link = task_link(&path, task, locale)?;
                 tasks.AddObject(&link)?;
             }
@@ -255,6 +272,12 @@ pub use windows_tasks::{assign_app_id, refresh};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lists_the_second_account_task_only_while_enabled() {
+        assert!(!visible_tasks(false).any(|task| task == Task::OpenSecond));
+        assert!(visible_tasks(true).any(|task| task == Task::OpenSecond));
+    }
 
     #[test]
     fn accepts_only_single_known_tasks_and_the_normal_launch_modes() {

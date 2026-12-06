@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-use crate::{quiet, settings::SettingsStore};
+use crate::{accounts::Account, quiet, settings::SettingsStore};
 
 #[cfg(any(windows, test))]
 use crate::locale::Locale;
@@ -108,23 +108,23 @@ pub fn is_quiet(settings: &SettingsStore) -> bool {
 }
 
 #[cfg(windows)]
-fn focus_from_banner(app: &AppHandle) {
-    let handle = app.clone();
-    if app
-        .run_on_main_thread(move || crate::focus_existing_window(&handle))
-        .is_err()
-    {
-        log::warn!("Could not restore the window after a notification click.");
-    }
+fn focus_from_banner(app: &AppHandle, account: Account) {
+    crate::focus_account(app, account);
 }
 
-pub fn sender_tag(sender: &str) -> String {
+pub fn sender_tag(account: Account, sender: &str) -> String {
     use sha2::{Digest, Sha256};
     use std::fmt::Write;
 
     // Use the 16-character tag limit supported by the desktop toast API.
     let mut tag = String::with_capacity(16);
-    for byte in Sha256::digest(sender.as_bytes()).iter().take(8) {
+    let mut hash = Sha256::new();
+    if account == Account::Second {
+        // Keep the first account's saved mute tags compatible.
+        hash.update(b"second\0");
+    }
+    hash.update(sender.as_bytes());
+    for byte in hash.finalize().iter().take(8) {
         let _ = write!(&mut tag, "{byte:02x}");
     }
     tag
@@ -133,13 +133,14 @@ pub fn sender_tag(sender: &str) -> String {
 #[cfg(windows)]
 pub fn show(
     app: &AppHandle,
+    account: Account,
     tag: Option<String>,
     title: &str,
     body: &str,
     code: Option<String>,
     can_mute: bool,
 ) {
-    use crate::{MAIN_WINDOW, code_clipboard};
+    use crate::code_clipboard;
     use tauri::Manager;
 
     if app
@@ -153,7 +154,7 @@ pub fn show(
         let locale = Locale::current();
         let mute_tag = tag.as_ref().filter(|_| can_mute);
         let buttons = message_buttons(locale, code.as_deref(), mute_tag.is_some());
-        let toast = make_toast(title, body, tag.as_deref(), &buttons, sound(app))?;
+        let toast = make_toast(account, title, body, tag.as_deref(), &buttons, sound(app))?;
         let mute_tag = tag.filter(|_| can_mute);
         // Windows receives action names without the code or sender tag in arguments.
         toast.Activated(&TypedEventHandler::<ToastNotification, IInspectable>::new(
@@ -173,7 +174,7 @@ pub fn show(
                                 if handle
                                     .try_state::<SettingsStore>()
                                     .is_some_and(|settings| settings.show_message_previews())
-                                    && let Some(window) = handle.get_webview_window(MAIN_WINDOW)
+                                    && let Some(window) = account.window(&handle)
                                 {
                                     code_clipboard::copy(&window, &code);
                                 }
@@ -191,7 +192,7 @@ pub fn show(
                             })
                         }
                         ToastAction::Focus => {
-                            focus_from_banner(&callback_handle);
+                            focus_from_banner(&callback_handle, account);
                             Ok(())
                         }
                         ToastAction::Ignore => Ok(()),
@@ -210,7 +211,16 @@ pub fn show(
 }
 
 #[cfg(not(windows))]
-pub fn show(_: &AppHandle, _: Option<String>, _: &str, _: &str, _: Option<String>, _: bool) {}
+pub fn show(
+    _: &AppHandle,
+    _: Account,
+    _: Option<String>,
+    _: &str,
+    _: &str,
+    _: Option<String>,
+    _: bool,
+) {
+}
 
 #[cfg(windows)]
 fn deliver(app: &AppHandle, toast: &ToastNotification) -> windows::core::Result<()> {
@@ -229,12 +239,25 @@ pub fn clear_history(app: &AppHandle) {
 }
 
 #[cfg(windows)]
-pub fn show_unread(app: &AppHandle, increase: u32) {
+pub fn clear_second_history(app: &AppHandle) {
+    let cleared = ToastNotificationManager::History().and_then(|history| {
+        history.RemoveGroupWithId(
+            notification_group(Account::Second),
+            &HSTRING::from(&app.config().identifier),
+        )
+    });
+    if cleared.is_err() {
+        log::warn!("Could not clear second account notifications.");
+    }
+}
+
+#[cfg(windows)]
+pub fn show_unread(app: &AppHandle, account: Account, increase: u32) {
     let handle = app.clone();
     let result = (|| {
-        let toast = unread_toast(Locale::current(), increase, sound(app))?;
+        let toast = unread_toast(Locale::current(), account, increase, sound(app))?;
         toast.Activated(&TypedEventHandler::new(move |_, _| {
-            focus_from_banner(&handle);
+            focus_from_banner(&handle, account);
             Ok(())
         }))?;
         deliver(app, &toast)
@@ -247,6 +270,7 @@ pub fn show_unread(app: &AppHandle, increase: u32) {
 #[cfg(windows)]
 fn unread_toast(
     locale: Locale,
+    account: Account,
     increase: u32,
     sound: Sound,
 ) -> windows::core::Result<ToastNotification> {
@@ -255,11 +279,31 @@ fn unread_toast(
     } else {
         locale.format("unread_messages", &[("count", &increase.to_string())])
     };
-    make_toast(crate::locale::APP_NAME, &text, Some("unread"), &[], sound)
+    let tag = match account {
+        Account::Main => "unread",
+        Account::Second => "unread-2",
+    };
+    make_toast(
+        account,
+        crate::locale::APP_NAME,
+        &text,
+        Some(tag),
+        &[],
+        sound,
+    )
+}
+
+#[cfg(windows)]
+fn notification_group(account: Account) -> &'static HSTRING {
+    match account {
+        Account::Main => h!("messages"),
+        Account::Second => h!("messages-2"),
+    }
 }
 
 #[cfg(windows)]
 fn make_toast(
+    account: Account,
     title: &str,
     body: &str,
     tag: Option<&str>,
@@ -269,6 +313,7 @@ fn make_toast(
     let xml = XmlDocument::new()?;
     xml.LoadXml(h!(r#"<toast><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>"#))?;
     let nodes = xml.GetElementsByTagName(h!("text"))?;
+    let title = format!("{title}{}", account.suffix());
     nodes.Item(0)?.SetInnerText(&HSTRING::from(title))?;
     nodes.Item(1)?.SetInnerText(&HSTRING::from(body))?;
     if let Some((key, value)) = sound.audio_attribute() {
@@ -289,7 +334,7 @@ fn make_toast(
     let toast = ToastNotification::CreateToastNotification(&xml)?;
     if let Some(tag) = tag {
         toast.SetTag(&HSTRING::from(tag))?;
-        toast.SetGroup(h!("messages"))?;
+        toast.SetGroup(notification_group(account))?;
     }
     Ok(toast)
 }
@@ -300,6 +345,7 @@ mod tests {
         COPY_CODE, Locale, MUTE_SENDER, ToastAction, message_buttons, notification_code,
         toast_action,
     };
+    use crate::accounts::Account;
 
     #[test]
     fn offers_message_actions_only_for_visible_previews() {
@@ -362,9 +408,10 @@ mod tests {
     #[test]
     fn sender_tags_are_stable_distinct_and_contain_only_the_hash() {
         let sender = "Example Sender";
-        let tag = super::sender_tag(sender);
-        assert_eq!(tag, super::sender_tag(sender));
-        assert_ne!(tag, super::sender_tag("Another Sender"));
+        let tag = super::sender_tag(Account::Main, sender);
+        assert_eq!(tag, super::sender_tag(Account::Main, sender));
+        assert_ne!(tag, super::sender_tag(Account::Main, "Another Sender"));
+        assert_ne!(tag, super::sender_tag(Account::Second, sender));
         assert_eq!(tag.len(), 16);
         assert!(tag.bytes().all(|byte| byte.is_ascii_hexdigit()));
         assert!(!tag.contains(sender));
@@ -373,12 +420,13 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn page_toasts_keep_the_sender_tag_and_escape_preview_text() -> windows::core::Result<()> {
-        let tag = super::sender_tag("Example Sender");
+        let tag = super::sender_tag(Account::Main, "Example Sender");
         let buttons = [
             Some(("Copy & paste", COPY_CODE)),
             Some(("Mute for 1 hour", MUTE_SENDER)),
         ];
         let first = super::make_toast(
+            Account::Main,
             "Example Sender",
             "<first preview>",
             Some(&tag),
@@ -386,6 +434,7 @@ mod tests {
             super::Sound::default(),
         )?;
         let second = super::make_toast(
+            Account::Main,
             "TextPier",
             "New message",
             Some(&tag),
@@ -407,13 +456,32 @@ mod tests {
     #[test]
     fn unread_toasts_share_a_tag_and_have_no_preview_or_actions() -> windows::core::Result<()> {
         for (count, expected) in [(1, "New message"), (3, "3 unread messages")] {
-            let toast = super::unread_toast(Locale::English, count, super::Sound::default())?;
+            let toast = super::unread_toast(
+                Locale::English,
+                crate::accounts::Account::Main,
+                count,
+                super::Sound::default(),
+            )?;
             assert_eq!(toast.Tag()?.to_string_lossy(), "unread");
             assert_eq!(toast.Group()?.to_string_lossy(), "messages");
             let xml = toast.Content()?.GetXml()?.to_string_lossy();
             assert!(xml.contains(expected));
             assert!(!xml.contains("<actions"));
         }
+        let second = super::unread_toast(
+            Locale::English,
+            crate::accounts::Account::Second,
+            1,
+            super::Sound::default(),
+        )?;
+        assert_eq!(second.Tag()?.to_string_lossy(), "unread-2");
+        assert!(
+            second
+                .Content()?
+                .GetXml()?
+                .to_string_lossy()
+                .contains("TextPier (2)")
+        );
         Ok(())
     }
 
@@ -424,8 +492,8 @@ mod tests {
 
         for sound in Sound::ALL {
             for toast in [
-                super::make_toast("Example Sender", "Sample", None, &[], sound)?,
-                super::unread_toast(Locale::English, 2, sound)?,
+                super::make_toast(Account::Main, "Example Sender", "Sample", None, &[], sound)?,
+                super::unread_toast(Locale::English, crate::accounts::Account::Main, 2, sound)?,
             ] {
                 let xml = toast.Content()?.GetXml()?.to_string_lossy();
                 assert!(xml.contains("<visual>"));

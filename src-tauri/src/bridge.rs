@@ -7,7 +7,7 @@ use std::{
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::{
-    MAIN_WINDOW,
+    accounts::Account,
     locale::{APP_NAME, Locale},
     nav, notify,
     settings::SettingsStore,
@@ -45,12 +45,22 @@ impl NotificationBucket {
 }
 
 pub(crate) fn from_messages(window: &WebviewWindow) -> bool {
-    let allowed = window.label() == MAIN_WINDOW
-        && window.url().is_ok_and(|url| nav::is_messages_origin(&url));
-    if !allowed {
+    messages_account(window).is_some()
+}
+
+fn messages_account(window: &WebviewWindow) -> Option<Account> {
+    let account = window
+        .url()
+        .ok()
+        .and_then(|url| allowed_account(window.label(), &url));
+    if account.is_none() {
         log::debug!("Ignored a page command outside Messages for Web.");
     }
-    allowed
+    account
+}
+
+fn allowed_account(label: &str, url: &tauri::Url) -> Option<Account> {
+    Account::from_label(label).filter(|_| nav::is_messages_origin(url))
 }
 
 fn clamp_count(count: u32) -> u32 {
@@ -59,27 +69,38 @@ fn clamp_count(count: u32) -> u32 {
 
 #[tauri::command]
 pub fn set_unread(window: WebviewWindow, count: u32) {
-    if from_messages(&window) {
+    if let Some(account) = messages_account(&window) {
         let count = clamp_count(count);
-        update_unread(&window, count);
+        tray::set_unread(window.app_handle(), account, count);
         #[cfg(windows)]
-        crate::unread_fallback::observe(&window, count);
+        crate::unread_fallback::observe(&window, account, count);
     }
 }
 
 pub fn update_unread(window: &WebviewWindow, count: u32) {
-    #[cfg(windows)]
+    if let Some(account) = Account::from_label(window.label()) {
+        tray::set_unread(window.app_handle(), account, count);
+    }
+}
+
+#[cfg(not(windows))]
+pub fn refresh_badges(_: &AppHandle) {}
+
+#[cfg(windows)]
+pub fn refresh_badges(app: &AppHandle) {
+    let count = tray::total_unread(app);
+    let icon = (count != 0).then(|| {
+        let (width, height, pixels) = crate::badge::badge_rgba(count);
+        tauri::image::Image::new_owned(pixels, width, height)
+    });
+    for window in Account::ALL
+        .into_iter()
+        .filter_map(|account| account.window(app))
     {
-        let icon = (count != 0).then(|| {
-            let (width, height, pixels) = crate::badge::badge_rgba(count);
-            tauri::image::Image::new_owned(pixels, width, height)
-        });
-        if window.set_overlay_icon(icon).is_err() {
+        if window.set_overlay_icon(icon.clone()).is_err() {
             log::warn!("Could not update the unread badge.");
         }
     }
-
-    tray::set_unread(window.app_handle(), count);
 }
 
 #[tauri::command]
@@ -89,11 +110,14 @@ pub fn notify(
     body: String,
     settings: State<'_, SettingsStore>,
 ) {
-    if !from_messages(&window) || !allows_notification(&window, &settings) {
+    let Some(account) = messages_account(&window) else {
+        return;
+    };
+    if !allows_notification(&window, &settings) {
         return;
     }
     let sender = clean_text(&title, MAX_TITLE, false);
-    let tag = notify::sender_tag(&sender);
+    let tag = notify::sender_tag(account, &sender);
     let muted = settings.is_sender_muted(&tag, chrono::Utc::now().timestamp());
     let app = window.app_handle();
     let now = Instant::now();
@@ -103,7 +127,7 @@ pub fn notify(
 
     // A muted page notification still accounts for its unread rise.
     #[cfg(windows)]
-    crate::unread_fallback::record_page_toast(app, now);
+    crate::unread_fallback::record_page_toast(app, account, now);
     if muted {
         return;
     }
@@ -112,6 +136,7 @@ pub fn notify(
     let code = notify::notification_code(&body, show_previews);
     notify::show(
         app,
+        account,
         Some(tag),
         title,
         &body,
@@ -179,6 +204,35 @@ pub(crate) fn clean_text(input: &str, limit: usize, allow_newline: bool) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_two_messages_windows_get_the_two_messages_commands()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let capability: serde_json::Value =
+            serde_json::from_str(include_str!("../capabilities/remote.json"))?;
+        assert_eq!(capability["local"], false);
+        assert_eq!(capability["windows"], serde_json::json!(["main", "second"]));
+        assert_eq!(
+            capability["permissions"],
+            serde_json::json!(["allow-set-unread", "allow-notify"])
+        );
+        assert_eq!(
+            capability["remote"]["urls"],
+            serde_json::json!(["https://messages.google.com/*"])
+        );
+        let messages = tauri::Url::parse("https://messages.google.com/web")?;
+        assert_eq!(allowed_account("main", &messages), Some(Account::Main));
+        assert_eq!(allowed_account("second", &messages), Some(Account::Second));
+        assert_eq!(allowed_account("about", &messages), None);
+        assert_eq!(
+            allowed_account(
+                "second",
+                &tauri::Url::parse("https://accounts.google.com/")?
+            ),
+            None
+        );
+        Ok(())
+    }
 
     fn format_notification(locale: Locale, title: &str, body: &str) -> (String, String) {
         let sender = clean_text(title, MAX_TITLE, false);

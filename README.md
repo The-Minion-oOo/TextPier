@@ -63,6 +63,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 - Close the window to keep TextPier in the tray. Select **Quit TextPier** to exit.
 - Launch TextPier again to focus the existing window.
+- Open **Second account** from the tray to pair a different phone or sign in with another Google account.
 - Choose a global shortcut to show or hide TextPier from any app.
 - See the tray icon switch when the Windows taskbar changes between light and dark.
 - Use a resizable compact window that stays above other apps, or keep the full-size window on top.
@@ -135,12 +136,14 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | Item | Action |
 | --- | --- |
 | Left-click the tray icon | Show or hide the window. Right-click to open the menu. |
-| **Open TextPier** or **Reload** | Open the window or reload Messages for Web. |
-| **Compact window** | Move a smaller window to the bottom-right of the current display and keep it on top. Turn this off to restore the previous layout. |
-| **Keep on top** | Keep the window above other apps at its current size. Compact mode always stays on top. |
+| **Open TextPier** or **Reload** | Open or reload the last-used Messages window. |
+| **Compact window** | Move the last-used window to the bottom-right of its display and keep it on top. Turn this off to restore its previous layout. |
+| **Keep on top** | Keep the last-used window above other apps. Compact mode always stays on top. |
 | **Mica title bar** | Use the Windows 11 backdrop on the title bar. On by default on Windows 11 22H2 or later. |
 | **Hide when Windows locks** | Hide the window on lock. On by default. When you return, open it from the tray or with your shortcut. |
 | **Lock with Windows Hello** | Require Windows Hello at launch, after 5 or 15 minutes hidden or idle, or every time the window opens. Keeps message previews off while enabled. |
+| **Second account** | Open or close the second window. Turning it off keeps the pairing. |
+| **Remove second account data…** | Close the second window and delete its local pairing and browsing data after you confirm. |
 | **Show message previews** | Show or hide the sender and text in new notifications. |
 | **Notification sound** | Choose **Windows default**, **Message** or **Silent**. Silent keeps the toast visible. |
 | **Quiet hours** | Choose a daily range, pause for one hour or until 08:00 tomorrow. Select the active pause again to end it. |
@@ -158,7 +161,8 @@ size for the current page. <kbd>Ctrl</kbd>+<kbd>0</kbd> and **Reload** restore
 the size saved in the tray menu.
 
 Right-click TextPier's taskbar button to open the app, switch compact mode,
-pause notifications for one hour, check for updates or quit.
+pause notifications for one hour, check for updates or quit. When the second
+account is enabled, choose **Open second account** from the same menu.
 
 ## Pair your phone
 

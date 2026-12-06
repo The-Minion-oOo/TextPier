@@ -7,12 +7,17 @@ APIs and runs no proxy or backend. WebView2 stores the local session under
 `%LOCALAPPDATA%\io.github.theminionooo.textpier`. The app writes warnings to
 the `logs` subfolder and omits requested URLs and account data.
 
+The second account uses `profiles/second` inside the local app data directory
+for its own WebView2 session. **Remove second account data…** closes that
+window and deletes only its profile after confirmation.
+
 ## Page access
 
 The [Messages capability](../src-tauri/capabilities/remote.json) grants
 `allow-set-unread` and `allow-notify` to `https://messages.google.com/*` in the
-`main` window. Each command also checks the current webview origin. The
-injected script watches the page title and forwards notifications the page
+`main` and `second` windows. Each command also checks the window label and
+the current webview origin. The injected script watches the page title and
+forwards notifications the page
 already requests.
 
 The app caps the unread count at 999, the notification title at 120 characters
@@ -120,7 +125,7 @@ Top-level WebView2 navigations use HTTPS on the default port for
 `messages.google.com`, `accounts.google.com` and its subdomains,
 `accounts.youtube.com`, and `consent.google.com`. This rule applies to
 top-level navigation and new windows. Google controls frames inside its page.
-New-window requests reuse the main window for allowed destinations. If a
+New-window requests reuse the requesting window for allowed destinations. If a
 disallowed top-level page starts loading, TextPier sends the window to Messages.
 
 When a top-level request comes from a Google sign-in page, TextPier returns

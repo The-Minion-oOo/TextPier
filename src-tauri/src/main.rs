@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod about;
+mod accounts;
 mod autostart;
 #[cfg(any(windows, test))]
 mod badge;
@@ -35,7 +36,9 @@ use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{App, AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_log::{Target, TargetKind};
 
-const MAIN_WINDOW: &str = "main";
+use accounts::Account;
+
+const MAIN_WINDOW: &str = Account::Main.label();
 const MESSAGES_URL: &str = "https://messages.google.com/web";
 const MY_ACCOUNT_URL: &str = "https://myaccount.google.com/";
 const START_HIDDEN: &str = "--minimized";
@@ -57,6 +60,7 @@ fn main() -> tauri::Result<()> {
                 // Read the previous layout without replacing it with compact bounds.
                 .with_state_flags(tauri_plugin_window_state::StateFlags::empty())
                 .skip_initial_state(MAIN_WINDOW)
+                .skip_initial_state(Account::Second.label())
                 .build(),
         )
         .plugin(
@@ -71,20 +75,26 @@ fn main() -> tauri::Result<()> {
         .setup(setup)
         .build(tauri::generate_context!())?
         .run(|app, event| {
-            if let tauri::RunEvent::ExitRequested { .. } = event
-                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
-            {
-                placement::save(&window);
+            if let tauri::RunEvent::ExitRequested { .. } = event {
+                for window in Account::ALL
+                    .into_iter()
+                    .filter_map(|account| account.window(app))
+                {
+                    placement::save(&window);
+                }
             }
             #[cfg(windows)]
             if matches!(event, tauri::RunEvent::Exit) {
                 code_clipboard::clear_on_exit(app);
             }
             #[cfg(windows)]
-            if matches!(event, tauri::RunEvent::Exit)
-                && let Some(window) = app.get_webview_window(MAIN_WINDOW)
-            {
-                tray_theme::uninstall(&window);
+            if matches!(event, tauri::RunEvent::Exit) {
+                for window in Account::ALL
+                    .into_iter()
+                    .filter_map(|account| account.window(app))
+                {
+                    tray_theme::uninstall(&window);
+                }
             }
         });
     Ok(())
@@ -101,12 +111,17 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(windows)]
     jump_list::assign_app_id(&app.config().identifier);
     app.manage(settings::SettingsStore::open(app.path().app_config_dir()?));
+    app.manage(accounts::Active::default());
+    app.manage(placement::NormalState::default());
+    app.manage(tray::TrayUnread::default());
     #[cfg(windows)]
     app.manage(code_clipboard::CopiedCode::default());
     #[cfg(windows)]
-    app.manage(Mutex::new(unread_fallback::UnreadFallback::default()));
+    app.manage(Mutex::new([
+        unread_fallback::UnreadFallback::default(),
+        unread_fallback::UnreadFallback::default(),
+    ]));
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
-    app.manage(Mutex::new(nav::SignInReturns::default()));
     app.manage(Mutex::new(nav::ExternalLinks::default()));
     app.manage(update::CheckState::default());
     #[cfg(windows)]
@@ -114,21 +129,24 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         log::warn!("Could not check the previous start at login entry.");
     }
     shortcut::restore(app.handle());
-    let window = create_main_window(app)?;
+    let window = create_messages_window(app.handle(), Account::Main)?;
     hello::start(&window);
-    zoom::apply_saved(&window);
-    window_frame::apply(&window);
+    prepare_messages_window(&window);
     let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {
         log::warn!("Could not create the tray icon.");
     }
 
-    tray::handle_close(&window);
-    placement::prepare(&window);
     #[cfg(windows)]
-    jump_list::refresh(&app.config().identifier);
+    jump_list::refresh(
+        &app.config().identifier,
+        accounts::second_enabled(app.handle()),
+    );
     if !tray_ready || matches!(launch, Launch::Normal | Launch::Ignore) {
         focus_existing_window(app.handle());
+    }
+    if accounts::second_enabled(app.handle()) && launch != Launch::Task(Task::OpenSecond) {
+        accounts::set_second(app.handle(), true, matches!(launch, Launch::Normal));
     }
     if let Launch::Task(task) = launch {
         task.run(app.handle());
@@ -139,19 +157,30 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::error::Error>> {
-    let profile = app.path().app_local_data_dir()?;
-    let handle = app.handle().clone();
+fn prepare_messages_window(window: &tauri::WebviewWindow) {
+    zoom::apply_saved(window);
+    window_frame::apply(window);
+    tray::handle_close(window);
+    placement::prepare(window);
+}
+
+fn create_messages_window(
+    app: &AppHandle,
+    account: Account,
+) -> Result<tauri::WebviewWindow, Box<dyn std::error::Error>> {
+    let profile = account.profile(&app.path().app_local_data_dir()?);
+    let handle = app.clone();
     let navigation_handle = handle.clone();
     let on_google_sign_in = Arc::new(AtomicBool::new(false));
     let navigation_source = Arc::clone(&on_google_sign_in);
+    let sign_in_returns = Mutex::new(nav::SignInReturns::default());
 
     let window = WebviewWindowBuilder::new(
         app,
-        MAIN_WINDOW,
+        account.label(),
         WebviewUrl::External(Url::parse(MESSAGES_URL)?),
     )
-    .title(locale::APP_NAME)
+    .title(format!("{}{}", locale::APP_NAME, account.suffix()))
     .inner_size(1100.0, 780.0)
     .min_inner_size(placement::MIN_WIDTH, placement::MIN_HEIGHT)
     .center()
@@ -163,8 +192,11 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
     .on_navigation(move |url| {
         keep_in_app_or_dispatch(
             &navigation_handle,
+            account,
             url,
-            navigation_source.load(Ordering::Relaxed),
+            navigation_source
+                .load(Ordering::Relaxed)
+                .then_some(&sign_in_returns),
         )
     })
     .on_page_load(move |window, payload| {
@@ -172,7 +204,7 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
             return;
         }
         #[cfg(windows)]
-        unread_fallback::reset(window.app_handle());
+        unread_fallback::reset(window.app_handle(), account);
         let url = payload.url();
         on_google_sign_in.store(nav::is_google_sign_in(url), Ordering::Relaxed);
         if !nav::is_messages_origin(url) {
@@ -180,37 +212,43 @@ fn create_main_window(app: &App) -> Result<tauri::WebviewWindow, Box<dyn std::er
         }
         // Canceled follow-ups never start loading.
         if !nav::is_allowed_in_app(url) {
-            return_to_messages(window.app_handle());
+            return_to_messages(window.app_handle(), account);
         }
     })
     .on_new_window(move |url, _| {
-        if keep_in_app_or_dispatch(&handle, &url, false) {
-            navigate_main_window(&handle, url);
+        if keep_in_app_or_dispatch(&handle, account, &url, None) {
+            navigate_messages_window(&handle, account, url);
         }
         NewWindowResponse::Deny
     })
     .build()?;
 
-    #[cfg(windows)]
-    {
-        let handle = window.app_handle().clone();
-        window.on_window_event(move |event| {
-            if matches!(event, tauri::WindowEvent::Focused(true)) {
-                unread_fallback::cancel(&handle);
-            }
-        });
-    }
+    let handle = window.app_handle().clone();
+    window.on_window_event(move |event| {
+        if matches!(event, tauri::WindowEvent::Focused(true)) {
+            accounts::mark_active(&handle, account);
+            #[cfg(windows)]
+            unread_fallback::cancel(&handle, account);
+        }
+    });
 
     Ok(window)
 }
 
-fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url, from_google_sign_in: bool) -> bool {
+fn keep_in_app_or_dispatch(
+    app: &AppHandle,
+    account: Account,
+    url: &Url,
+    sign_in: Option<&Mutex<nav::SignInReturns>>,
+) -> bool {
     if nav::is_allowed_in_app(url) {
         return true;
     }
 
-    if nav::should_return_after_sign_in(url, from_google_sign_in) {
-        handle_sign_in_follow_up(app);
+    if let Some(sign_in) = sign_in
+        && nav::should_return_after_sign_in(url, true)
+    {
+        handle_sign_in_follow_up(app, account, sign_in);
     } else {
         open_in_browser(app, url);
     }
@@ -218,17 +256,17 @@ fn keep_in_app_or_dispatch(app: &AppHandle, url: &Url, from_google_sign_in: bool
     false
 }
 
-fn handle_sign_in_follow_up(app: &AppHandle) {
-    let action = app
-        .try_state::<Mutex<nav::SignInReturns>>()
-        .and_then(|returns| {
-            returns
-                .lock()
-                .ok()
-                .map(|mut window| window.next(Instant::now()))
-        });
+fn handle_sign_in_follow_up(
+    app: &AppHandle,
+    account: Account,
+    sign_in: &Mutex<nav::SignInReturns>,
+) {
+    let action = sign_in
+        .lock()
+        .ok()
+        .map(|mut window| window.next(Instant::now()));
     match action {
-        Some(nav::SignInFollowUp::ReturnToMessages) => return_to_messages(app),
+        Some(nav::SignInFollowUp::ReturnToMessages) => return_to_messages(app, account),
         Some(nav::SignInFollowUp::OpenInBrowser) => {
             log::warn!("Google sign-in follow-ups repeated. Opening My Account in the browser.");
             match Url::parse(MY_ACCOUNT_URL) {
@@ -265,38 +303,42 @@ fn open_in_browser(app: &AppHandle, url: &Url) {
     }
 }
 
-fn return_to_messages(app: &AppHandle) {
+fn return_to_messages(app: &AppHandle, account: Account) {
     match Url::parse(MESSAGES_URL) {
-        Ok(url) => navigate_main_window(app, url),
+        Ok(url) => navigate_messages_window(app, account, url),
         Err(_) => log::warn!("Could not read the Messages address."),
     }
 }
 
-fn navigate_main_window(app: &AppHandle, url: Url) {
+fn navigate_messages_window(app: &AppHandle, account: Account, url: Url) {
     let app = app.clone();
     // Queue navigation after WebView2 finishes the current navigation or popup callback.
     tauri::async_runtime::spawn(async move {
         let handle = app.clone();
         if app
             .run_on_main_thread(move || {
-                if let Some(window) = handle.get_webview_window(MAIN_WINDOW)
+                if let Some(window) = account.window(&handle)
                     && window.navigate(url).is_err()
                 {
-                    log::warn!("Could not navigate the main window.");
+                    log::warn!("Could not navigate the Messages window.");
                 }
             })
             .is_err()
         {
-            log::warn!("Could not schedule navigation in the main window.");
+            log::warn!("Could not schedule navigation in the Messages window.");
         }
     });
 }
 
 fn focus_existing_window(app: &AppHandle) {
+    focus_account(app, Account::Main);
+}
+
+fn focus_account(app: &AppHandle, account: Account) {
     let handle = app.clone();
     if app
         .run_on_main_thread(move || {
-            if let Some(window) = handle.get_webview_window(MAIN_WINDOW) {
+            if let Some(window) = account.window(&handle) {
                 hello::check_open(&window);
             }
         })
@@ -306,16 +348,16 @@ fn focus_existing_window(app: &AppHandle) {
     }
 }
 
-fn show_main_window(window: &tauri::WebviewWindow) {
+fn show_messages_window(window: &tauri::WebviewWindow) {
     if window.show().is_err() {
-        log::warn!("Could not show the main window.");
+        log::warn!("Could not show the Messages window.");
     } else {
         tray::refresh_theme(window.app_handle());
     }
     if window.unminimize().is_err() {
-        log::warn!("Could not restore the main window.");
+        log::warn!("Could not restore the Messages window.");
     }
     if window.set_focus().is_err() {
-        log::warn!("Could not focus the main window.");
+        log::warn!("Could not focus the Messages window.");
     }
 }
