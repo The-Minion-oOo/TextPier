@@ -1,10 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { relativeReleaseLinks } from './check-docs.mjs';
 
 const stableVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/;
 const updateEndpoint = 'https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json';
+const releaseDownloads = 'https://github.com/The-Minion-oOo/TextPier/releases/download';
 const releaseEndpoint = 'https://api.github.com/repos/The-Minion-oOo/TextPier/releases/latest';
 const releaseHeading = /^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*$/;
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -48,6 +49,27 @@ export function updateNotes(changelog, tag) {
     throw new Error('Add at least one change under ' + tag + ' in CHANGELOG.md.');
   }
   return bullets.join('\n');
+}
+
+export function updateManifest(tag, changelog, readSignature, publishedAt) {
+  const version = tag?.slice(1);
+  if (!tag?.startsWith('v') || !stableVersion.test(version)) {
+    throw new Error('Supply a stable release tag to build latest.json.');
+  }
+  const platforms = {};
+  for (const [platform, architecture] of [
+    ['windows-x86_64', 'x64'],
+    ['windows-aarch64', 'arm64'],
+  ]) {
+    const setup = 'TextPier_' + version + '_' + architecture + '-setup.exe';
+    const signature = readSignature(setup);
+    if (!signature?.trim()) throw new Error('The updater signature is missing for ' + setup + '.');
+    platforms[platform] = {
+      url: releaseDownloads + '/' + tag + '/' + setup,
+      signature,
+    };
+  }
+  return { version, notes: updateNotes(changelog, tag), pub_date: publishedAt, platforms };
 }
 
 export function checkRelease({ manifest, config, changelog, readNotes, readWinget, publishedVersion, tag }) {
@@ -147,10 +169,20 @@ async function run(tag) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const [argument, tag] = process.argv.slice(2);
+    const [argument, tag, assetDirectory] = process.argv.slice(2);
     if (argument === '--update-notes') {
       if (!tag) throw new Error('Supply a release tag to print update notes.');
       console.log(updateNotes(read('CHANGELOG.md'), tag));
+    } else if (argument === '--write-update-manifest') {
+      if (!assetDirectory) throw new Error('Supply the directory holding the installers.');
+      const manifest = updateManifest(tag, read('CHANGELOG.md'), (setup) => {
+        if (!existsSync(path.join(assetDirectory, setup))) {
+          throw new Error('The update setup is missing for ' + setup + '.');
+        }
+        const signature = path.join(assetDirectory, setup + '.sig');
+        return existsSync(signature) ? readFileSync(signature, 'utf8') : undefined;
+      }, new Date().toISOString());
+      writeFileSync(path.join(assetDirectory, 'latest.json'), JSON.stringify(manifest, null, 2) + '\n');
     } else {
       console.log('Release checks pass for v' + await run(argument) + '.');
     }

@@ -9,13 +9,14 @@ const { runInNewContext } = require('node:vm');
 let checkRelease;
 let latestPublishedVersion;
 let updateNotes;
+let updateManifest;
 const updaterConfig = {
   pubkey: 'sample-public-key',
   endpoints: ['https://github.com/The-Minion-oOo/TextPier/releases/latest/download/latest.json'],
 };
 
 before(async () => {
-  ({ checkRelease, latestPublishedVersion, updateNotes } = await import('../check-release.mjs'));
+  ({ checkRelease, latestPublishedVersion, updateNotes, updateManifest } = await import('../check-release.mjs'));
 });
 
 function check(overrides = {}) {
@@ -37,6 +38,38 @@ test('inherits the Cargo version when the Tauri override is absent', () => {
     config: { version: '0.1.0', plugins: { updater: updaterConfig } },
     tag: 'v0.1.0',
   }), '0.1.0');
+});
+
+test('publishes a separate setup URL and signature for each Windows architecture', () => {
+  const tag = 'v0.4.0';
+  const changelog = '## v0.4.0 — 2026-12-06\n\n- Add ARM64 installers.';
+  const publishedAt = '2026-12-06T12:00:00.000Z';
+  const signatures = {
+    'TextPier_0.4.0_x64-setup.exe': 'sample-x64-signature\n',
+    'TextPier_0.4.0_arm64-setup.exe': 'sample-arm64-signature\n',
+  };
+  const releases = 'https://github.com/The-Minion-oOo/TextPier/releases/download/v0.4.0/';
+  assert.deepEqual(updateManifest(tag, changelog, (setup) => signatures[setup], publishedAt), {
+    version: '0.4.0',
+    notes: '• Add ARM64 installers.',
+    pub_date: publishedAt,
+    platforms: {
+      'windows-x86_64': {
+        signature: signatures['TextPier_0.4.0_x64-setup.exe'],
+        url: releases + 'TextPier_0.4.0_x64-setup.exe',
+      },
+      'windows-aarch64': {
+        signature: signatures['TextPier_0.4.0_arm64-setup.exe'],
+        url: releases + 'TextPier_0.4.0_arm64-setup.exe',
+      },
+    },
+  });
+  for (const missing of Object.keys(signatures)) {
+    assert.throws(
+      () => updateManifest(tag, changelog, (setup) => setup === missing ? undefined : signatures[setup], publishedAt),
+      /The updater signature is missing/,
+    );
+  }
 });
 
 test('requires the version from the Cargo package section', () => {

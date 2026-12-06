@@ -3,10 +3,25 @@ name: Release
 on:
   push:
     tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+            arch: x64
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            arch: arm64
+    name: Build ${{ matrix.arch }} installers
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
     steps:
@@ -16,14 +31,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           components: rustfmt, clippy
+          targets: ${{ matrix.target }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
       - name: Check release metadata
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: node tools/check-release.mjs $env:RELEASE_TAG
+          RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+        run: |
+          if ($env:RELEASE_TAG) { node tools/check-release.mjs $env:RELEASE_TAG } else { node tools/check-release.mjs }
+          exit $LASTEXITCODE
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Lint
@@ -39,6 +57,7 @@ jobs:
       - name: Install Tauri CLI
         run: cargo install tauri-cli --version "=2.13.0" --locked
       - name: Build installers
+        if: github.event_name == 'push'
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -46,29 +65,50 @@ jobs:
         with:
           tauriScript: cargo tauri
           uploadUpdaterJson: false
-          args: --bundles msi,nsis
+          args: --bundles msi,nsis --target ${{ matrix.target }}
+      - name: Build installers for review
+        if: github.event_name == 'pull_request'
+        env:
+          RUST_TARGET: ${{ matrix.target }}
+        run: cargo tauri build --ci --no-sign --config src-tauri/tauri.unsigned.conf.json --target $env:RUST_TARGET --bundles msi,nsis
+      - name: Install and launch the ARM64 setup
+        if: matrix.arch == 'arm64'
+        env:
+          RUST_TARGET: ${{ matrix.target }}
+        run: |
+          $metadata = cargo metadata --locked --no-deps --format-version 1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $package = $metadata | ConvertFrom-Json
+          $version = ($package.packages | Where-Object name -eq 'textpier').version
+          $setup = Join-Path $package.target_directory "$env:RUST_TARGET/release/bundle/nsis/TextPier_${version}_arm64-setup.exe"
+          ./tools/check-arm64-setup.ps1 -Installer $setup
       # - name: Sign Windows installers
       # Sign both packages here before computing their checksums.
       - name: Stage installers and update signature
+        if: github.event_name == 'push'
         env:
           RELEASE_TAG: ${{ github.ref_name }}
+          RUST_TARGET: ${{ matrix.target }}
+          BUNDLE_ARCH: ${{ matrix.arch }}
         run: |
           $version = $env:RELEASE_TAG.Substring(1)
           $metadata = cargo metadata --locked --no-deps --format-version 1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $target = ($metadata | ConvertFrom-Json).target_directory
-          $msi = Join-Path $target "release/bundle/msi/TextPier_${version}_x64_en-US.msi"
-          $nsis = Join-Path $target "release/bundle/nsis/TextPier_${version}_x64-setup.exe"
+          $target = Join-Path ($metadata | ConvertFrom-Json).target_directory "$env:RUST_TARGET/release/bundle"
+          $msi = Join-Path $target "msi/TextPier_${version}_$($env:BUNDLE_ARCH)_en-US.msi"
+          $nsis = Join-Path $target "nsis/TextPier_${version}_$($env:BUNDLE_ARCH)-setup.exe"
           New-Item -ItemType Directory -Path release-assets | Out-Null
           Copy-Item -LiteralPath $msi, $nsis, "$nsis.sig" -Destination release-assets
       - name: Upload release files
+        if: github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: textpier-windows-installers
+          name: textpier-windows-installers-${{ matrix.arch }}
           path: release-assets/
           if-no-files-found: error
 
   release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: build
     runs-on: windows-latest
     permissions:
@@ -85,32 +125,15 @@ jobs:
       - name: Download release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: textpier-windows-installers
+          pattern: textpier-windows-installers-*
+          merge-multiple: true
           path: release-assets/
       - name: Write update manifest and checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          $version = $env:RELEASE_TAG.Substring(1)
-          $nsis = "TextPier_${version}_x64-setup.exe"
-          $releases = "https://github.com/$env:GITHUB_REPOSITORY/releases"
-          $signature = Get-Content -LiteralPath "release-assets/$nsis.sig" -Raw
-          if ([string]::IsNullOrWhiteSpace($signature)) { throw 'The update signature is missing.' }
-          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-          $notes = node tools/check-release.mjs --update-notes $env:RELEASE_TAG
+          node tools/check-release.mjs --write-update-manifest $env:RELEASE_TAG release-assets
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $manifest = @{
-            version = $version
-            notes = $notes -join [char]10
-            pub_date = [DateTimeOffset]::UtcNow.ToString('o')
-            platforms = @{
-              'windows-x86_64' = @{
-                signature = $signature
-                url = "$releases/download/$env:RELEASE_TAG/$nsis"
-              }
-            }
-          }
-          $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath release-assets/latest.json -Encoding utf8
           node tools/write-checksums.mjs release-assets
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Attest the installers and update manifest
@@ -127,9 +150,12 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           $version = $env:RELEASE_TAG.Substring(1)
-          $msi = "release-assets/TextPier_${version}_x64_en-US.msi"
-          $nsis = "release-assets/TextPier_${version}_x64-setup.exe"
-          gh release create $env:RELEASE_TAG $msi $nsis "$nsis.sig" release-assets/latest.json release-assets/SHA256SUMS.txt `
+          $files = foreach ($arch in @('x64', 'arm64')) {
+            "release-assets/TextPier_${version}_${arch}_en-US.msi"
+            "release-assets/TextPier_${version}_${arch}-setup.exe"
+            "release-assets/TextPier_${version}_${arch}-setup.exe.sig"
+          }
+          gh release create $env:RELEASE_TAG @files release-assets/latest.json release-assets/SHA256SUMS.txt `
             --repo $env:GITHUB_REPOSITORY --verify-tag --draft `
             --title "TextPier $env:RELEASE_TAG" --notes-file "docs/releases/$env:RELEASE_TAG.md"
           exit $LASTEXITCODE
