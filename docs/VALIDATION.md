@@ -66,12 +66,19 @@ v0.1.1, Messages loaded without asking me to sign in or pair again.
 The **Check for updates** dialog showed v0.2.0 and v0.2.1. I chose **Install**,
 and TextPier restarted on v0.2.1 with my Google session still active.
 
-I haven't checked v0.3.2 with my phone paired. The tray and overflow icons
-still need a visual check while TextPier is hidden in Light, Dark and both
-Custom combinations. A clean install and pairing, a fresh sign-in and the
-update dialog's change list also need an installed-build check.
-[Issue #34](https://github.com/The-Minion-oOo/TextPier/issues/34) tracks these
-checks and records the successful return from a country Google sign-in.
+Through v0.3.2, I checked TextPier on my PC with my phone paired. The unread
+badge and tray tooltip updated. Toasts showed the TextPier name and icon,
+and clicking one restored the window. The tray menu, About box and shortcut
+from another app worked.
+Start at login worked after signing out and back in, and the window returned
+to the remaining display after I disconnected one.
+
+I installed and paired on a clean Windows account. A fresh Google sign-in
+returned to Messages, including one that finished on a country Google
+address. The in-app update worked and showed **What's new**. While TextPier
+was hidden, the tray and overflow icons matched the taskbar in Light, Dark
+and both Custom combinations. See the
+[hands-on checklist](https://github.com/The-Minion-oOo/TextPier/issues/34).
 
 ## Known limits
 
