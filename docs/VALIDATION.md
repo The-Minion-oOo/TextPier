@@ -40,7 +40,7 @@ I install the release's installer on my PC and check:
   display after I disconnect the display with its saved position, and
   follows changes to the Windows light or dark theme;
 - **Reload** keeps the pairing, and **About TextPier** shows the installed
-  version and opens the project page from its button;
+  version, follows the Windows theme and copies the diagnostic details;
 - uninstalling removes the app, and deleting the app data folder removes the
   pairing.
 
@@ -49,13 +49,18 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.3.4](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.3.4)
+I published [TextPier v0.3.5](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.3.5)
 on 2026-12-06 (UTC). The public downloads match `SHA256SUMS.txt`. Both x64
 installers and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47617933376).
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47640375182).
 The live update endpoint serves the same manifest, and its setup signature
-matches the installer, the public key built into TextPier, and version 0.3.4.
+matches the installer, the public key built into TextPier, and version 0.3.5.
 The manifest lists the changes from the tagged changelog.
+
+I haven't checked v0.3.5 on my PC with my phone paired. The installed
+notification, tray, taskbar, lock and About checks are in the
+[v0.3.5 checklist](https://github.com/The-Minion-oOo/TextPier/issues/107).
+
 I haven't repeated the paired-phone checks on v0.3.4. The installed Mica
 and Copy code checks are in the [v0.3.4 checklist](https://github.com/The-Minion-oOo/TextPier/issues/102).
 
