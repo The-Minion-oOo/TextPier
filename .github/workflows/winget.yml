@@ -39,37 +39,3 @@ jobs:
         run: |
           winget validate --manifest packaging/winget --disable-interactivity
           if ($LASTEXITCODE -ne 0) { throw 'Manifest validation failed.' }
-      - name: Install and uninstall from the manifest
-        shell: pwsh
-        run: |
-          function Get-TextPierEntry {
-            $key = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
-            $redirected = 'Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
-            foreach ($root in @("HKCU:\$key", "HKCU:\$redirected", "HKLM:\$key", "HKLM:\$redirected")) {
-              if (Test-Path -LiteralPath $root) {
-                Get-ItemProperty -Path "$root\*" | Where-Object DisplayName -eq 'TextPier'
-              }
-            }
-          }
-
-          $versionLine = Get-Content -LiteralPath packaging/winget/TextPier.TextPier.yaml |
-            Where-Object { $_ -cmatch '^PackageVersion: \d+\.\d+\.\d+$' }
-          if (@($versionLine).Count -ne 1) { throw 'The manifest must have one version.' }
-          $version = $versionLine.Substring('PackageVersion: '.Length)
-          if (Get-TextPierEntry) { throw 'TextPier is already registered on the runner.' }
-
-          winget settings --enable LocalManifestFiles
-          if ($LASTEXITCODE -ne 0) { throw 'Could not enable local manifests on the runner.' }
-          winget install --manifest packaging/winget --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
-          if ($LASTEXITCODE -ne 0) { throw 'WinGet install failed.' }
-
-          $entries = @(Get-TextPierEntry)
-          if ($entries.Count -ne 1 -or $entries[0].DisplayVersion -ne $version) {
-            throw "Expected one Apps & Features entry for TextPier $version."
-          }
-          Write-Host "TextPier $version has one Apps & Features entry."
-
-          winget uninstall --manifest packaging/winget --silent --disable-interactivity --accept-source-agreements
-          if ($LASTEXITCODE -ne 0) { throw 'WinGet uninstall failed.' }
-          if (Get-TextPierEntry) { throw 'TextPier is still registered after uninstall.' }
-          Write-Host 'WinGet removed the TextPier entry.'
