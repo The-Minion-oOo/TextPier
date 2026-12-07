@@ -48,17 +48,17 @@ See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-25
 
 | | **TextPier** | Edge or Chrome app | Browser tab |
 | :--- | :---: | :---: | :---: |
-| **Own window and taskbar icon** | ✓ | ✓ | Move to a browser window |
-| **Stays in the tray when closed** | ✓ | Browser icon in background mode | Browser icon in background mode |
+| **Its own taskbar icon** | ✓ | ✓ | – |
+| **Its own tray icon and menu** | ✓ | – | – |
 | **Unread count on the taskbar** | ✓ | If the site adds it | – |
-| **Copy a code from its notification** | ✓ | Windows 11 may add it | Windows 11 may add it |
-| **Mute a chat from its notification** | ✓ | If the site adds it | If the site adds it |
+| **Copy code button in notifications** | ✓ | Sometimes | Sometimes |
+| **Mute timer in notifications** | ✓ | – | – |
 | **One shortcut to show or hide it** | ✓ | – | – |
-| **Windows Hello lock** | ✓ Windows 11 | For password autofill | For password autofill |
-| **Second account** | Built in | Extra browser profile | Extra browser profile |
+| **Windows Hello to open it** | ✓ Windows 11 | – | – |
+| **Second account** | Built in | Extra profile | Extra profile |
 | **Memory, phone paired** | **369 MB** | 767 MB in Edge | Not measured |
 
-<sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions.</sub>
+<sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions. Windows 11 can add a copy button to some browser notifications.</sub>
 
 See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux) and [Chrome web app features](https://support.google.com/chrome/answer/9658361).
 

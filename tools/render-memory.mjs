@@ -167,12 +167,14 @@ export function memoryOutputs() {
     '**' + comparison.textpier.totalMB + ' MB** | ' + comparison.edge.withoutExtensionsMB + ' MB in Edge' :
     'Not measured | Not measured') + ' | Not measured |';
   const note = comparison
-    ? '<sub>The memory row uses <a href="docs/PERFORMANCE.md">one ' + latestPaired.version +
-      " session on my PC</a>, excluding Edge's extensions.</sub>"
-    : '<sub>The memory row awaits a <a href="docs/PERFORMANCE.md">same-session reading</a>.</sub>';
+    ? '<a href="docs/PERFORMANCE.md">one ' + latestPaired.version +
+      " session on my PC</a>, excluding Edge's extensions."
+    : '<a href="docs/PERFORMANCE.md">paired readings</a> when both apps are measured in one session.';
+  const caption = '<sub>The memory row uses ' + note +
+    ' Windows 11 can add a copy button to some browser notifications.</sub>';
   return new Map([
     ['docs/PERFORMANCE.md', replaceSection('docs/PERFORMANCE.md', section, 'memory-table', table)],
-    ['README.md', readme.replace(comparisonRow, row).replace(comparisonNote, note)],
+    ['README.md', readme.replace(comparisonRow, row).replace(comparisonNote, caption)],
     ['docs/performance/memory.svg', chart(records)],
   ]);
 }
