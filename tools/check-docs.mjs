@@ -131,6 +131,42 @@ function linkError(destination, file, releaseNote) {
   if (!existsSync(target)) return 'destination does not exist';
 }
 
+function* settingsChoiceErrors(demo, english, contents) {
+  const settings = contents('src-tauri/src/settings_window.rs');
+  const quiet = settings.match(/const QUIET_CHOICES:[^\n]*= \[([\s\S]*?)\];/)?.[1] ?? '';
+  const quietChoices = [...quiet.matchAll(/\("[^"]+", (?:None|Some\(\((\d+), (\d+)\)\))\),/g)]
+    .map(([, start, end]) => start === undefined
+      ? english.off
+      : start.padStart(2, '0') + ':00–' + end.padStart(2, '0') + ':00');
+
+  const zoom = contents('src-tauri/src/zoom.rs');
+  const zoomOrder = zoom.match(/const ALL:[^\n]*= \[([\s\S]*?)\];/)?.[1] ?? '';
+  const zoomPercent = new Map([...zoom.matchAll(/Self::(\w+) => (\d+),/g)]
+    .map(([, preset, percent]) => [preset, percent]));
+  const zoomChoices = [...zoomOrder.matchAll(/Self::(\w+)/g)]
+    .map(([, preset]) => zoomPercent.get(preset) + '%');
+
+  const shortcuts = settings.match(/const SHORTCUT_CHOICES:[^\n]*= \[([\s\S]*?)\];/)?.[1] ?? '';
+  const shortcutLabels = new Map([...contents('src-tauri/src/shortcut.rs')
+    .matchAll(/Self::(\w+) => "([^"]+)",/g)].map(([, preset, label]) => [preset, label]));
+  const localizedKeys = { Ctrl: english.key_ctrl, Shift: english.key_shift, Space: english.key_space };
+  const shortcutChoices = [...shortcuts.matchAll(/HotkeyPreset::(\w+)/g)].map(([, preset]) =>
+    shortcutLabels.get(preset)?.split('+').map((key) => localizedKeys[key] ?? key).join('+'));
+
+  for (const [name, expected] of [
+    ['quiet-hours', quietChoices],
+    ['text-size', zoomChoices],
+    ['shortcut', [english.off, ...shortcutChoices]],
+  ]) {
+    const select = [...demo.matchAll(/<select[^>]*data-setting="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)]
+      .find(([, setting]) => setting === name)?.[2] ?? '';
+    const options = [...select.matchAll(/<option\b[^>]*>([^<]*)<\/option>/g)].map(([, label]) => label.trim());
+    if (expected.length < 2 || expected.join() !== options.join()) {
+      yield 'The website Settings demo must use the Rust choices for ' + name + '.';
+    }
+  }
+}
+
 function* illustrationErrors() {
   const contents = (file) => readFileSync(path.join(root, file), 'utf8');
   const english = JSON.parse(contents('src-tauri/locales/en.json'));
@@ -165,6 +201,7 @@ function* illustrationErrors() {
       }
     }
   }
+  yield* settingsChoiceErrors(demos.get('settings') ?? '', english, contents);
 
   const toast = [...site.matchAll(/class="(?:toast-duration )?toast-button">([^<]*)<\//g)];
   if (toast.map(([, label]) => label).join() !== [english.mute_one_hour, english.copy_code, english.mute].join()) {

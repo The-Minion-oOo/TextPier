@@ -217,7 +217,9 @@
             <div class="demo-taskbar-stage">
               <div class="demo-preview" id="demo-preview" data-preview>
                 <div class="demo-preview-title">
-                  <img src="icon.svg" alt="" width="16" height="16"> TextPier
+                  <img src="icon.svg" alt="" width="16" height="16">
+                  <span class="demo-preview-name">TextPier</span>
+                  <span class="demo-preview-status" data-preview-status hidden>Notifications paused</span>
                   <span class="demo-preview-close" aria-hidden="true" data-demo-static>×</span>
                   <button type="button" class="demo-preview-close" data-label="close" aria-label="Close" title="Close" data-preview-close data-demo-live hidden>×</button>
                 </div>
@@ -227,7 +229,6 @@
                   </div>
                 </div>
                 <div class="demo-preview-actions">
-                  <span class="demo-preview-status" data-preview-status hidden>Notifications paused</span>
                   <span class="demo-preview-action" aria-hidden="true" data-demo-static><svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg></span>
                   <button type="button" class="demo-preview-action" data-demo-live data-pause hidden>
                     <span aria-hidden="true" data-label="pause_hour" aria-label="Pause notifications for 1 hour"><svg viewBox="0 0 16 16"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg></span>
@@ -313,10 +314,12 @@
                   <label class="demo-setting">
                       <span data-label="quiet_hours">Quiet hours</span>
                       <span class="demo-faux-select" data-demo-static aria-hidden="true">22:00–07:00</span>
-                      <select data-demo-live data-setting hidden>
+                      <select data-demo-live data-setting="quiet-hours" hidden>
                         <option data-label="off">Off</option>
                         <option selected>22:00–07:00</option>
-                        <option>23:00–08:00</option>
+                        <option>23:00–07:00</option>
+                        <option>21:00–08:00</option>
+                        <option>00:00–08:00</option>
                       </select>
                     </label>
                   <div class="demo-muted-list">
@@ -345,10 +348,12 @@
                   <label class="demo-setting">
                       <span data-label="text_size">Text size</span>
                       <span class="demo-faux-select" data-demo-static aria-hidden="true">100%</span>
-                      <select data-demo-live data-setting hidden>
+                      <select data-demo-live data-setting="text-size" hidden>
                         <option>90%</option>
                         <option selected>100%</option>
+                        <option>110%</option>
                         <option>125%</option>
+                        <option>150%</option>
                       </select>
                     </label>
                   <label class="demo-setting">
@@ -364,10 +369,13 @@
                   <label class="demo-setting">
                       <span data-label="shortcut_menu">Show or hide shortcut</span>
                       <span class="demo-faux-select" data-demo-static aria-hidden="true">Ctrl+Alt+Shift+M</span>
-                      <select data-demo-live data-setting hidden>
+                      <select data-demo-live data-setting="shortcut" hidden>
                         <option data-label="off">Off</option>
                         <option selected>Ctrl+Alt+Shift+M</option>
                         <option>Ctrl+Alt+M</option>
+                        <option>Ctrl+Shift+Space</option>
+                        <option>Alt+Shift+M</option>
+                        <option>Ctrl+Alt+T</option>
                       </select>
                     </label>
                 </div>
