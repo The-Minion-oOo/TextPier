@@ -94,6 +94,7 @@ try {
   const art = await hero.evaluate((desktop) => {
     return Object.fromEntries(['.tray-menu', '.win-bar'].map((selector) => {
       const element = desktop.querySelector(selector).cloneNode(true);
+      for (const control of element.querySelectorAll('[data-hero-live], [data-hero-mobile-menu], [hidden]')) control.remove();
       for (const img of element.querySelectorAll('img')) img.src = '../site/' + img.getAttribute('src');
       return [selector, element.outerHTML];
     }));

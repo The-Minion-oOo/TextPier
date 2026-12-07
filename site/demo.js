@@ -1,58 +1,71 @@
+function wireToast(find, announce, focus = (element) => element.focus()) {
+  const duration = find('duration');
+  const message = find('toast-message');
+  const muted = find('toast-muted');
+  const mute = find('mute');
+  const unmute = find('unmute');
+  const copy = find('copy');
+  const copyLabel = find('copy-label') ?? copy.children[0];
+  const copiedLabel = find('copied-label') ?? copy.children[1];
+  const durationValue = find('duration-value');
+  const mutedText = {
+    hour: 'Muted for 1 hour',
+    eight: 'Muted for 8 hours',
+    tomorrow: 'Muted until tomorrow',
+    always: 'Muted always',
+  };
+  let copyTimer;
+
+  function clearCopy() {
+    clearTimeout(copyTimer);
+    copyLabel.hidden = false;
+    copiedLabel.hidden = true;
+    copy.setAttribute('aria-label', copyLabel.textContent);
+  }
+
+  function updateDuration() {
+    const label = duration.selectedOptions[0].textContent;
+    if (durationValue) durationValue.textContent = label;
+    return label;
+  }
+
+  duration.addEventListener('change', () => announce(updateDuration()));
+  copy.addEventListener('click', () => {
+    clearTimeout(copyTimer);
+    copyLabel.hidden = true;
+    copiedLabel.hidden = false;
+    copy.setAttribute('aria-label', copiedLabel.textContent);
+    announce('Copied in the demo. Your clipboard did not change.');
+    copyTimer = setTimeout(clearCopy, 2000);
+  });
+  mute.addEventListener('click', () => {
+    clearCopy();
+    const text = mutedText[duration.value];
+    find('muted-duration').textContent = text;
+    message.hidden = true;
+    muted.hidden = false;
+    focus(unmute);
+    announce(text);
+  });
+  unmute.addEventListener('click', () => {
+    muted.hidden = true;
+    message.hidden = false;
+    focus(mute);
+    announce('Conversation unmuted.');
+  });
+
+  return (focusDuration = true) => {
+    clearCopy();
+    duration.selectedIndex = 0;
+    updateDuration();
+    muted.hidden = true;
+    message.hidden = false;
+    if (focusDuration) focus(duration);
+  };
+}
+
 const demos = {
-  toast(find, announce) {
-    const duration = find('duration');
-    const message = find('toast-message');
-    const muted = find('toast-muted');
-    const mute = find('mute');
-    const unmute = find('unmute');
-    const copy = find('copy');
-    const [copyLabel, copiedLabel] = copy.children;
-    const mutedText = {
-      hour: 'Muted for 1 hour',
-      eight: 'Muted for 8 hours',
-      tomorrow: 'Muted until tomorrow',
-      always: 'Muted always',
-    };
-    let copyTimer;
-
-    function clearCopy() {
-      clearTimeout(copyTimer);
-      copyLabel.hidden = false;
-      copiedLabel.hidden = true;
-    }
-
-    duration.addEventListener('change', () => announce(duration.selectedOptions[0].textContent));
-    copy.addEventListener('click', () => {
-      clearTimeout(copyTimer);
-      copyLabel.hidden = true;
-      copiedLabel.hidden = false;
-      announce('Copied in the demo. Your clipboard did not change.');
-      copyTimer = setTimeout(clearCopy, 2000);
-    });
-    mute.addEventListener('click', () => {
-      clearCopy();
-      const text = mutedText[duration.value];
-      find('muted-duration').textContent = text;
-      message.hidden = true;
-      muted.hidden = false;
-      unmute.focus();
-      announce(text);
-    });
-    unmute.addEventListener('click', () => {
-      muted.hidden = true;
-      message.hidden = false;
-      mute.focus();
-      announce('Conversation unmuted.');
-    });
-
-    return () => {
-      clearCopy();
-      duration.selectedIndex = 0;
-      muted.hidden = true;
-      message.hidden = false;
-      duration.focus();
-    };
-  },
+  toast: (find, announce) => wireToast(find, announce),
 
   taskbar(find, announce) {
     const preview = find('preview');
@@ -236,14 +249,375 @@ const demos = {
   },
 };
 
+function wireDesktop(desktop) {
+  const find = (name) => desktop.querySelector('[data-' + name + ']');
+  const action = (name) => desktop.querySelector('[data-hero-action="' + name + '"]');
+  const hint = desktop.nextElementSibling;
+  const reset = hint.querySelector('button');
+  const status = hint.querySelector('[role="status"]');
+  const main = find('hero-window');
+  const toast = find('toast-message');
+  const menu = desktop.querySelector('.hero-menu');
+  const taskbar = desktop.querySelector('.taskbar');
+  const tray = action('tray');
+  const taskbarButton = action('taskbar');
+  const maximize = action('maximize');
+  const picker = action('conversations');
+  const thread = main.querySelector('.msgs');
+  const title = main.querySelector('.t-head');
+  const titleAvatar = title.querySelector('.av');
+  const titleName = title.querySelector('b');
+  const mayaMessages = [...thread.children].map((element) => [element.className, element.textContent]);
+  // Reserve the original window's space in the stacked layout.
+  const windowSizer = main.cloneNode(true);
+  windowSizer.classList.add('hero-window-sizer');
+  windowSizer.removeAttribute('data-hero-window');
+  windowSizer.removeAttribute('id');
+  windowSizer.inert = true;
+  windowSizer.setAttribute('aria-hidden', 'true');
+  for (const element of windowSizer.querySelectorAll('[data-hero-live], [hidden]')) element.remove();
+  for (const element of windowSizer.querySelectorAll('[id]')) element.removeAttribute('id');
+  main.after(windowSizer);
+  const mobile = matchMedia('(max-width: 640px), (pointer: coarse)');
+  const words = Object.fromEntries([...find('hero-words').content.children].map((word) =>
+    [word.dataset.label, word.textContent]));
+  const chats = [...desktop.querySelectorAll('[data-hero-chat]')];
+  const samples = [
+    { history: mayaMessages, reply: 'I’ll bring the dessert.' },
+    { history: [['in', 'Photos from the trip'], ['in', 'The trail by the lake was my favorite.']], reply: 'Send me that one.' },
+    { history: [['in', 'Sam: Chapter 9 is wild'], ['out', 'I just finished it.']], reply: 'Let’s talk about it on Friday.' },
+    { history: [['in', 'Thanks for the help'], ['out', 'Anytime.']], reply: 'Let me know how it goes.' },
+    { history: [['in', 'Your order is ready']], reply: 'I’ll stop by this afternoon.' },
+  ];
+  const mobileMenu = find('hero-mobile-menu');
+  const menuItems = [...menu.querySelectorAll('[data-hero-item]')].map((item) => {
+    const label = item.firstElementChild;
+    const button = item.querySelector('button');
+    const largeButton = button.cloneNode();
+    largeButton.className = 'hero-button';
+    largeButton.removeAttribute('data-hero-menu-action');
+    largeButton.textContent = label.textContent;
+    mobileMenu.append(largeButton);
+    return { item, label, button, largeButton, initialLabel: label.textContent };
+  });
+
+  function initialState() {
+    return {
+      mode: 'open', layout: 'normal', chat: 0, unread: new Set([0, 1]), sent: new Set(),
+      menu: true, expandedMenu: false, picker: false, second: 'enabled', onTop: false,
+      paused: false, dismissed: false, card: null,
+    };
+  }
+
+  let state = initialState();
+  const focus = (element) => element.focus({ preventScroll: true });
+  function announce(message) {
+    status.textContent = message;
+    reset.hidden = false;
+  }
+
+  const duration = find('duration');
+  const options = document.querySelector('[data-demo="toast"] [data-duration]').options;
+  duration.replaceChildren(...Array.from(options, (option) => option.cloneNode(true)));
+  const restoreToast = wireToast(find, announce, focus);
+
+  function renderChat(changed) {
+    const active = chats[state.chat];
+    const avatar = active.parentElement.querySelector('.av');
+    titleAvatar.className = avatar.className;
+    titleAvatar.textContent = avatar.textContent;
+    titleName.textContent = active.getAttribute('aria-label');
+    const { history, reply } = samples[state.chat];
+    const messages = state.sent.has(state.chat) ? [...history, ['out', reply]] : history;
+    thread.replaceChildren(...messages.map(([direction, text]) => {
+      const message = document.createElement('p');
+      message.className = direction;
+      message.textContent = text;
+      return message;
+    }));
+    thread.toggleAttribute('data-hero-thread-changed', changed);
+    if (changed) thread.scrollTop = thread.scrollHeight;
+    action('send').setAttribute('aria-disabled', String(state.sent.has(state.chat)));
+  }
+
+  function render() {
+    const visible = state.mode === 'open';
+    const running = state.mode !== 'quit';
+    const maximized = state.layout === 'maximized';
+    const secondOpen = state.second === 'open';
+    main.hidden = !visible;
+    taskbar.hidden = !running;
+    taskbarButton.parentElement.hidden = state.mode === 'tray' || !running;
+    taskbarButton.setAttribute('aria-expanded', String(visible));
+    maximize.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
+    find('hero-restore-mark').hidden = !maximized;
+    find('hero-max-mark').hidden = maximized;
+    find('hero-second').hidden = !(visible && secondOpen);
+    find('hero-start').hidden = running;
+    desktop.dataset.layout = state.layout;
+    desktop.toggleAttribute('data-second-visible', visible && secondOpen);
+    desktop.toggleAttribute('data-chat-picker', state.picker);
+    picker.setAttribute('aria-expanded', String(state.picker));
+    desktop.toggleAttribute('data-toast-suppressed', !running || state.paused || state.dismissed);
+    menu.hidden = !running || !state.menu;
+    mobileMenu.hidden = !state.expandedMenu;
+    desktop.toggleAttribute('data-menu-expanded', state.expandedMenu);
+    tray.setAttribute('aria-expanded', String(!menu.hidden));
+    find('hero-card').hidden = state.card === null;
+    find('hero-about-title').hidden = state.card !== 'about';
+    find('hero-about-copy').hidden = state.card !== 'about';
+    find('hero-update-title').hidden = state.card !== 'updates';
+    find('hero-update-copy').hidden = state.card !== 'updates';
+    find('hero-example-status').hidden = state.card !== 'updates';
+
+    const unread = state.unread.size;
+    const badge = find('hero-count');
+    badge.textContent = unread;
+    badge.hidden = unread === 0;
+    desktop.toggleAttribute('data-no-unread', unread === 0);
+    const tooltip = unread ? words.tray_unread.replace('{count}', unread) : 'TextPier';
+    tray.title = state.paused ? tooltip + '\n' + words.paused_until.replace('{time}', '5:12 PM') : tooltip;
+    find('hero-tray-status').textContent = tray.title;
+    tray.setAttribute('aria-describedby', 'hero-tray-status');
+
+    for (const [index, chat] of chats.entries()) {
+      chat.setAttribute('aria-current', String(state.chat === index));
+      chat.parentElement.classList.toggle('on', state.chat === index);
+      const dot = chat.parentElement.querySelector('.dot');
+      if (dot) dot.hidden = !state.unread.has(index);
+    }
+    for (const entry of menuItems) {
+      const key = entry.item.dataset.heroItem;
+      let label = entry.initialLabel;
+      if (key === 'compact' && state.layout === 'compact') label = words.normal_window;
+      if (key === 'pause' && state.paused) label = words.resume_notifications;
+      entry.label.textContent = label;
+      entry.button.setAttribute('aria-label', label);
+      entry.largeButton.textContent = label;
+      entry.largeButton.setAttribute('aria-label', label);
+      if (key === 'top') {
+        entry.item.classList.toggle('check', state.onTop);
+        entry.button.setAttribute('aria-pressed', String(state.onTop));
+        entry.largeButton.setAttribute('aria-pressed', String(state.onTop));
+      }
+      if (key === 'second') {
+        entry.item.classList.toggle('check', state.second !== 'off');
+        entry.largeButton.toggleAttribute('data-checked', state.second !== 'off');
+        entry.button.setAttribute('aria-expanded', String(secondOpen));
+        entry.largeButton.setAttribute('aria-expanded', String(secondOpen));
+      }
+    }
+  }
+
+  function closeMenu() {
+    state.menu = false;
+    state.expandedMenu = false;
+  }
+
+  function showMenuControls() {
+    state.expandedMenu = mobile.matches;
+    render();
+    const first = menuItems[0];
+    focus(state.expandedMenu ? first.largeButton : first.button);
+  }
+
+  function openMain() {
+    state.mode = 'open';
+    closeMenu();
+  }
+
+  function useMenu(key) {
+    closeMenu();
+    let message;
+    switch (key) {
+      case 'open':
+        openMain();
+        message = 'TextPier window open.';
+        break;
+      case 'reload':
+        state.chat = 0;
+        renderChat(true);
+        message = 'Returned to Maya.';
+        break;
+      case 'compact':
+        state.layout = state.layout === 'compact' ? 'normal' : 'compact';
+        state.picker = false;
+        message = state.layout === 'compact' ? 'Compact window.' : 'Normal window.';
+        break;
+      case 'top':
+        state.onTop = !state.onTop;
+        message = state.onTop ? 'Keep on top on.' : 'Keep on top off.';
+        break;
+      case 'pause':
+        state.paused = !state.paused;
+        message = state.paused ? 'Notifications paused.' : 'Notifications resumed.';
+        break;
+      case 'second':
+        state.second = state.second === 'open' ? 'off' : 'open';
+        if (state.second === 'open') openMain();
+        message = state.second === 'open' ? 'Second account open.' : 'Second account off.';
+        break;
+      case 'settings': {
+        const heading = document.getElementById('demo-settings-title');
+        render();
+        focus(heading);
+        heading.scrollIntoView({ block: 'start' });
+        announce('Settings demo.');
+        return;
+      }
+      case 'updates':
+      case 'about':
+        state.card = key;
+        message = key === 'about' ? 'About TextPier.' : 'TextPier update example.';
+        break;
+      case 'quit':
+        state.mode = 'quit';
+        state.card = null;
+        state.picker = false;
+        message = 'TextPier quit.';
+        break;
+    }
+    render();
+    focus(state.mode === 'quit' ? action('start') : state.card ? action('dismiss-card') : tray);
+    announce(message);
+  }
+
+  function handleAction(event) {
+    const button = event.target.closest('[data-hero-action]');
+    if (!button) return;
+    const { heroAction: key } = button.dataset;
+    if (menuItems.some(({ item }) => item.dataset.heroItem === key)) {
+      useMenu(key);
+      return;
+    }
+
+    let message;
+    let moveFocus;
+    switch (key) {
+      case 'chat': {
+        const index = chats.indexOf(button);
+        state.chat = index;
+        const read = state.unread.delete(index);
+        if (state.picker) moveFocus = picker;
+        state.picker = false;
+        renderChat(true);
+        message = titleName.textContent + ' opened.' + (read ? ' ' + state.unread.size + ' unread.' : '');
+        break;
+      }
+      case 'conversations':
+        state.picker = !state.picker;
+        moveFocus = state.picker ? chats[state.chat] : picker;
+        message = state.picker ? 'Conversations open.' : 'Conversations closed.';
+        break;
+      case 'send':
+        if (state.sent.has(state.chat)) return;
+        state.sent.add(state.chat);
+        renderChat(true);
+        message = 'Example reply added.';
+        break;
+      case 'minimize':
+      case 'close':
+      case 'taskbar':
+        state.mode = key === 'close' ? 'tray'
+          : key === 'taskbar' && state.mode !== 'open' ? 'open' : 'minimized';
+        state.picker = false;
+        closeMenu();
+        moveFocus = state.mode === 'tray' ? tray : taskbarButton;
+        message = { open: 'TextPier window open.', tray: 'TextPier moved to the tray.',
+          minimized: 'TextPier minimized.' }[state.mode];
+        break;
+      case 'maximize':
+        state.layout = state.layout === 'maximized' ? 'normal' : 'maximized';
+        closeMenu();
+        message = state.layout === 'maximized' ? 'Window maximized.' : 'Window restored.';
+        break;
+      case 'tray':
+        if (state.menu) closeMenu();
+        else {
+          state.menu = true;
+          showMenuControls();
+        }
+        message = state.menu ? 'Tray menu open.' : 'Tray menu closed.';
+        break;
+      case 'expand-menu':
+        showMenuControls();
+        message = 'Tray menu controls open.';
+        break;
+      case 'message':
+        openMain();
+        state.dismissed = true;
+        moveFocus = maximize;
+        message = 'TextPier window open.';
+        break;
+      case 'dismiss':
+        state.dismissed = true;
+        moveFocus = tray;
+        message = 'Notification closed.';
+        break;
+      case 'dismiss-card':
+        state.card = null;
+        moveFocus = tray;
+        message = 'Card closed.';
+        break;
+      case 'start':
+        openMain();
+        moveFocus = taskbarButton;
+        message = 'TextPier started.';
+        break;
+      default:
+        return;
+    }
+    render();
+    if (moveFocus) focus(moveFocus);
+    announce(message);
+  }
+
+  desktop.addEventListener('click', handleAction);
+  desktop.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (state.menu) {
+      closeMenu();
+      announce('Tray menu closed.');
+      focus(tray);
+    } else if (state.picker) {
+      state.picker = false;
+      announce('Conversations closed.');
+      focus(picker);
+    } else if (state.card) {
+      state.card = null;
+      announce('Card closed.');
+      focus(tray);
+    } else return;
+    event.preventDefault();
+    render();
+  });
+  reset.addEventListener('click', () => {
+    state = initialState();
+    renderChat(false);
+    restoreToast(false);
+    render();
+    reset.hidden = true;
+    status.textContent = 'Desktop demo reset.';
+    focus(tray);
+  });
+  for (const element of desktop.querySelectorAll('[data-hero-live]')) element.hidden = false;
+  desktop.setAttribute('role', 'region');
+  desktop.setAttribute('aria-label', 'TextPier desktop demo');
+  hint.hidden = false;
+  render();
+}
+
+wireDesktop(document.querySelector('[data-hero-desktop]'));
+
 for (const row of document.querySelectorAll('[data-demo]')) {
   const find = (name) => row.querySelector('[data-' + name + ']');
   const status = find('status');
   const reset = find('reset');
-  const restore = demos[row.dataset.demo](find, (message) => {
+  const announce = (message) => {
     status.textContent = message;
     reset.hidden = false;
-  }, row);
+  };
+  const restore = demos[row.dataset.demo](find, announce, row);
 
   reset.addEventListener('click', () => {
     restore();
