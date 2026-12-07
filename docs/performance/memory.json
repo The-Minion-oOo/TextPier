@@ -159,6 +159,19 @@
         "architecture": "x64",
         "windowsVersion": "Windows 11",
         "source": "my PC, phone paired",
+        "textpierRangeMB": [308, 369],
+        "sameSession": {
+          "textpier": {
+            "totalMB": 369,
+            "processes": 14
+          },
+          "edge": {
+            "withoutExtensionsMB": 767,
+            "withExtensionsMB": 1258,
+            "processes": 18,
+            "includesSharedBackgroundProcesses": true
+          }
+        },
         "textpier": {
           "engineVersion": "158.0.4370.61",
           "open": {

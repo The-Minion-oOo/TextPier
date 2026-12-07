@@ -30,7 +30,7 @@ run. MB means 1,000,000 bytes.
 
 ### My PC, phone paired
 
-- v0.5.0 (x64): TextPier 330.1 MB.
+- v0.5.0 (x64) used 308 to 369 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 369 MB (14 processes). The Edge app used 767 MB excluding extension processes and 1258 MB including them (18 processes total). Both Edge figures include its shared background processes.
 
 <!-- memory-table:end -->
 
@@ -38,9 +38,10 @@ run. MB means 1,000,000 bytes.
 
 The [data file](performance/memory.json) includes engine versions, installed
 size, and separate app and child process readings. The runners are virtual
-machines. The paired reading comes from one x64 PC. A signed-out page uses
-less memory than a paired account. Real use depends on conversations,
-photos, how long TextPier has run and the WebView2 version.
+machines. The paired readings come from one x64 PC. Real use depends on
+conversations, photos, how long TextPier has run and the WebView2 version.
+Repeated runs vary, so a difference of about 10% between releases needs
+more measurements to confirm.
 
 ## Measure a clean installation
 

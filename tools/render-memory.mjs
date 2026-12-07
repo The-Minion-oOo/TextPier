@@ -42,6 +42,16 @@ function readings() {
       if (!validWindows(record) || !validApp(record.textpier) || (record.edge && !validApp(record.edge))) {
         throw new Error('Invalid paired reading for ' + key);
       }
+      if (record.sameSession) {
+        const { textpier, edge } = record.sameSession;
+        const range = record.textpierRangeMB;
+        if (!Array.isArray(range) || range.length !== 2 || !range.every(validNumber) || range[0] > range[1] ||
+            ![textpier?.totalMB, textpier?.processes, edge?.withoutExtensionsMB, edge?.withExtensionsMB,
+              edge?.processes].every(validNumber) || textpier.totalMB < range[0] || textpier.totalMB > range[1] ||
+            edge.withoutExtensionsMB > edge.withExtensionsMB || edge.includesSharedBackgroundProcesses !== true) {
+          throw new Error('Invalid same-session comparison for ' + key);
+        }
+      }
       continue;
     }
     if (record.source !== 'clean install, signed out' || typeof record.runnerImage !== 'string' ||
@@ -116,14 +126,30 @@ export function memoryOutputs() {
   const records = all.filter((row) => row.source === 'clean install, signed out');
   const paired = all.filter((row) => row.source === 'my PC, phone paired');
   const latest = records.find((row) => row.architecture === 'x64');
+  const latestPaired = paired[0];
+  const comparison = latestPaired?.sameSession;
   const summary = [
     latest && 'On the same x64 Windows runner, ' + latest.version + ' used ' + latest.textpier.open.totalMB +
       ' MB and the Edge app used ' + latest.edge.open.totalMB + ' MB for signed-out Messages.',
-    paired[0] && 'On my PC with my phone paired, ' + paired[0].version + ' used ' + paired[0].textpier.open.totalMB + ' MB.',
+    latestPaired && 'On my PC with my phone paired, ' + latestPaired.version + ' used ' +
+      (comparison ? comparison.textpier.totalMB + ' MB while the Edge app used ' +
+        comparison.edge.withoutExtensionsMB + ' MB without its extensions.' : latestPaired.textpier.open.totalMB + ' MB.'),
     'See the [memory measurements](docs/PERFORMANCE.md).',
   ].filter(Boolean).join(' ');
-  const pairedReadings = paired.map((row) => '- ' + row.version + ' (' + row.architecture + '): TextPier ' +
-    row.textpier.open.totalMB + ' MB' + (row.edge ? ', Edge app ' + row.edge.open.totalMB + ' MB.' : '.'));
+  const pairedReadings = paired.map((row) => {
+    const label = '- ' + row.version + ' (' + row.architecture + ')';
+    if (!row.sameSession) {
+      return label + ' used ' + row.textpier.open.totalMB + ' MB in TextPier' +
+        (row.edge ? ' and ' + row.edge.open.totalMB + ' MB in the Edge app.' : '.');
+    }
+    const { textpier, edge } = row.sameSession;
+    const [minimum, maximum] = row.textpierRangeMB;
+    return label + ' used ' + minimum + ' to ' + maximum + ' MB in TextPier across readings. ' +
+      'With both apps showing the same account in one session, TextPier used ' + textpier.totalMB +
+      ' MB (' + textpier.processes + ' processes). The Edge app used ' + edge.withoutExtensionsMB +
+      ' MB excluding extension processes and ' + edge.withExtensionsMB + ' MB including them (' +
+      edge.processes + ' processes total). Both Edge figures include its shared background processes.';
+  });
   const table = [writeTable(records), '### My PC, phone paired',
     pairedReadings.join('\n') || 'No paired measurements yet.'].join('\n\n');
   const replaceSection = (file, marker, name, content) => {
