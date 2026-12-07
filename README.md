@@ -51,11 +51,18 @@ See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-25
 | **Its own taskbar icon** | ✓ | ✓ | – |
 | **Its own tray icon and menu** | ✓ | – | – |
 | **Unread count on the taskbar** | ✓ | If the site adds it | – |
+| **Buttons on the taskbar preview** | ✓ | – | – |
+| **One shortcut to show or hide it** | ✓ | – | – |
+| **Compact window that stays on top** | ✓ | – | – |
 | **Copy code button in notifications** | ✓ | Sometimes | Sometimes |
 | **Mute timer in notifications** | ✓ | – | – |
-| **One shortcut to show or hide it** | ✓ | – | – |
+| **Its own quiet hours** | ✓ | – | – |
 | **Windows Hello to open it** | ✓ Windows 11 | – | – |
+| **Hides when Windows locks** | ✓ | – | – |
 | **Second account** | Built in | Extra profile | Extra profile |
+| **Start at login** | ✓ | ✓ | – |
+| **Portable version** | ✓ | – | – |
+| **macOS and Linux** | – | ✓ | ✓ |
 | **Memory, phone paired** | **369 MB** | 767 MB in Edge | Not measured |
 
 <sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions. Windows 11 can add a copy button to some browser notifications.</sub>
