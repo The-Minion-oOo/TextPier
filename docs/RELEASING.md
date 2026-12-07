@@ -48,8 +48,8 @@ after CI passes, squash-merge it, and check CI on the merged commit.
 Start the [memory workflow](../.github/workflows/memory.yml) with the published
 release tag. Download both runner records. Run
 `tools/measure-memory.ps1 -Running -Output <record-file>` on my PC if
-TextPier is open with a phone paired. Add the records to
-[the memory data](performance/memory.json), newest release first. Run
+TextPier is open with a phone paired. Add the readings to their matching
+release in [the memory data](performance/memory.json), newest release first. Run
 `node tools/render-memory.mjs` to update the [table and chart](PERFORMANCE.md)
 and README in the release documentation PR.
 

@@ -19,10 +19,18 @@ run. MB means 1,000,000 bytes.
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.5.1 | x64 | win25-vs2026 | 100.6 | 88.9 | 8 | 4.03 | 16.69 | 109.7 |
+| v0.5.1 | arm64 | win11-vs2026-arm64 | 80.5 | 81.9 | 8 | 3.59 | 14.18 | 103.2 |
+| v0.5.0 | x64 | win25-vs2026 | 91.6 | 88.7 | 8 | 4.03 | 16.73 | 104.9 |
+| v0.5.0 | arm64 | win11-vs2026-arm64 | 83.2 | 84.9 | 8 | 3.58 | 14.17 | 99.8 |
+| v0.4.0 | x64 | win25-vs2026 | 98 | 91.6 | 8 | 3.98 | 16.55 | 105.3 |
+| v0.4.0 | arm64 | win11-vs2026-arm64 | 83.8 | 78.3 | 8 | 3.55 | 14.05 | 120.2 |
+| v0.3.5 | x64 | win25-vs2026 | 90.6 | 97.1 | 8 | 3.95 | 16.39 | 104.7 |
+| v0.3.4 | x64 | win25-vs2026 | 92 | 87.9 | 8 | 3.88 | 16.22 | 103.3 |
 
 ### My PC, phone paired
 
-- v0.5.0 (x64): TextPier 307.5 MB.
+- v0.5.0 (x64) used 308 to 369 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 369 MB (14 processes). The Edge app used 767 MB excluding extension processes and 1258 MB including them (18 processes total). Both Edge figures include its shared background processes.
 
 <!-- memory-table:end -->
 
@@ -30,9 +38,10 @@ run. MB means 1,000,000 bytes.
 
 The [data file](performance/memory.json) includes engine versions, installed
 size, and separate app and child process readings. The runners are virtual
-machines. The paired reading comes from one x64 PC. A signed-out page uses
-less memory than a paired account. Real use depends on conversations,
-photos, how long TextPier has run and the WebView2 version.
+machines. The paired readings come from one x64 PC. Real use depends on
+conversations, photos, how long TextPier has run and the WebView2 version.
+Repeated runs vary, so a difference of about 10% between releases needs
+more measurements to confirm.
 
 ## Measure a clean installation
 

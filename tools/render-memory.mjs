@@ -14,35 +14,53 @@ function compareVersions(left, right) {
 }
 
 function readings() {
-  const records = JSON.parse(readFileSync(path.join(root, 'docs/performance/memory.json'), 'utf8'));
+  const releases = JSON.parse(readFileSync(path.join(root, 'docs/performance/memory.json'), 'utf8'));
+  const records = [];
+  for (const [index, release] of releases.entries()) {
+    const { version, measurements } = release;
+    if (!/^v\d+\.\d+\.\d+$/.test(version) || !Array.isArray(measurements) || !measurements.length ||
+        (index > 0 && compareVersions(releases[index - 1].version, version) >= 0)) {
+      throw new Error('Invalid, repeated or unsorted memory release ' + version);
+    }
+    records.push(...measurements.map((measurement) => ({ ...measurement, version })));
+  }
   const seen = new Set();
   const validNumber = (value) => Number.isFinite(value) && value > 0;
   const validVersion = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
   const validSample = (sample) => sample &&
     [sample.totalMB, sample.appMB, sample.processes].every(validNumber) &&
     Number.isFinite(sample.childMB) && sample.childMB >= 0;
+  const validApp = (app) => validVersion.test(app?.engineVersion) && validSample(app.open);
+  const validWindows = (record) => /^Windows 1[01]$/.test(record.windowsVersion);
   for (const record of records) {
     const key = [record.version, record.architecture, record.source].join('/');
-    if (!/^v\d+\.\d+\.\d+$/.test(record.version) ||
-        !['x64', 'arm64'].includes(record.architecture) || seen.has(key)) {
+    if (!['x64', 'arm64'].includes(record.architecture) || seen.has(key) || 'windowsBuild' in record) {
       throw new Error('Invalid or repeated memory record for ' + key);
     }
     seen.add(key);
     if (record.source === 'my PC, phone paired') {
-      if (!/^Windows 1[01]$/.test(record.windowsVersion) ||
-          !validVersion.test(record.textpier?.engineVersion) || !validSample(record.textpier.open) ||
-          (record.edge && (!validVersion.test(record.edge.engineVersion) || !validSample(record.edge.open)))) {
+      if (!validWindows(record) || !validApp(record.textpier) || (record.edge && !validApp(record.edge))) {
         throw new Error('Invalid paired reading for ' + key);
+      }
+      if (record.sameSession) {
+        const { textpier, edge } = record.sameSession;
+        const range = record.textpierRangeMB;
+        if (!Array.isArray(range) || range.length !== 2 || !range.every(validNumber) || range[0] > range[1] ||
+            ![textpier?.totalMB, textpier?.processes, edge?.withoutExtensionsMB, edge?.withExtensionsMB,
+              edge?.processes].every(validNumber) || textpier.totalMB < range[0] || textpier.totalMB > range[1] ||
+            edge.withoutExtensionsMB > edge.withExtensionsMB || edge.includesSharedBackgroundProcesses !== true) {
+          throw new Error('Invalid same-session comparison for ' + key);
+        }
       }
       continue;
     }
     if (record.source !== 'clean install, signed out' || typeof record.runnerImage !== 'string' ||
-        !/^[a-z0-9-]+$/i.test(record.runnerImage) ||
+        !/^[a-z0-9-]+$/i.test(record.runnerImage) || 'windowsVersion' in record ||
         ![record.setupMB, record.installedMB].every(validNumber)) {
       throw new Error('Invalid runner or setup values for ' + key);
     }
     for (const app of [record.textpier, record.edge]) {
-      if (!validVersion.test(app?.engineVersion) || !validSample(app.open) || !validSample(app.background)) {
+      if (!validApp(app) || !validSample(app.background)) {
         throw new Error('Invalid process readings for ' + key);
       }
     }
@@ -108,14 +126,30 @@ export function memoryOutputs() {
   const records = all.filter((row) => row.source === 'clean install, signed out');
   const paired = all.filter((row) => row.source === 'my PC, phone paired');
   const latest = records.find((row) => row.architecture === 'x64');
+  const latestPaired = paired[0];
+  const comparison = latestPaired?.sameSession;
   const summary = [
     latest && 'On the same x64 Windows runner, ' + latest.version + ' used ' + latest.textpier.open.totalMB +
       ' MB and the Edge app used ' + latest.edge.open.totalMB + ' MB for signed-out Messages.',
-    paired[0] && 'On my PC with my phone paired, ' + paired[0].version + ' used ' + paired[0].textpier.open.totalMB + ' MB.',
+    latestPaired && 'On my PC with my phone paired, ' + latestPaired.version + ' used ' +
+      (comparison ? comparison.textpier.totalMB + ' MB while the Edge app used ' +
+        comparison.edge.withoutExtensionsMB + ' MB without its extensions.' : latestPaired.textpier.open.totalMB + ' MB.'),
     'See the [memory measurements](docs/PERFORMANCE.md).',
   ].filter(Boolean).join(' ');
-  const pairedReadings = paired.map((row) => '- ' + row.version + ' (' + row.architecture + '): TextPier ' +
-    row.textpier.open.totalMB + ' MB' + (row.edge ? ', Edge app ' + row.edge.open.totalMB + ' MB.' : '.'));
+  const pairedReadings = paired.map((row) => {
+    const label = '- ' + row.version + ' (' + row.architecture + ')';
+    if (!row.sameSession) {
+      return label + ' used ' + row.textpier.open.totalMB + ' MB in TextPier' +
+        (row.edge ? ' and ' + row.edge.open.totalMB + ' MB in the Edge app.' : '.');
+    }
+    const { textpier, edge } = row.sameSession;
+    const [minimum, maximum] = row.textpierRangeMB;
+    return label + ' used ' + minimum + ' to ' + maximum + ' MB in TextPier across readings. ' +
+      'With both apps showing the same account in one session, TextPier used ' + textpier.totalMB +
+      ' MB (' + textpier.processes + ' processes). The Edge app used ' + edge.withoutExtensionsMB +
+      ' MB excluding extension processes and ' + edge.withExtensionsMB + ' MB including them (' +
+      edge.processes + ' processes total). Both Edge figures include its shared background processes.';
+  });
   const table = [writeTable(records), '### My PC, phone paired',
     pairedReadings.join('\n') || 'No paired measurements yet.'].join('\n\n');
   const replaceSection = (file, marker, name, content) => {
