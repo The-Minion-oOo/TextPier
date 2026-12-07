@@ -46,15 +46,19 @@ See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-25
 
 ## Why not just a browser tab or installed web app?
 
-| Feature | Browser tab | Edge or Chrome installed app | TextPier |
-| --- | --- | --- | --- |
-| Own window | Move the tab to a separate window | Yes | Yes |
-| Close to tray | No dedicated tray menu | No dedicated tray menu | Yes |
-| Unread badge on the taskbar | No separate taskbar icon | Partial, if the site supplies a badge | Yes |
-| Native notifications with a privacy switch | Partial, site permissions control notifications | Partial, site permissions control notifications | Yes, with a switch to hide sender and text |
-| Global show or hide shortcut | No built-in shortcut | No built-in shortcut | Yes |
-| Start at login | No per-tab setting | Yes in Edge | Yes, opt in from Settings |
-| Signed automatic updates | Browser and site update separately | Browser and site update separately | Automatic checks, signed install after you choose **Install** |
+| | **TextPier** | Edge or Chrome app | Browser tab |
+| :--- | :---: | :---: | :---: |
+| **Own window and taskbar icon** | ✓ | ✓ | Move to a browser window |
+| **Stays in the tray when closed** | ✓ | Browser icon in background mode | Browser icon in background mode |
+| **Unread count on the taskbar** | ✓ | If the site adds it | – |
+| **Copy a code from its notification** | ✓ | Windows 11 may add it | Windows 11 may add it |
+| **Mute a chat from its notification** | ✓ | If the site adds it | If the site adds it |
+| **One shortcut to show or hide it** | ✓ | – | – |
+| **Windows Hello lock** | ✓ Windows 11 | For password autofill | For password autofill |
+| **Second account** | Built in | Extra browser profile | Extra browser profile |
+| **Memory, phone paired** | **369 MB** | 767 MB in Edge | Not measured |
+
+<sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions.</sub>
 
 See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux) and [Chrome web app features](https://support.google.com/chrome/answer/9658361).
 

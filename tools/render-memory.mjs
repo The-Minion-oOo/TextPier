@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const section = /<!-- memory-table:start -->[\s\S]*?<!-- memory-table:end -->/;
 const headline = /<!-- memory-summary:start -->[\s\S]*?<!-- memory-summary:end -->/;
+const comparisonRow = /^\| \*\*Memory, phone paired\*\* \|.*\|$/m;
+const comparisonNote = /^<sub>The memory row .*<\/sub>$/m;
 
 function compareVersions(left, right) {
   const parts = (version) => version.slice(1).split('.').map(Number);
@@ -126,7 +128,7 @@ export function memoryOutputs() {
   const records = all.filter((row) => row.source === 'clean install, signed out');
   const paired = all.filter((row) => row.source === 'my PC, phone paired');
   const latest = records.find((row) => row.architecture === 'x64');
-  const latestPaired = paired[0];
+  const latestPaired = paired.find((row) => row.sameSession) ?? paired[0];
   const comparison = latestPaired?.sameSession;
   const summary = [
     latest && 'On the same x64 Windows runner, ' + latest.version + ' used ' + latest.textpier.open.totalMB +
@@ -157,9 +159,20 @@ export function memoryOutputs() {
     if (!marker.test(before)) throw new Error('Missing memory section in ' + file);
     return before.replace(marker, '<!-- ' + name + ':start -->\n\n' + content + '\n\n<!-- ' + name + ':end -->');
   };
+  const readme = replaceSection('README.md', headline, 'memory-summary', summary);
+  if (!comparisonRow.test(readme) || !comparisonNote.test(readme)) {
+    throw new Error('Missing the memory comparison row or note in README.md');
+  }
+  const row = '| **Memory, phone paired** | ' + (comparison ?
+    '**' + comparison.textpier.totalMB + ' MB** | ' + comparison.edge.withoutExtensionsMB + ' MB in Edge' :
+    'Not measured | Not measured') + ' | Not measured |';
+  const note = comparison
+    ? '<sub>The memory row uses <a href="docs/PERFORMANCE.md">one ' + latestPaired.version +
+      " session on my PC</a>, excluding Edge's extensions.</sub>"
+    : '<sub>The memory row awaits a <a href="docs/PERFORMANCE.md">same-session reading</a>.</sub>';
   return new Map([
     ['docs/PERFORMANCE.md', replaceSection('docs/PERFORMANCE.md', section, 'memory-table', table)],
-    ['README.md', replaceSection('README.md', headline, 'memory-summary', summary)],
+    ['README.md', readme.replace(comparisonRow, row).replace(comparisonNote, note)],
     ['docs/performance/memory.svg', chart(records)],
   ]);
 }
