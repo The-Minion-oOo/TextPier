@@ -58,7 +58,10 @@
       <div class="desktop" role="img" aria-label="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge" data-hero-desktop>
         <div class="window" id="hero-window" data-hero-window>
           <div class="win-bar">
-            <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier</span>
+            <span class="win-title">
+              <img src="icon.svg" alt="" width="14" height="14"> TextPier
+              <button type="button" class="hero-hit hero-main-select" aria-label="Bring TextPier to front" aria-pressed="true" data-hero-action="main-front" hidden></button>
+            </span>
             <span class="win-ctrls" aria-hidden="true">
               <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
               <span>
@@ -167,8 +170,16 @@
           </span>
         </div>
         <div class="window hero-second" id="hero-second" data-hero-second hidden>
-          <div class="win-bar"><span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier (2)</span></div>
-          <div class="msgs"><p class="in">Book club at the library?</p><p class="out">See you Friday.</p></div>
+          <div class="win-bar">
+            <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier (2)</span>
+            <span class="win-ctrls" aria-hidden="true">
+              <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
+              <span><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg></span>
+              <span><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></span>
+            </span>
+          </div>
+          <div class="msgs"><p class="in">Book club?</p><p class="out">Friday at six.</p></div>
+          <button type="button" class="hero-hit" aria-label="Bring TextPier account 2 to front" aria-pressed="false" data-hero-action="second-front"></button>
         </div>
         <div class="hero-notice" data-hero-card role="group" aria-labelledby="hero-card-title" hidden>
           <strong id="hero-card-title">

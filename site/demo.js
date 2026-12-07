@@ -304,7 +304,7 @@ function wireDesktop(desktop) {
   function initialState() {
     return {
       mode: 'open', layout: 'normal', chat: 0, unread: new Set([0, 1]), sent: new Set(),
-      menu: true, expandedMenu: false, picker: false, second: 'enabled', onTop: false,
+      menu: true, expandedMenu: false, picker: false, second: 'enabled', secondFront: false, onTop: false,
       paused: false, dismissed: false, card: null,
     };
   }
@@ -344,18 +344,22 @@ function wireDesktop(desktop) {
     const visible = state.mode === 'open';
     const running = state.mode !== 'quit';
     const maximized = state.layout === 'maximized';
-    const secondOpen = state.second === 'open';
+    const secondOpen = visible && state.second === 'open' && !maximized;
     main.hidden = !visible;
     taskbar.hidden = !running;
     taskbarButton.parentElement.hidden = state.mode === 'tray' || !running;
     taskbarButton.setAttribute('aria-expanded', String(visible));
     maximize.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
-    find('hero-restore-mark').hidden = !maximized;
-    find('hero-max-mark').hidden = maximized;
-    find('hero-second').hidden = !(visible && secondOpen);
+    find('hero-restore-mark').toggleAttribute('hidden', !maximized);
+    find('hero-max-mark').toggleAttribute('hidden', maximized);
+    find('hero-second').hidden = !secondOpen;
+    action('main-front').hidden = !secondOpen;
+    action('main-front').setAttribute('aria-pressed', String(!state.secondFront));
+    action('second-front').setAttribute('aria-pressed', String(state.secondFront));
     find('hero-start').hidden = running;
     desktop.dataset.layout = state.layout;
-    desktop.toggleAttribute('data-second-visible', visible && secondOpen);
+    desktop.toggleAttribute('data-second-visible', secondOpen);
+    desktop.toggleAttribute('data-second-front', secondOpen && state.secondFront);
     desktop.toggleAttribute('data-chat-picker', state.picker);
     picker.setAttribute('aria-expanded', String(state.picker));
     desktop.toggleAttribute('data-toast-suppressed', !running || state.paused || state.dismissed);
@@ -454,7 +458,11 @@ function wireDesktop(desktop) {
         break;
       case 'second':
         state.second = state.second === 'open' ? 'off' : 'open';
-        if (state.second === 'open') openMain();
+        state.secondFront = false;
+        if (state.second === 'open') {
+          openMain();
+          if (state.layout === 'maximized') state.layout = 'normal';
+        }
         message = state.second === 'open' ? 'Second account open.' : 'Second account off.';
         break;
       case 'settings': {
@@ -528,8 +536,14 @@ function wireDesktop(desktop) {
         break;
       case 'maximize':
         state.layout = state.layout === 'maximized' ? 'normal' : 'maximized';
+        state.secondFront = false;
         closeMenu();
         message = state.layout === 'maximized' ? 'Window maximized.' : 'Window restored.';
+        break;
+      case 'main-front':
+      case 'second-front':
+        state.secondFront = key === 'second-front';
+        message = state.secondFront ? 'Second account in front.' : 'Main window in front.';
         break;
       case 'tray':
         if (state.menu) closeMenu();
@@ -573,6 +587,12 @@ function wireDesktop(desktop) {
   }
 
   desktop.addEventListener('click', handleAction);
+  main.addEventListener('click', (event) => {
+    if (!state.secondFront || event.target.closest('[data-hero-action="main-front"]')) return;
+    state.secondFront = false;
+    render();
+    announce('Main window in front.');
+  });
   desktop.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (state.menu) {

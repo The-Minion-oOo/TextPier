@@ -615,6 +615,8 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   grid-template-columns: repeat(3, 46px);
 }
 .hero-window-controls .hero-hit { position: relative; min-height: 40px; }
+.hero .win-title { position: relative; }
+.hero-main-select { inset-block: 50% auto; height: 40px; transform: translateY(-50%); }
 .hero-hit[data-hero-action="send"], .hero-hit[data-hero-action="dismiss"],
 .hero-hit[data-hero-action="taskbar"], .hero-hit[data-hero-action="tray"] {
   inset: 50% auto auto 50%;
@@ -670,15 +672,19 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .hero [data-chat-picker] [data-hero-window] .thread { visibility: hidden; }
 .hero .desktop > .hero-second {
   position: absolute;
-  top: 12px;
-  left: 38%;
-  width: min(56%, 330px);
-  height: 190px;
+  inset: 0 0 auto -28px;
+  grid-area: tray;
+  width: auto;
+  height: min(100%, 184px);
   min-height: 0;
-  grid-area: auto;
 }
-.hero [data-second-visible]:not([data-layout="maximized"]) > [data-hero-window] {
-  transform: translateY(24px);
+.hero-second .win-bar { padding-left: 28px; }
+.hero-second .win-ctrls > span { width: 27px; }
+.hero-second .msgs { padding-left: 28px; }
+.hero [data-second-front] > .hero-second { z-index: 2; }
+.hero [data-second-front] > .hero-second .win-bar { background: var(--win-side); }
+.hero [data-second-visible]:not([data-second-front]) > [data-hero-window] .win-bar {
+  box-shadow: inset 0 -1px var(--border-strong);
 }
 .hero-notice, .hero-start {
   position: absolute;
@@ -728,7 +734,9 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 @media (max-width: 860px) {
   .hero .desktop > .hero-window-sizer { display: grid; visibility: hidden; }
   .hero .desktop > .hero-muted { max-width: 300px; }
-  .hero .desktop > .hero-second { left: auto; right: var(--desktop-inset); top: 8px; }
+  .hero .desktop > .hero-second { left: auto; width: min(100%, 300px); }
+  .hero-second .win-bar { padding-left: 12px; }
+  .hero-second .msgs { padding-left: 18px; }
 }
 @media (max-width: 640px), (pointer: coarse) {
   .hero [data-hero-action="expand-menu"] { display: block; }
@@ -758,7 +766,6 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 @media (max-width: 640px) {
   .hero .hero-window-controls { grid-template-columns: repeat(3, 40px); }
   .hero [data-hero-action="conversations"] { display: block; }
-  .hero .desktop > .hero-second { width: 74%; }
 }
 
 /* Interactive illustrations */
