@@ -12,6 +12,7 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="theme.js"></script>
+  <script src="demo.js" defer></script>
   <meta property="og:title" content="TextPier">
   <meta property="og:description" content="An unofficial Windows desktop app for Google Messages for Web.">
   <meta property="og:url" content="https://textpier.com/">
@@ -142,6 +143,221 @@
       <p class="lede left">Closing the window sends TextPier to the tray. New messages show as Windows toasts, and the badge counts what's unread. Press Ctrl+Alt+Shift+M to bring the window back.</p>
     </section>
 
+    <section id="try" class="block" aria-labelledby="try-title">
+      <p class="eyebrow">Try it</p>
+      <h2 id="try-title">Control messages<br><span class="grad">from your desktop.</span></h2>
+      <p class="demo-caption" id="demo-caption">These illustrations use made-up messages and settings.</p>
+
+      <div class="demo-rows">
+        <article class="demo-row" data-demo="toast" aria-labelledby="demo-toast-title">
+          <div class="demo-copy">
+            <h3 id="demo-toast-title">Mute a conversation</h3>
+            <p>Choose how long to quiet a conversation or copy a security code from its notification.</p>
+            <p class="demo-hint" data-demo-live hidden>Choose a duration, then select Mute.</p>
+          </div>
+          <div class="demo-scene">
+            <div class="demo-frame" aria-describedby="demo-caption">
+              <div class="demo-panel demo-toast">
+                <div class="demo-bar"><img src="icon.svg" alt="" width="18" height="18"> TextPier</div>
+                <div class="demo-toast-body demo-stack">
+                  <div class="demo-toast-state" data-toast-message>
+                    <strong>Example Bank</strong>
+                    <p>Your security code is 418 206.</p>
+                    <span class="demo-control demo-static" data-demo-static data-label="mute_one_hour">1 hour</span>
+                    <select class="demo-control" aria-label="Mute duration" data-demo-live data-duration hidden>
+                      <option value="hour" data-label="mute_one_hour">1 hour</option>
+                      <option value="eight" data-label="mute_eight_hours">8 hours</option>
+                      <option value="tomorrow" data-label="mute_tomorrow">Until tomorrow</option>
+                      <option value="always" data-label="mute_always">Always</option>
+                    </select>
+                    <div class="demo-actions">
+                      <span class="demo-control demo-static" data-demo-static data-label="copy_code">Copy code</span>
+                      <span class="demo-control demo-static" data-demo-static data-label="mute">Mute</span>
+                      <button type="button" class="demo-control" data-demo-live data-copy hidden>
+                        <span data-label="copy_code">Copy code</span><span data-label="about_copied" hidden>Copied</span>
+                      </button>
+                      <button type="button" class="demo-control" data-demo-live data-mute data-label="mute" hidden>Mute</button>
+                    </div>
+                  </div>
+                  <div class="demo-toast-state demo-muted" data-toast-muted hidden>
+                    <strong data-muted-duration></strong>
+                    <button type="button" class="demo-control" data-unmute data-label="unmute">Unmute</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="demo-tools"><button type="button" class="demo-reset" aria-label="Reset notification demo" data-reset hidden>Reset</button></div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
+        </article>
+
+        <article class="demo-row" data-demo="taskbar" aria-labelledby="demo-taskbar-title">
+          <div class="demo-copy">
+            <h3 id="demo-taskbar-title">Use the taskbar preview</h3>
+            <p>Pause notifications or switch window sizes from the preview, and find more actions in the taskbar menu.</p>
+            <p class="demo-hint" data-demo-live hidden>Try Pause, Compact or Tasks.</p>
+          </div>
+          <div class="demo-scene">
+            <div class="demo-frame demo-taskbar-frame" aria-describedby="demo-caption">
+              <div class="demo-taskbar-stage demo-stack">
+                <div class="demo-panel demo-preview" id="demo-preview" data-preview>
+                  <div class="demo-bar"><img src="icon.svg" alt="" width="18" height="18"> TextPier</div>
+                  <div class="demo-thumbnail-slot">
+                    <div class="demo-bubbles demo-thumbnail">
+                      <p>See you at 7?</p>
+                      <p>See you there.</p>
+                    </div>
+                  </div>
+                  <div class="demo-preview-status" data-preview-status>Notifications on</div>
+                  <div class="demo-actions">
+                    <span class="demo-control demo-static" data-demo-static>Pause</span>
+                    <span class="demo-control demo-static" data-demo-static>Compact</span>
+                    <button type="button" class="demo-control" data-demo-live data-pause hidden>
+                      <span><span aria-hidden="true">Pause</span><span class="demo-status" data-label="pause_hour">Pause notifications for 1 hour</span></span>
+                      <span hidden><span aria-hidden="true">Resume</span><span class="demo-status" data-label="resume_notifications">Resume notifications</span></span>
+                    </button>
+                    <button type="button" class="demo-control" data-demo-live data-compact hidden>
+                      <span><span aria-hidden="true">Compact</span><span class="demo-status" data-label="compact">Compact window</span></span>
+                      <span hidden><span aria-hidden="true">Normal</span><span class="demo-status" data-label="normal_window">Normal window</span></span>
+                    </button>
+                  </div>
+                </div>
+                <div class="demo-panel demo-jump" id="demo-jump" data-jump hidden>
+                  <strong class="demo-bar">Tasks</strong>
+                  <ul>
+                    <li data-label="open">Open TextPier</li>
+                    <li data-label="compact">Compact window</li>
+                    <li data-label="pause_hour">Pause notifications for 1 hour</li>
+                    <li data-label="check_updates">Check for updates</li>
+                    <li data-label="quit">Quit TextPier</li>
+                  </ul>
+                </div>
+              </div>
+              <div class="demo-taskbar">
+                <span class="demo-control demo-static" data-demo-static><img src="icon.svg" alt="" width="24" height="24"> TextPier</span>
+                <span class="demo-control demo-static" data-demo-static aria-hidden="true">Tasks</span>
+                <button type="button" class="demo-control" aria-controls="demo-preview" aria-expanded="true" aria-label="TextPier taskbar preview" data-demo-live data-preview-toggle hidden><img src="icon.svg" alt="" width="24" height="24"> TextPier</button>
+                <button type="button" class="demo-control" aria-controls="demo-jump" aria-expanded="false" aria-label="TextPier taskbar tasks" data-demo-live data-jump-toggle hidden>Tasks</button>
+              </div>
+            </div>
+            <div class="demo-tools"><button type="button" class="demo-reset" aria-label="Reset taskbar demo" data-reset hidden>Reset</button></div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
+        </article>
+
+        <article class="demo-row" data-demo="settings" aria-labelledby="demo-settings-title">
+          <div class="demo-copy">
+            <h3 id="demo-settings-title">Change your settings</h3>
+            <p>Set a notification sound or quiet hours, hide message previews and manage muted conversations.</p>
+            <p class="demo-hint" data-demo-live hidden>Choose a Windows Hello mode to see what happens to message previews.</p>
+          </div>
+          <div class="demo-scene">
+            <div class="demo-frame" aria-describedby="demo-caption">
+              <div class="demo-panel demo-settings">
+                <div class="demo-bar"><img src="icon.svg" alt="" width="18" height="18"> <span data-label="settings_title">Settings</span></div>
+                <div class="demo-setting-group" role="group" aria-labelledby="demo-notifications">
+                  <strong id="demo-notifications" data-label="settings_notifications">Notifications</strong>
+                  <label class="demo-setting">
+                    <span data-label="notification_sound">Notification sound</span>
+                    <span class="demo-control demo-static" data-demo-static data-label="sound_windows_default">Windows default</span>
+                    <select class="demo-control" data-demo-live data-setting hidden>
+                      <option data-label="sound_windows_default">Windows default</option>
+                      <option data-label="sound_message">Message</option>
+                      <option data-label="sound_silent">Silent</option>
+                    </select>
+                  </label>
+                  <label class="demo-setting">
+                    <span data-label="quiet_hours">Quiet hours</span>
+                    <span class="demo-control demo-static" data-demo-static>22:00–07:00</span>
+                    <select class="demo-control" data-demo-live data-setting hidden>
+                      <option data-label="off">Off</option>
+                      <option selected>22:00–07:00</option>
+                      <option>23:00–08:00</option>
+                    </select>
+                  </label>
+                  <label class="demo-check">
+                    <span class="demo-checkmark" data-demo-static aria-label="On" role="img">✓</span>
+                    <input type="checkbox" data-demo-live data-setting data-show-previews checked hidden>
+                    <span data-label="previews">Show message previews</span>
+                  </label>
+                  <div class="demo-muted-list">
+                    <strong data-label="muted_conversations">Muted conversations</strong>
+                    <div class="demo-setting demo-stack">
+                      <div class="demo-muted-sender" data-muted-sender>
+                        <span>Book club</span>
+                        <span class="demo-control demo-static" data-demo-static data-label="unmute" aria-hidden="true">Unmute</span>
+                        <button class="demo-control" type="button" data-demo-live data-remove-mute data-label="unmute" hidden>Unmute</button>
+                      </div>
+                      <span data-no-muted data-label="muted_none" hidden>No muted conversations</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="demo-setting-group" role="group" aria-labelledby="demo-window">
+                  <strong id="demo-window" data-label="settings_window">Window</strong>
+                  <label class="demo-check">
+                    <span class="demo-checkmark" data-demo-static aria-label="On" role="img">✓</span>
+                    <input type="checkbox" data-demo-live data-setting checked hidden>
+                    <span data-label="hide_on_lock">Hide when Windows locks</span>
+                  </label>
+                </div>
+                <div class="demo-setting-group" role="group" aria-labelledby="demo-privacy">
+                  <strong id="demo-privacy" data-label="settings_privacy">Privacy and security</strong>
+                  <label class="demo-setting">
+                    <span data-label="hello_title">Lock with Windows Hello</span>
+                    <span class="demo-control demo-static" data-demo-static data-label="off">Off</span>
+                    <select class="demo-control" data-demo-live data-hello hidden>
+                      <option value="off" data-label="off">Off</option>
+                      <option value="startup" data-label="hello_startup">When TextPier starts</option>
+                      <option value="away-five" data-label="hello_away_five">After 5 minutes away</option>
+                      <option value="away-fifteen" data-label="hello_away_fifteen">After 15 minutes away</option>
+                      <option value="every-open" data-label="hello_every_open">Every time the window opens</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="demo-tools"><button type="button" class="demo-reset" aria-label="Reset settings demo" data-reset hidden>Reset</button></div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
+        </article>
+
+        <article class="demo-row" data-demo="accounts" aria-labelledby="demo-accounts-title">
+          <div class="demo-copy">
+            <h3 id="demo-accounts-title">Switch accounts and lock both</h3>
+            <p>Keep two accounts in separate windows and use Windows Hello to lock TextPier on Windows 11.</p>
+            <p class="demo-hint" data-demo-live hidden>Select a window or try Lock.</p>
+          </div>
+          <div class="demo-scene">
+            <div class="demo-frame" aria-describedby="demo-caption">
+              <div class="demo-accounts-stage demo-stack">
+                <div class="demo-accounts" data-accounts>
+                  <div class="demo-panel demo-account" data-account="first" data-front>
+                    <div class="demo-bar demo-static" data-demo-static><img src="icon.svg" alt="" width="18" height="18"> TextPier</div>
+                    <button type="button" class="demo-bar demo-account-tab" aria-label="Bring TextPier to front" aria-pressed="true" data-demo-live hidden><img src="icon.svg" alt="" width="18" height="18"> TextPier</button>
+                    <div class="demo-bubbles"><p>See you at 7?</p><p>See you there.</p></div>
+                  </div>
+                  <div class="demo-panel demo-account" data-account="second">
+                    <div class="demo-bar demo-static" data-demo-static><img src="icon.svg" alt="" width="18" height="18"> TextPier (2)</div>
+                    <button type="button" class="demo-bar demo-account-tab" aria-label="Bring TextPier account 2 to front" aria-pressed="false" data-demo-live hidden><img src="icon.svg" alt="" width="18" height="18"> TextPier (2)</button>
+                    <div class="demo-bubbles"><p>Book club on Friday?</p><p>At the library.</p></div>
+                  </div>
+                  <span class="demo-control demo-lock-button" data-demo-static aria-hidden="true">Lock</span>
+                  <button type="button" class="demo-control demo-lock-button" data-demo-live data-lock hidden>Lock</button>
+                </div>
+                <div class="demo-panel demo-verify" data-locked hidden>
+                  <img src="icon.svg" alt="" width="38" height="38">
+                  <strong data-label="hello_unlock">Unlock TextPier</strong>
+                  <button type="button" class="demo-control" data-verify>Verify</button>
+                </div>
+              </div>
+            </div>
+            <div class="demo-tools"><button type="button" class="demo-reset" aria-label="Reset accounts demo" data-reset hidden>Reset</button></div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section id="features" class="block" aria-labelledby="features-title">
       <p class="eyebrow">Everything it does</p>
       <h2 id="features-title">Small app.<br><span class="grad">Desktop habits.</span></h2>
@@ -167,24 +383,8 @@
           <p>Turn off message previews to show only that something arrived, without the sender or text.</p>
         </article>
         <article class="card">
-          <h3>Notification controls</h3>
-          <p>Choose how long to mute a sender from its notification. Choose a sound, set quiet hours or unmute a conversation in Settings.</p>
-        </article>
-        <article class="card">
-          <h3>Windows Hello lock</h3>
-          <p>Require Windows Hello at launch and when opening a new account window on Windows 11. Keep message previews hidden while the lock is on.</p>
-        </article>
-        <article class="card">
-          <h3>Second account</h3>
-          <p>Pair another phone or Google account in a separate window. Each account keeps its own local profile.</p>
-        </article>
-        <article class="card">
           <h3>Start at login</h3>
           <p>Launch TextPier quietly in the tray when you sign in to Windows.</p>
-        </article>
-        <article class="card">
-          <h3>Taskbar preview controls</h3>
-          <p>Hover over the taskbar button to pause notifications or switch a Messages window between compact and normal size.</p>
         </article>
         <article class="card">
           <h3>Links open in your browser</h3>

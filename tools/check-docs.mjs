@@ -134,38 +134,36 @@ function linkError(destination, file, releaseNote) {
 function* illustrationErrors() {
   const contents = (file) => readFileSync(path.join(root, file), 'utf8');
   const english = JSON.parse(contents('src-tauri/locales/en.json'));
-  const preview = contents('tools/readme-preview.html');
   const site = contents('site/index.html');
   const readme = contents('README.md');
-  const settings = contents('src-tauri/settings/index.html');
 
-  const labels = [...preview.matchAll(/data-label="(\w+)"(?: aria-label="([^"]+)"|\s*>([^<]*)<\/)/g)];
-  const expectedLabels = [
-    'pause_hour', 'compact',
-    'open', 'compact', 'pause_hour', 'check_updates', 'quit',
-    'mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
-    'hello_unlock',
-  ];
-  if (labels.map(([, key]) => key).join() !== expectedLabels.join()) {
-    yield 'The taskbar, mute picker or lock illustration has missing, extra or reordered labels.';
-  }
-  for (const [, key, accessibleName, label] of labels) {
-    if (english[key] !== (accessibleName ?? label)) yield 'The illustrated ' + key + ' must match the English app label.';
+  const demos = new Map([...site.matchAll(/<article[^>]*data-demo="(\w+)"[^>]*>([\s\S]*?)<\/article>/g)]
+    .map(([, name, body]) => [name, body]));
+  const expectedLabels = {
+    toast: ['mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
+      'mute', 'copy_code', 'about_copied', 'unmute'],
+    taskbar: ['pause_hour', 'resume_notifications', 'compact', 'normal_window',
+      'open', 'check_updates', 'quit'],
+    settings: ['settings_title', 'settings_notifications', 'notification_sound', 'sound_windows_default',
+      'sound_message', 'sound_silent', 'quiet_hours', 'off', 'previews', 'muted_conversations',
+      'unmute', 'muted_none', 'settings_window', 'hide_on_lock', 'settings_privacy', 'hello_title',
+      'hello_startup', 'hello_away_five', 'hello_away_fifteen', 'hello_every_open'],
+    accounts: ['hello_unlock'],
+  };
+  for (const [demo, expected] of Object.entries(expectedLabels)) {
+    const labels = [...(demos.get(demo) ?? '').matchAll(/data-label="(\w+)"[^>]*>([^<]*)<\//g)];
+    const keys = new Set(labels.map(([, key]) => key));
+    for (const key of expected) {
+      if (!keys.has(key)) yield 'The website ' + demo + ' demo is missing the ' + key + ' label.';
+    }
+    for (const [, key, label] of labels) {
+      if (english[key] !== label) yield 'The website ' + demo + ' demo must use the English app label for ' + key + '.';
+    }
   }
 
   const toast = [...site.matchAll(/class="(?:toast-duration )?toast-button">([^<]*)<\//g)];
   if (toast.map(([, label]) => label).join() !== [english.mute_one_hour, english.copy_code, english.mute].join()) {
     yield 'The illustrated toast buttons must match the English app labels.';
-  }
-
-  // Settings uses the bundled page, whose script reads its labels by key.
-  const settingsLabels = [...settings.matchAll(/data-label="(\w+)"/g)].map(([, key]) => key);
-  for (const key of [...settingsLabels, 'hello_away_five', 'hello_settings_hint', 'muted_until', 'mute_always']) {
-    if (!english[key]) yield 'The Settings illustration needs an English value for ' + key + '.';
-  }
-  for (const key of ['settings_notifications', 'settings_window', 'settings_privacy',
-    'settings_accounts', 'settings_startup_updates', 'settings_troubleshooting']) {
-    if (!settingsLabels.includes(key)) yield 'The Settings illustration is missing the ' + key + ' section label.';
   }
 
   const heroLabel = site.match(/class="desktop" role="img" aria-label="([^"]+)"/)?.[1];
