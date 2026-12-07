@@ -1,0 +1,75 @@
+name: WinGet manifest
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - packaging/winget/**
+      - .github/workflows/winget.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: WinGet validation
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up WinGet
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+            throw 'Run the manifest test on a disposable GitHub runner.'
+          }
+          $client = if (Get-Command winget -ErrorAction SilentlyContinue) {
+            winget --version | Select-Object -Last 1
+          }
+          if ($client -notmatch '^v?(\d+\.\d+\.\d+)' -or [version]$Matches[1] -lt [version]'1.28.0') {
+            Install-Module Microsoft.WinGet.Client -RequiredVersion 1.29.380 -Repository PSGallery -Scope CurrentUser -Force
+            Repair-WinGetPackageManager -Version '1.29.380' -Force
+          }
+          winget --version
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet is unavailable.' }
+      - name: Validate the manifest
+        shell: pwsh
+        run: |
+          winget validate --manifest packaging/winget --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest validation failed.' }
+      - name: Install and uninstall from the manifest
+        shell: pwsh
+        run: |
+          function Get-TextPierEntry {
+            $key = 'Software\Microsoft\Windows\CurrentVersion\Uninstall'
+            $redirected = 'Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+            foreach ($root in @("HKCU:\$key", "HKCU:\$redirected", "HKLM:\$key", "HKLM:\$redirected")) {
+              if (Test-Path -LiteralPath $root) {
+                Get-ItemProperty -Path "$root\*" | Where-Object DisplayName -eq 'TextPier'
+              }
+            }
+          }
+
+          $versionLine = Get-Content -LiteralPath packaging/winget/TextPier.TextPier.yaml |
+            Where-Object { $_ -cmatch '^PackageVersion: \d+\.\d+\.\d+$' }
+          if (@($versionLine).Count -ne 1) { throw 'The manifest must have one version.' }
+          $version = $versionLine.Substring('PackageVersion: '.Length)
+          if (Get-TextPierEntry) { throw 'TextPier is already registered on the runner.' }
+
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw 'Could not enable local manifests on the runner.' }
+          winget install --manifest packaging/winget --silent --disable-interactivity --accept-source-agreements --accept-package-agreements
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet install failed.' }
+
+          $entries = @(Get-TextPierEntry)
+          if ($entries.Count -ne 1 -or $entries[0].DisplayVersion -ne $version) {
+            throw "Expected one Apps & Features entry for TextPier $version."
+          }
+          Write-Host "TextPier $version has one Apps & Features entry."
+
+          winget uninstall --manifest packaging/winget --silent --disable-interactivity --accept-source-agreements
+          if ($LASTEXITCODE -ne 0) { throw 'WinGet uninstall failed.' }
+          if (Get-TextPierEntry) { throw 'TextPier is still registered after uninstall.' }
+          Write-Host 'WinGet removed the TextPier entry.'
