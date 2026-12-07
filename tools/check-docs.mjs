@@ -131,41 +131,81 @@ function linkError(destination, file, releaseNote) {
   if (!existsSync(target)) return 'destination does not exist';
 }
 
+function* settingsChoiceErrors(demo, english, contents) {
+  const settings = contents('src-tauri/src/settings_window.rs');
+  const quiet = settings.match(/const QUIET_CHOICES:[^\n]*= \[([\s\S]*?)\];/)?.[1] ?? '';
+  const quietChoices = [...quiet.matchAll(/\("[^"]+", (?:None|Some\(\((\d+), (\d+)\)\))\),/g)]
+    .map(([, start, end]) => start === undefined
+      ? english.off
+      : start.padStart(2, '0') + ':00–' + end.padStart(2, '0') + ':00');
+
+  const zoom = contents('src-tauri/src/zoom.rs');
+  const zoomOrder = zoom.match(/const ALL:[^\n]*= \[([\s\S]*?)\];/)?.[1] ?? '';
+  const zoomPercent = new Map([...zoom.matchAll(/Self::(\w+) => (\d+),/g)]
+    .map(([, preset, percent]) => [preset, percent]));
+  const zoomChoices = [...zoomOrder.matchAll(/Self::(\w+)/g)]
+    .map(([, preset]) => zoomPercent.get(preset) + '%');
+
+  const shortcuts = settings.match(/const SHORTCUT_CHOICES:[^\n]*= \[([\s\S]*?)\];/)?.[1] ?? '';
+  const shortcutLabels = new Map([...contents('src-tauri/src/shortcut.rs')
+    .matchAll(/Self::(\w+) => "([^"]+)",/g)].map(([, preset, label]) => [preset, label]));
+  const localizedKeys = { Ctrl: english.key_ctrl, Shift: english.key_shift, Space: english.key_space };
+  const shortcutChoices = [...shortcuts.matchAll(/HotkeyPreset::(\w+)/g)].map(([, preset]) =>
+    shortcutLabels.get(preset)?.split('+').map((key) => localizedKeys[key] ?? key).join('+'));
+
+  for (const [name, expected] of [
+    ['quiet-hours', quietChoices],
+    ['text-size', zoomChoices],
+    ['shortcut', [english.off, ...shortcutChoices]],
+  ]) {
+    const select = [...demo.matchAll(/<select[^>]*data-setting="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)]
+      .find(([, setting]) => setting === name)?.[2] ?? '';
+    const options = [...select.matchAll(/<option\b[^>]*>([^<]*)<\/option>/g)].map(([, label]) => label.trim());
+    if (expected.length < 2 || expected.join() !== options.join()) {
+      yield 'The website Settings demo must use the Rust choices for ' + name + '.';
+    }
+  }
+}
+
 function* illustrationErrors() {
   const contents = (file) => readFileSync(path.join(root, file), 'utf8');
   const english = JSON.parse(contents('src-tauri/locales/en.json'));
-  const preview = contents('tools/readme-preview.html');
   const site = contents('site/index.html');
   const readme = contents('README.md');
-  const settings = contents('src-tauri/settings/index.html');
 
-  const labels = [...preview.matchAll(/data-label="(\w+)"(?: aria-label="([^"]+)"|\s*>([^<]*)<\/)/g)];
-  const expectedLabels = [
-    'pause_hour', 'compact',
-    'open', 'compact', 'pause_hour', 'check_updates', 'quit',
-    'mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
-    'hello_unlock',
-  ];
-  if (labels.map(([, key]) => key).join() !== expectedLabels.join()) {
-    yield 'The taskbar, mute picker or lock illustration has missing, extra or reordered labels.';
+  const demos = new Map([...site.matchAll(/<article[^>]*data-demo="(\w+)"[^>]*>([\s\S]*?)<\/article>/g)]
+    .map(([, name, body]) => [name, body]));
+  const expectedLabels = {
+    toast: ['mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
+      'mute', 'copy_code', 'about_copied', 'unmute'],
+    taskbar: ['pause_hour', 'resume_notifications', 'compact', 'normal_window',
+      'close', 'open', 'check_updates', 'quit'],
+    settings: ['settings_title', 'settings_notifications', 'notification_sound', 'sound_windows_default',
+      'sound_message', 'sound_silent', 'quiet_hours', 'off', 'previews', 'muted_conversations',
+      'unmute', 'unmute_all', 'muted_none', 'settings_window', 'text_size', 'mica_title_bar',
+      'hide_on_lock', 'shortcut_menu', 'settings_privacy', 'hello_title', 'hello_startup',
+      'hello_away_five', 'hello_away_fifteen', 'hello_every_open', 'hello_settings_hint', 'hello_previews'],
+    accounts: ['hello_unlock'],
+  };
+  for (const [demo, expected] of Object.entries(expectedLabels)) {
+    const labels = [...(demos.get(demo) ?? '').matchAll(
+      /data-label="(\w+)"(?: aria-label="([^"]+)">?|[^>]*>([^<]*)<\/)/g,
+    )];
+    const keys = new Set(labels.map(([, key]) => key));
+    for (const key of expected) {
+      if (!keys.has(key)) yield 'The website ' + demo + ' demo is missing the ' + key + ' label.';
+    }
+    for (const [, key, accessibleName, text] of labels) {
+      if (english[key] !== (accessibleName ?? text)) {
+        yield 'The website ' + demo + ' demo must use the English app label for ' + key + '.';
+      }
+    }
   }
-  for (const [, key, accessibleName, label] of labels) {
-    if (english[key] !== (accessibleName ?? label)) yield 'The illustrated ' + key + ' must match the English app label.';
-  }
+  yield* settingsChoiceErrors(demos.get('settings') ?? '', english, contents);
 
   const toast = [...site.matchAll(/class="(?:toast-duration )?toast-button">([^<]*)<\//g)];
   if (toast.map(([, label]) => label).join() !== [english.mute_one_hour, english.copy_code, english.mute].join()) {
     yield 'The illustrated toast buttons must match the English app labels.';
-  }
-
-  // Settings uses the bundled page, whose script reads its labels by key.
-  const settingsLabels = [...settings.matchAll(/data-label="(\w+)"/g)].map(([, key]) => key);
-  for (const key of [...settingsLabels, 'hello_away_five', 'hello_settings_hint', 'muted_until', 'mute_always']) {
-    if (!english[key]) yield 'The Settings illustration needs an English value for ' + key + '.';
-  }
-  for (const key of ['settings_notifications', 'settings_window', 'settings_privacy',
-    'settings_accounts', 'settings_startup_updates', 'settings_troubleshooting']) {
-    if (!settingsLabels.includes(key)) yield 'The Settings illustration is missing the ' + key + ' section label.';
   }
 
   const heroLabel = site.match(/class="desktop" role="img" aria-label="([^"]+)"/)?.[1];

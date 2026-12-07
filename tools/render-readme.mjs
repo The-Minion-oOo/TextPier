@@ -32,43 +32,6 @@ const values = { version: release.slice(1), current: previous.slice(1) };
 const notes = updateNotes(changelog, release).split('\n').map((line) => line.slice(2));
 const shortcut = 'Ctrl+Alt+Shift+M';
 
-const settings = {
-  lang: 'en',
-  strings,
-  choices: {
-    sound: [['windows-default', strings.sound_windows_default]],
-    quiet_hours: [['22-07', '22:00–07:00']],
-    text_size: [['100', '100%']],
-    shortcut: [['ctrl-alt-shift-m', shortcut]],
-    hello: [['hello-away-five', strings.hello_away_five]],
-  },
-  state: {
-    previews: false,
-    previews_available: false,
-    sound: 'windows-default',
-    quiet_hours: '22-07',
-    text_size: '100',
-    mica: true,
-    mica_available: true,
-    hide_on_lock: true,
-    shortcut: 'ctrl-alt-shift-m',
-    hello: 'hello-away-five',
-    hello_available: true,
-    hello_hint: strings.hello_settings_hint,
-    second_account: true,
-    has_second_profile: true,
-    start_at_login: false,
-    automatic_updates: true,
-    clear_main_cache: true,
-    clear_second_cache: true,
-    muted: [
-      { tag: '0123456789abcdef', title: 'Maya', ends: strings.muted_until.replace('{time}', 'Oct 17 19:00') },
-      { tag: 'fedcba9876543210', title: 'Book club (2)', ends: strings.mute_always },
-    ],
-  },
-  portable: false,
-};
-
 const about = {
   ...strings,
   language: 'en',
@@ -87,11 +50,11 @@ const about = {
 const previewOrigin = 'https://textpier.example';
 const previewFiles = new Map([
   ['/tools/readme-preview.html', 'tools/readme-preview.html'],
+  ['/site/index.html', 'site/index.html'],
   ['/site/style.css', 'site/style.css'],
   ['/site/icon.svg', 'site/icon.svg'],
-  ['/src-tauri/settings/index.html', 'src-tauri/settings/index.html'],
-  ['/src-tauri/settings/settings.css', 'src-tauri/settings/settings.css'],
-  ['/src-tauri/settings/settings.js', 'src-tauri/settings/settings.js'],
+  ['/site/demo.js', 'site/demo.js'],
+  ['/site/theme.js', 'site/theme.js'],
   ['/src-tauri/about/index.html', 'src-tauri/about/index.html'],
   ['/src-tauri/about/about.css', 'src-tauri/about/about.css'],
   ['/src-tauri/about/about.js', 'src-tauri/about/about.js'],
@@ -105,28 +68,31 @@ try {
     deviceScaleFactor: 2,
     reducedMotion: 'reduce',
   });
-  // Supply the same initialization data as the local windows without using an app profile.
+  // Serve local files and give the About window example data without using an app profile.
   await context.route(/^https?:\/\//, async (route) => {
     const url = new URL(route.request().url());
     const file = url.origin === previewOrigin && previewFiles.get(url.pathname);
     if (!file) return route.abort();
-    const data = {
-      'src-tauri/settings/index.html': ['textPierSettings', settings],
-      'src-tauri/about/index.html': ['textPierAbout', about],
-    }[file];
     const filename = path.join(root, file);
-    if (!data) return route.fulfill({ path: filename });
-    const [global, value] = data;
-    const script = '<script>window.' + global + ' = ' + JSON.stringify(value).replaceAll('<', '\\u003c') + ';</script>';
+    if (file !== 'src-tauri/about/index.html') return route.fulfill({ path: filename });
+    const script = '<script>window.textPierAbout = ' + JSON.stringify(about).replaceAll('<', '\\u003c') + ';</script>';
     const html = await readFile(filename, 'utf8');
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('<script ', script + '<script ') });
   });
 
   const site = await context.newPage();
-  await site.goto(projectUrl('site/index.html'));
+  await site.goto(previewOrigin + '/site/index.html');
+  await site.locator('[data-demo="toast"] [data-copy]').waitFor();
+  await site.locator('.demo-frame').evaluateAll((frames) => {
+    for (const frame of frames) frame.classList.add('demo-readme');
+    for (const element of document.querySelectorAll('.duration-menu, [data-jump], [data-locked], .demo-verify-picture')) {
+      element.hidden = false;
+    }
+    document.querySelector('[data-verify]').hidden = true;
+  });
   const hero = site.locator('.hero > .desktop');
   const art = await hero.evaluate((desktop) => {
-    return Object.fromEntries(['.toast', '.tray-menu', '.taskbar', '.win-bar'].map((selector) => {
+    return Object.fromEntries(['.tray-menu', '.win-bar'].map((selector) => {
       const element = desktop.querySelector(selector).cloneNode(true);
       for (const img of element.querySelectorAll('img')) img.src = '../site/' + img.getAttribute('src');
       return [selector, element.outerHTML];
@@ -147,8 +113,6 @@ try {
       title.lastChild.textContent = ' ' + (strings[label] ?? label);
       bar.replaceChildren(...chrome.childNodes);
     }
-    const toast = document.querySelector('#toast > .toast');
-    toast.querySelector('.toast-duration').after(document.querySelector('.duration-menu'));
     for (const element of document.querySelectorAll('[data-text]')) {
       element.textContent = strings[element.dataset.text].replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
     }
@@ -160,21 +124,10 @@ try {
     }
   }, { art, strings, values, notes });
 
-  const settingsPage = preview.frameLocator('#settings iframe');
   const aboutPage = preview.frameLocator('#update iframe');
-  const hasSettingsViewport = await settingsPage.locator('body').evaluate(() => innerWidth === 520 && innerHeight === 640);
   const hasAboutWidth = await aboutPage.locator('body').evaluate(() => innerWidth === 420);
-  const selections = await settingsPage.locator('[data-setting]').evaluateAll((fields) => {
-    return Object.fromEntries(fields.map((field) => [
-      field.dataset.setting,
-      field.type === 'checkbox' ? field.checked : field.selectedOptions[0]?.textContent,
-    ]));
-  });
-  if (!hasSettingsViewport || !hasAboutWidth || selections['quiet-hours'] !== '22:00–07:00' ||
-      selections.hello !== strings.hello_away_five || !selections['second-account'] ||
-      await settingsPage.locator('#muted-list li').count() !== 2 ||
-      await aboutPage.locator('.update p').textContent() !== about.status) {
-    throw new Error('The bundled Settings or About page did not render its example data.');
+  if (!hasAboutWidth || await aboutPage.locator('.update p').textContent() !== about.status) {
+    throw new Error('The bundled About page did not render its example data.');
   }
 
   async function resizeWindow(selector) {
@@ -214,7 +167,11 @@ try {
     if (!aligned) throw new Error('The website hero window does not align with the tray menu and toast.');
     const heroWidth = await hero.evaluate((element) => Math.round(element.getBoundingClientRect().width * devicePixelRatio));
     await capture(hero, 'hero-' + theme, heroWidth, 250_000);
-    for (const panel of ['taskbar', 'toast', 'settings', 'accounts', 'update', 'tray']) {
+    for (const panel of ['taskbar', 'toast', 'settings', 'accounts']) {
+      const frame = site.locator('[data-demo="' + panel + '"] .demo-frame');
+      await capture(frame, panel + '-' + theme, 1440, 150_000);
+    }
+    for (const panel of ['update', 'tray']) {
       await capture(preview.locator('#' + panel), panel + '-' + theme, 1440, 150_000);
     }
   }

@@ -3,6 +3,7 @@
 ## Next release
 
 - Show memory in use in About TextPier.
+- Add interactive examples of notifications, taskbar controls, Settings and the account lock to the website.
 
 ## v0.5.1 — 2026-12-06
 

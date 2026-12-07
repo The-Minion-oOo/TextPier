@@ -57,6 +57,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 39 | Windows Hello, privacy and update signing fixes | [#160](https://github.com/The-Minion-oOo/TextPier/issues/160) | Done |
 | 40 | Release the Windows Hello and update signing fixes | [#163](https://github.com/The-Minion-oOo/TextPier/issues/163) | Done |
 | 41 | Measure memory in About and publish release benchmarks | [#158](https://github.com/The-Minion-oOo/TextPier/issues/158) | Done |
+| 42 | Interactive feature demos on the website | [#172](https://github.com/The-Minion-oOo/TextPier/issues/172) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
