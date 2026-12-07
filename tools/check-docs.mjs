@@ -143,21 +143,26 @@ function* illustrationErrors() {
     toast: ['mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
       'mute', 'copy_code', 'about_copied', 'unmute'],
     taskbar: ['pause_hour', 'resume_notifications', 'compact', 'normal_window',
-      'open', 'check_updates', 'quit'],
+      'close', 'open', 'check_updates', 'quit'],
     settings: ['settings_title', 'settings_notifications', 'notification_sound', 'sound_windows_default',
       'sound_message', 'sound_silent', 'quiet_hours', 'off', 'previews', 'muted_conversations',
-      'unmute', 'muted_none', 'settings_window', 'hide_on_lock', 'settings_privacy', 'hello_title',
-      'hello_startup', 'hello_away_five', 'hello_away_fifteen', 'hello_every_open'],
+      'unmute', 'unmute_all', 'muted_none', 'settings_window', 'text_size', 'mica_title_bar',
+      'hide_on_lock', 'shortcut_menu', 'settings_privacy', 'hello_title', 'hello_startup',
+      'hello_away_five', 'hello_away_fifteen', 'hello_every_open', 'hello_settings_hint', 'hello_previews'],
     accounts: ['hello_unlock'],
   };
   for (const [demo, expected] of Object.entries(expectedLabels)) {
-    const labels = [...(demos.get(demo) ?? '').matchAll(/data-label="(\w+)"[^>]*>([^<]*)<\//g)];
+    const labels = [...(demos.get(demo) ?? '').matchAll(
+      /data-label="(\w+)"(?: aria-label="([^"]+)">?|[^>]*>([^<]*)<\/)/g,
+    )];
     const keys = new Set(labels.map(([, key]) => key));
     for (const key of expected) {
       if (!keys.has(key)) yield 'The website ' + demo + ' demo is missing the ' + key + ' label.';
     }
-    for (const [, key, label] of labels) {
-      if (english[key] !== label) yield 'The website ' + demo + ' demo must use the English app label for ' + key + '.';
+    for (const [, key, accessibleName, text] of labels) {
+      if (english[key] !== (accessibleName ?? text)) {
+        yield 'The website ' + demo + ' demo must use the English app label for ' + key + '.';
+      }
     }
   }
 

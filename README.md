@@ -87,7 +87,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/taskbar-dark.png">
-    <img src="docs/images/taskbar-light.png" alt="TextPier taskbar preview with Pause and Compact buttons above the app icon and Tasks button" width="720">
+    <img src="docs/images/taskbar-light.png" alt="TextPier taskbar preview with Pause and Compact icons next to the taskbar menu" width="720">
   </picture><br>
   <sub>Hover over the taskbar icon to pause notifications for one hour or switch to a compact window. Right-click for the taskbar menu.</sub>
 </p>
@@ -107,7 +107,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/toast-dark.png">
-    <img src="docs/images/toast-light.png" alt="TextPier notification with Copy code, Mute and a duration picker set to 1 hour" width="720">
+    <img src="docs/images/toast-light.png" alt="TextPier notification with Copy code, Mute and an open picker showing four mute durations" width="720">
   </picture><br>
   <sub>Copy a one-time code or choose how long to mute a conversation.</sub>
 </p>
@@ -124,7 +124,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-    <img src="docs/images/settings-light.png" alt="TextPier Settings with overnight quiet hours, one muted conversation and the Windows Hello setting" width="720">
+    <img src="docs/images/settings-light.png" alt="TextPier Settings with overnight quiet hours and two muted conversations above the Window section" width="720">
   </picture><br>
   <sub>Change quiet hours, muted conversations, account preferences and other settings from the tray.</sub>
 </p>
@@ -141,7 +141,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/accounts-dark.png">
-    <img src="docs/images/accounts-light.png" alt="Two overlapping TextPier account windows and a Lock button" width="720">
+    <img src="docs/images/accounts-light.png" alt="Two TextPier account windows, a second-account notification and an illustrated Verify button" width="720">
   </picture><br>
   <sub>Each account opens in its own window. Windows Hello can lock access to TextPier.</sub>
 </p>

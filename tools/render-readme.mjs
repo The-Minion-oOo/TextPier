@@ -83,6 +83,13 @@ try {
   const site = await context.newPage();
   await site.goto(previewOrigin + '/site/index.html');
   await site.locator('[data-demo="toast"] [data-copy]').waitFor();
+  await site.locator('.demo-frame').evaluateAll((frames) => {
+    for (const frame of frames) frame.classList.add('demo-readme');
+    for (const element of document.querySelectorAll('.duration-menu, [data-jump], [data-locked], .demo-verify-picture')) {
+      element.hidden = false;
+    }
+    document.querySelector('[data-verify]').hidden = true;
+  });
   const hero = site.locator('.hero > .desktop');
   const art = await hero.evaluate((desktop) => {
     return Object.fromEntries(['.tray-menu', '.win-bar'].map((selector) => {
@@ -162,11 +169,7 @@ try {
     await capture(hero, 'hero-' + theme, heroWidth, 250_000);
     for (const panel of ['taskbar', 'toast', 'settings', 'accounts']) {
       const frame = site.locator('[data-demo="' + panel + '"] .demo-frame');
-      const width = await frame.evaluate((element) => {
-        const { left, right } = element.getBoundingClientRect();
-        return (Math.ceil(right) - Math.floor(left)) * devicePixelRatio;
-      });
-      await capture(frame, panel + '-' + theme, width, 150_000);
+      await capture(frame, panel + '-' + theme, 1440, 150_000);
     }
     for (const panel of ['update', 'tray']) {
       await capture(preview.locator('#' + panel), panel + '-' + theme, 1440, 150_000);

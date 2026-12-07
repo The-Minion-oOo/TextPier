@@ -72,17 +72,28 @@ const demos = {
     }
 
     function showPreviewState() {
-      pause.children[0].hidden = paused;
-      pause.children[1].hidden = !paused;
-      compact.children[0].hidden = compacted;
-      compact.children[1].hidden = !compacted;
+      for (const [button, active] of [[pause, paused], [compact, compacted]]) {
+        const [before, after] = button.children;
+        before.hidden = active;
+        after.hidden = !active;
+        const label = (active ? after : before).getAttribute('aria-label');
+        button.setAttribute('aria-label', label);
+        button.title = label;
+      }
       preview.toggleAttribute('data-compact-state', compacted);
-      find('preview-status').textContent = paused ? 'Notifications paused' : 'Notifications on';
+      find('preview-status').hidden = !paused;
     }
 
     previewToggle.addEventListener('click', () => {
-      show(preview.hidden ? 'preview' : null);
-      announce(preview.hidden ? 'Preview closed.' : 'Preview open.');
+      const opening = preview.hidden;
+      show(opening ? 'preview' : null);
+      if (opening) pause.focus();
+      announce(opening ? 'Preview open.' : 'Preview closed.');
+    });
+    find('preview-close').addEventListener('click', () => {
+      show(null);
+      previewToggle.focus();
+      announce('Preview closed.');
     });
     jumpToggle.addEventListener('click', () => {
       show(jump.hidden ? 'tasks' : null);
@@ -98,6 +109,7 @@ const demos = {
       showPreviewState();
       announce(compacted ? 'Compact preview.' : 'Normal preview.');
     });
+    showPreviewState();
 
     return () => {
       paused = false;
@@ -111,13 +123,27 @@ const demos = {
   settings(find, announce, row) {
     const hello = find('hello');
     const previews = find('show-previews');
-    const sender = find('muted-sender');
+    const senders = [...row.querySelectorAll('[data-muted-sender]')];
+    const unmuteAll = find('unmute-all');
     const empty = find('no-muted');
     const settings = [...row.querySelectorAll('[data-setting]')];
     const initial = settings.map((control) => control.type === 'checkbox'
       ? control.checked
       : control.selectedIndex);
+    const initialHello = hello.selectedIndex;
     let showPreviews = previews.checked;
+
+    function showHelloState() {
+      previews.disabled = hello.value !== 'off';
+      previews.checked = !previews.disabled && showPreviews;
+    }
+
+    function showMutedState() {
+      const next = senders.find((sender) => !sender.hidden);
+      empty.hidden = Boolean(next);
+      unmuteAll.disabled = !next;
+      (next?.querySelector('button') ?? empty).focus();
+    }
 
     for (const control of settings) {
       control.addEventListener('change', () => {
@@ -131,15 +157,21 @@ const demos = {
       });
     }
     hello.addEventListener('change', () => {
-      previews.disabled = hello.value !== 'off';
-      previews.checked = !previews.disabled && showPreviews;
+      showHelloState();
       announce(previews.disabled ? 'Windows Hello hides message previews.' : 'Windows Hello lock off.');
     });
-    find('remove-mute').addEventListener('click', () => {
-      sender.hidden = true;
-      empty.hidden = false;
-      announce('Book club unmuted.');
-      find('reset').focus();
+    showHelloState();
+    for (const sender of senders) {
+      sender.querySelector('button').addEventListener('click', () => {
+        sender.hidden = true;
+        showMutedState();
+        announce('Conversation unmuted.');
+      });
+    }
+    unmuteAll.addEventListener('click', () => {
+      for (const sender of senders) sender.hidden = true;
+      showMutedState();
+      announce('All conversations unmuted.');
     });
 
     return () => {
@@ -148,10 +180,11 @@ const demos = {
         else control.selectedIndex = initial[index];
       });
       showPreviews = previews.checked;
-      previews.disabled = false;
-      hello.selectedIndex = 0;
-      sender.hidden = false;
+      hello.selectedIndex = initialHello;
+      showHelloState();
+      for (const sender of senders) sender.hidden = false;
       empty.hidden = true;
+      unmuteAll.disabled = false;
       settings[0].focus();
     };
   },
@@ -196,8 +229,9 @@ const demos = {
     return () => {
       locked.hidden = true;
       accounts.hidden = false;
-      bringToFront(windows[0]);
-      windows[0].querySelector('button').focus();
+      const second = windows[1];
+      bringToFront(second);
+      second.querySelector('button').focus();
     };
   },
 };
