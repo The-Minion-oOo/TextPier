@@ -46,15 +46,19 @@ See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-25
 
 ## Why not just a browser tab or installed web app?
 
-| Feature | Browser tab | Edge or Chrome installed app | TextPier |
-| --- | --- | --- | --- |
-| Own window | Move the tab to a separate window | Yes | Yes |
-| Close to tray | No dedicated tray menu | No dedicated tray menu | Yes |
-| Unread badge on the taskbar | No separate taskbar icon | Partial, if the site supplies a badge | Yes |
-| Native notifications with a privacy switch | Partial, site permissions control notifications | Partial, site permissions control notifications | Yes, with a switch to hide sender and text |
-| Global show or hide shortcut | No built-in shortcut | No built-in shortcut | Yes |
-| Start at login | No per-tab setting | Yes in Edge | Yes, opt in from Settings |
-| Signed automatic updates | Browser and site update separately | Browser and site update separately | Automatic checks, signed install after you choose **Install** |
+| | **TextPier** | Edge or Chrome app | Browser tab |
+| :--- | :---: | :---: | :---: |
+| **Its own taskbar icon** | ✓ | ✓ | – |
+| **Its own tray icon and menu** | ✓ | – | – |
+| **Unread count on the taskbar** | ✓ | If the site adds it | – |
+| **Copy code button in notifications** | ✓ | Sometimes | Sometimes |
+| **Mute timer in notifications** | ✓ | – | – |
+| **One shortcut to show or hide it** | ✓ | – | – |
+| **Windows Hello to open it** | ✓ Windows 11 | – | – |
+| **Second account** | Built in | Extra profile | Extra profile |
+| **Memory, phone paired** | **369 MB** | 767 MB in Edge | Not measured |
+
+<sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions. Windows 11 can add a copy button to some browser notifications.</sub>
 
 See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux) and [Chrome web app features](https://support.google.com/chrome/answer/9658361).
 
