@@ -175,7 +175,13 @@ function* illustrationErrors() {
 
   const demos = new Map([...site.matchAll(/<article[^>]*data-demo="(\w+)"[^>]*>([\s\S]*?)<\/article>/g)]
     .map(([, name, body]) => [name, body]));
+  demos.set('hero', site.match(/data-hero-desktop>([\s\S]*?)<div class="hero-demo-tools"/)?.[1] ?? '');
   const expectedLabels = {
+    hero: ['close', 'open', 'reload', 'compact', 'normal_window', 'keep_on_top',
+      'pause_notifications', 'resume_notifications', 'paused_until', 'tray_unread',
+      'second_account', 'settings_menu', 'check_updates', 'about', 'quit',
+      'mute_one_hour', 'copy_code', 'about_copied', 'mute', 'unmute',
+      'about_disclaimer', 'about_up_to_date', 'update_title'],
     toast: ['mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
       'mute', 'copy_code', 'about_copied', 'unmute'],
     taskbar: ['pause_hour', 'resume_notifications', 'compact', 'normal_window',
@@ -202,11 +208,6 @@ function* illustrationErrors() {
     }
   }
   yield* settingsChoiceErrors(demos.get('settings') ?? '', english, contents);
-
-  const toast = [...site.matchAll(/class="(?:toast-duration )?toast-button">([^<]*)<\//g)];
-  if (toast.map(([, label]) => label).join() !== [english.mute_one_hour, english.copy_code, english.mute].join()) {
-    yield 'The illustrated toast buttons must match the English app labels.';
-  }
 
   const heroLabel = site.match(/class="desktop" role="img" aria-label="([^"]+)"/)?.[1];
   const heroAlt = readme.match(/src="docs\/images\/hero-light\.png" alt="([^"]+)"/)?.[1];

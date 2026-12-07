@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Make the desktop illustration on the website interactive.
+
 - Show memory in use in About TextPier.
 - Add interactive examples of notifications, taskbar controls, Settings and the account lock to the website.
 

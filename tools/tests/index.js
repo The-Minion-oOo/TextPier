@@ -293,9 +293,9 @@ test('the illustrated tray menu follows the app menu and English labels', () => 
     assert.ok(key && english[key], 'Could not find the English label for ' + item);
     return english[key];
   });
-  const illustration = site.match(/<div class="tray-menu">([\s\S]*?)<\/div>/);
+  const illustration = site.match(/<div[^>]*id="hero-menu"[^>]*>([\s\S]*?)<\/div>/);
   assert.ok(illustration, 'Could not find the website tray menu');
-  const rows = [...illustration[1].matchAll(/<span(?: class="[^"]+")?>([^<]*)<\/span>/g)];
+  const rows = [...illustration[1].matchAll(/<span (?:data-label="\w+"|class="sep")>([^<]*)<\/span>/g)];
   assert.deepEqual(
     rows.map(([, label]) => label.trim()),
     expected,

@@ -55,27 +55,41 @@
       </div>
       <p class="sub-links"><span>Windows 10 and 11</span><span aria-hidden="true">·</span><a href="https://github.com/The-Minion-oOo/TextPier">Source on GitHub</a><span aria-hidden="true">·</span><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a></p>
 
-      <div class="desktop" role="img" aria-label="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge">
-        <div class="window">
+      <div class="desktop" role="img" aria-label="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge" data-hero-desktop>
+        <div class="window" id="hero-window" data-hero-window>
           <div class="win-bar">
-            <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier</span>
+            <span class="win-title">
+              <img src="icon.svg" alt="" width="14" height="14"> TextPier
+              <button type="button" class="hero-hit hero-main-select" aria-label="Bring TextPier to front" aria-pressed="true" data-hero-action="main-front" hidden></button>
+            </span>
             <span class="win-ctrls" aria-hidden="true">
               <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
-              <span><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg></span>
+              <span>
+                <svg viewBox="0 0 16 16" data-hero-max-mark><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg>
+                <svg viewBox="0 0 16 16" data-hero-restore-mark hidden><path d="M6 5V3h7v7h-2"/><rect x="3" y="5" width="8" height="8" rx="1"/></svg>
+              </span>
               <span><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></span>
             </span>
+            <div class="hero-window-controls">
+              <button type="button" class="hero-hit" aria-label="Minimize" data-hero-action="minimize" data-hero-live hidden></button>
+              <button type="button" class="hero-hit" aria-label="Maximize" data-hero-action="maximize" data-hero-live hidden></button>
+              <button type="button" class="hero-hit" data-label="close" aria-label="Close" data-hero-action="close" data-hero-live hidden></button>
+            </div>
           </div>
           <div class="win-body">
-            <aside class="convos">
+            <aside class="convos" id="hero-chats" aria-label="Conversations">
               <div class="search"></div>
-              <div class="convo on"><span class="av a1">M</span><span class="c-txt"><b>Maya</b><small>See you at 7?</small></span><span class="dot"></span></div>
-              <div class="convo"><span class="av a2">D</span><span class="c-txt"><b>Dad</b><small>Photos from the trip</small></span><span class="dot"></span></div>
-              <div class="convo"><span class="av a3">B</span><span class="c-txt"><b>Book club</b><small>Sam: Chapter 9 is wild</small></span></div>
-              <div class="convo"><span class="av a4">R</span><span class="c-txt"><b>Riley</b><small>Thanks for the help</small></span></div>
-              <div class="convo"><span class="av a5">P</span><span class="c-txt"><b>Pharmacy</b><small>Your order is ready</small></span></div>
+              <div class="convo on"><span class="av a1" aria-hidden="true">M</span><span class="c-txt"><b>Maya</b><small>See you at 7?</small></span><span class="dot"></span><button type="button" class="hero-hit" aria-label="Maya" data-hero-chat aria-current="true" data-hero-action="chat" data-hero-live hidden></button></div>
+              <div class="convo"><span class="av a2" aria-hidden="true">D</span><span class="c-txt"><b>Dad</b><small>Photos from the trip</small></span><span class="dot"></span><button type="button" class="hero-hit" aria-label="Dad" data-hero-chat aria-current="false" data-hero-action="chat" data-hero-live hidden></button></div>
+              <div class="convo"><span class="av a3" aria-hidden="true">B</span><span class="c-txt"><b>Book club</b><small>Sam: Chapter 9 is wild</small></span><button type="button" class="hero-hit" aria-label="Book club" data-hero-chat aria-current="false" data-hero-action="chat" data-hero-live hidden></button></div>
+              <div class="convo"><span class="av a4" aria-hidden="true">R</span><span class="c-txt"><b>Riley</b><small>Thanks for the help</small></span><button type="button" class="hero-hit" aria-label="Riley" data-hero-chat aria-current="false" data-hero-action="chat" data-hero-live hidden></button></div>
+              <div class="convo"><span class="av a5" aria-hidden="true">P</span><span class="c-txt"><b>Pharmacy</b><small>Your order is ready</small></span><button type="button" class="hero-hit" aria-label="Pharmacy" data-hero-chat aria-current="false" data-hero-action="chat" data-hero-live hidden></button></div>
             </aside>
             <div class="thread">
-              <div class="t-head"><span class="av a1">M</span><b>Maya</b></div>
+              <div class="t-head">
+                <span class="av a1" aria-hidden="true">M</span><b>Maya</b>
+                <button type="button" class="hero-hit" aria-label="Choose a conversation" aria-controls="hero-chats" aria-expanded="false" data-hero-action="conversations" data-hero-live hidden></button>
+              </div>
               <div class="msgs">
                 <p class="in">Are we still on for dinner tonight?</p>
                 <p class="out">Yes. I'm wrapping up work now</p>
@@ -84,56 +98,114 @@
                 <p class="out">See you at 7</p>
               </div>
               <div class="compose">
-                <span>Text message</span>
-                <span class="compose-send" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.2 2.6 14 8 2.2 13.4 3.7 8 2.2 2.6ZM3.7 8H9"/></svg></span>
+                <span aria-hidden="true">Text message</span>
+                <span class="compose-send"><svg viewBox="0 0 16 16"><path d="M2.2 2.6 14 8 2.2 13.4 3.7 8 2.2 2.6ZM3.7 8H9"/></svg><button type="button" class="hero-hit" aria-label="Send example reply" data-hero-action="send" data-hero-live hidden></button></span>
               </div>
             </div>
           </div>
         </div>
-        <div class="toast">
+        <div class="toast" data-toast-message>
           <div class="toast-head">
             <img src="icon.svg" alt="" width="16" height="16"> TextPier
-            <span class="toast-actions" aria-hidden="true">
+            <span class="toast-actions">
               <svg viewBox="0 0 16 16"><circle cx="3" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="13" cy="8" r="1"/></svg>
               <svg viewBox="0 0 16 16"><path d="m4 4 8 8m0-8-8 8"/></svg>
+              <button type="button" class="hero-hit" data-label="close" aria-label="Close" data-hero-action="dismiss" data-hero-live hidden></button>
             </span>
           </div>
-          <strong>Example Bank</strong>
-          <p>Your security code is 418 206.</p>
-          <div class="toast-duration toast-button">1 hour</div>
+          <div class="hero-toast-body">
+            <strong>Example Bank</strong>
+            <p>Your security code is 418 206.</p>
+            <button type="button" class="hero-hit" aria-label="Open the notification" data-hero-action="message" data-hero-live hidden></button>
+          </div>
+          <div class="toast-duration toast-button">
+            <span data-duration-value data-label="mute_one_hour">1 hour</span>
+            <select class="hero-hit" aria-label="Mute duration" data-duration data-hero-live hidden></select>
+          </div>
           <div class="toast-buttons">
-            <span class="toast-button">Copy code</span>
-            <span class="toast-button">Mute</span>
+            <span class="toast-button">
+              <span data-copy-label data-label="copy_code">Copy code</span><span data-copied-label data-label="about_copied" hidden>Copied</span>
+              <button type="button" class="hero-hit" aria-label="Copy code" data-copy data-hero-live hidden></button>
+            </span>
+            <span class="toast-button">
+              <span data-label="mute">Mute</span>
+              <button type="button" class="hero-hit" aria-label="Mute" data-mute data-hero-live hidden></button>
+            </span>
           </div>
         </div>
-        <div class="tray-menu">
-          <span>Open TextPier</span>
-          <span>Reload</span>
-          <span>Compact window</span>
-          <span>Keep on top</span>
-          <span class="submenu">Pause notifications</span>
-          <span class="check">Second account</span>
+        <div class="toast hero-muted" data-toast-muted hidden>
+          <div class="toast-head"><img src="icon.svg" alt="" width="16" height="16"> TextPier</div>
+          <strong data-muted-duration></strong>
+          <button type="button" class="toast-button" data-unmute data-label="unmute">Unmute</button>
+        </div>
+        <div class="tray-menu hero-menu" id="hero-menu" role="group" aria-label="TextPier tray menu">
+          <span data-hero-item="open"><span data-label="open">Open TextPier</span><button type="button" class="hero-hit" aria-label="Open TextPier" data-hero-menu-action data-hero-action="open" data-hero-live hidden></button></span>
+          <span data-hero-item="reload"><span data-label="reload">Reload</span><button type="button" class="hero-hit" aria-label="Reload" data-hero-menu-action data-hero-action="reload" data-hero-live hidden></button></span>
+          <span data-hero-item="compact"><span data-label="compact">Compact window</span><button type="button" class="hero-hit" aria-label="Compact window" data-hero-menu-action data-hero-action="compact" data-hero-live hidden></button></span>
+          <span data-hero-item="top"><span data-label="keep_on_top">Keep on top</span><button type="button" class="hero-hit" aria-label="Keep on top" aria-pressed="false" data-hero-menu-action data-hero-action="top" data-hero-live hidden></button></span>
+          <span class="submenu" data-hero-item="pause"><span data-label="pause_notifications">Pause notifications</span><button type="button" class="hero-hit" aria-label="Pause notifications" data-hero-menu-action data-hero-action="pause" data-hero-live hidden></button></span>
+          <span class="check" data-hero-item="second"><span data-label="second_account">Second account</span><button type="button" class="hero-hit" aria-label="Second account" aria-expanded="false" aria-controls="hero-second" data-hero-menu-action data-hero-action="second" data-hero-live hidden></button></span>
           <span class="sep"></span>
-          <span>Settings…</span>
-          <span>Check for updates</span>
-          <span>About TextPier</span>
-          <span>Quit TextPier</span>
+          <span data-hero-item="settings"><span data-label="settings_menu">Settings…</span><button type="button" class="hero-hit" aria-label="Settings…" data-hero-menu-action data-hero-action="settings" data-hero-live hidden></button></span>
+          <span data-hero-item="updates"><span data-label="check_updates">Check for updates</span><button type="button" class="hero-hit" aria-label="Check for updates" data-hero-menu-action data-hero-action="updates" data-hero-live hidden></button></span>
+          <span data-hero-item="about"><span data-label="about">About TextPier</span><button type="button" class="hero-hit" aria-label="About TextPier" data-hero-menu-action data-hero-action="about" data-hero-live hidden></button></span>
+          <span data-hero-item="quit"><span data-label="quit">Quit TextPier</span><button type="button" class="hero-hit" aria-label="Quit TextPier" data-hero-menu-action data-hero-action="quit" data-hero-live hidden></button></span>
+          <button type="button" class="hero-hit" aria-label="Show tray menu controls" data-hero-action="expand-menu" data-hero-live hidden></button>
+          <div class="hero-mobile-menu" data-hero-mobile-menu role="group" aria-label="TextPier tray menu controls" hidden></div>
         </div>
         <div class="taskbar">
           <span class="tb-start"></span>
           <span class="tb-app running"></span>
           <span class="tb-app"></span>
-          <span class="tb-app me running"><img src="icon.svg" alt="" width="22" height="22"><em>2</em></span>
+          <span class="tb-app me running"><img src="icon.svg" alt="" width="22" height="22"><em aria-hidden="true" data-hero-count>2</em><button type="button" class="hero-hit" aria-label="TextPier taskbar button" aria-controls="hero-window" aria-expanded="true" data-hero-action="taskbar" data-hero-live hidden></button></span>
           <span class="tb-tray">
-            <span class="tb-tray-mark" aria-hidden="true">
+            <span class="tb-tray-mark">
               <svg class="tb-tray-icon" viewBox="0 0 512 512" width="16" height="16">
                 <path fill-rule="evenodd" d="M120 64h272a40 40 0 0 1 40 40v128a40 40 0 0 1-40 40H221l-69 52v-52h-32a40 40 0 0 1-40-40V104a40 40 0 0 1 40-40Z M152 144h208a16 16 0 0 1 0 32H152a16 16 0 0 1 0-32Z"/>
                 <path d="M48 352h416v48h-56v48h-48v-48H152v48h-48v-48H48Z"/>
               </svg>
+              <button type="button" class="hero-hit" aria-label="TextPier tray icon" aria-controls="hero-menu" aria-expanded="true" data-hero-action="tray" data-hero-live hidden></button>
             </span>
             <time class="tb-clock" datetime="2026-10-17T16:12"><span>4:12 PM</span><span>10/17/2026</span></time>
           </span>
         </div>
+        <div class="window hero-second" id="hero-second" data-hero-second hidden>
+          <div class="win-bar">
+            <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> TextPier (2)</span>
+            <span class="win-ctrls" aria-hidden="true">
+              <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
+              <span><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg></span>
+              <span><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></span>
+            </span>
+          </div>
+          <div class="msgs"><p class="in">Book club?</p><p class="out">Friday at six.</p></div>
+          <button type="button" class="hero-hit" aria-label="Bring TextPier account 2 to front" aria-pressed="false" data-hero-action="second-front"></button>
+        </div>
+        <div class="hero-notice" data-hero-card role="group" aria-labelledby="hero-card-title" hidden>
+          <strong id="hero-card-title">
+            <span data-hero-about-title data-label="about">About TextPier</span>
+            <span data-hero-update-title data-label="update_title" hidden>TextPier update</span>
+          </strong>
+          <p data-hero-about-copy data-label="about_disclaimer">Not affiliated with or endorsed by Google.</p>
+          <p data-hero-update-copy data-label="about_up_to_date" hidden>Up to date</p>
+          <p class="muted" data-hero-example-status hidden>Example update status</p>
+          <button type="button" class="hero-button" data-label="close" data-hero-action="dismiss-card">Close</button>
+        </div>
+        <div class="hero-start" data-hero-start hidden>
+          <button type="button" class="hero-button" data-hero-action="start">Start TextPier</button>
+        </div>
+        <span class="demo-status" id="hero-tray-status" data-hero-tray-status></span>
+        <template data-hero-words>
+          <span data-label="normal_window">Normal window</span>
+          <span data-label="resume_notifications">Resume notifications</span>
+          <span data-label="paused_until">Paused until {time}</span>
+          <span data-label="tray_unread">TextPier: {count} unread</span>
+        </template>
+      </div>
+      <div class="hero-demo-tools" data-hero-hint hidden>
+        <p>Try it: open a chat, close the window or use the tray menu.</p>
+        <button type="button" class="hero-button" data-hero-action="reset" aria-label="Reset desktop demo" hidden>Reset</button>
+        <span class="demo-status" role="status" data-hero-status></span>
       </div>
     </section>
 
@@ -275,7 +347,7 @@
 
         <article class="demo-row" data-demo="settings" aria-labelledby="demo-settings-title">
           <div class="demo-copy">
-            <h3 id="demo-settings-title">Change your settings</h3>
+            <h3 id="demo-settings-title" class="hero-settings-target" tabindex="-1">Change your settings</h3>
             <p>Set a notification sound or quiet hours, hide message previews and manage muted conversations.</p>
             <p class="demo-hint" data-demo-live hidden>Scroll to the Windows Hello setting and choose a mode.</p>
             <div class="demo-tools">
