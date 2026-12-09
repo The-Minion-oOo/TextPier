@@ -38,9 +38,11 @@ same origin check, quiet hours and rate limit. The toast has no sender, text
 or Copy code action.
 
 When previews are on, Rust can offer **Copy code** for a single one-time code
-in the sanitized notification body. Clicking the button writes the code to the
-Windows clipboard with history and sync disabled for that copy. TextPier
-clears the clipboard after 60 seconds only if its copy is still current.
+in the sanitized notification body. It looks for a code keyword in the same
+sentence, up to 120 characters before the digits or 60 after. Clicking the
+button writes the code to the Windows clipboard with history and sync
+disabled for that copy. TextPier clears the clipboard after 60 seconds only
+if its copy is still current.
 The action arguments carry no code, and the app omits codes from its logs.
 TextPier denies web page permission requests, including programmatic
 clipboard reads. You can still paste with Ctrl+V. The app sends
