@@ -11,7 +11,7 @@ check and the writing style check. The Rust tests cover navigation, command
 origin, settings, badge rendering, preview validation and toast rate limiting.
 The release workflow builds the MSI and NSIS installers from the tagged commit.
 
-These checks don't open the app, load Google's page or pair a phone.
+Pull request CI doesn't open the app, load Google's page or pair a phone.
 
 ## Manual checks before a release
 
@@ -49,14 +49,18 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.1)
-on 2026-12-06 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
+I published [TextPier v0.5.2](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.2)
+on 2026-12-09 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
 portable ZIPs and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/47705730900).
-The workflow verified the tag's ancestry on `main` and signed both setups
-after building them. Both updater signatures match the public setups, the
-embedded public key and the announced version. The Windows on Arm runner
-installed the ARM64 setup and launched TextPier with WebView2.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/48238504545).
+The workflow confirmed the tag is on `main`, built without the updater signing
+key and signed both setups in the release job. Both updater signatures match
+the public setups, the embedded public key and v0.5.2. The Windows on Arm
+runner installed the ARM64 setup and launched TextPier with WebView2.
+
+I haven't checked v0.5.2 on my PC with my phone paired. The Copy code check for
+a long one-time code message is in the
+[v0.5.2 checklist](https://github.com/The-Minion-oOo/TextPier/issues/180).
 
 I haven't checked v0.5.1 on my PC with my phone paired. The Windows Hello,
 taskbar, clipboard and media checks are in the

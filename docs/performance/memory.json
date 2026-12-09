@@ -1,5 +1,84 @@
 [
   {
+    "version": "v0.5.2",
+    "measurements": [
+      {
+        "architecture": "x64",
+        "runnerImage": "win25-vs2026",
+        "source": "clean install, signed out",
+        "setupMB": 4.04,
+        "installedMB": 16.77,
+        "textpier": {
+          "engineVersion": "158.0.4370.45",
+          "open": {
+            "totalMB": 89.2,
+            "appMB": 3.2,
+            "childMB": 86,
+            "processes": 8
+          },
+          "background": {
+            "totalMB": 87.1,
+            "appMB": 3.2,
+            "childMB": 83.9,
+            "processes": 8
+          }
+        },
+        "edge": {
+          "engineVersion": "158.0.4370.45",
+          "open": {
+            "totalMB": 103,
+            "appMB": 37.7,
+            "childMB": 65.3,
+            "processes": 9
+          },
+          "background": {
+            "totalMB": 78.6,
+            "appMB": 30.6,
+            "childMB": 47.8,
+            "processes": 9
+          }
+        }
+      },
+      {
+        "architecture": "arm64",
+        "runnerImage": "win11-vs2026-arm64",
+        "source": "clean install, signed out",
+        "setupMB": 3.59,
+        "installedMB": 14.24,
+        "textpier": {
+          "engineVersion": "158.0.4370.45",
+          "open": {
+            "totalMB": 81.5,
+            "appMB": 3.6,
+            "childMB": 77.9,
+            "processes": 8
+          },
+          "background": {
+            "totalMB": 79.5,
+            "appMB": 3.2,
+            "childMB": 76.3,
+            "processes": 8
+          }
+        },
+        "edge": {
+          "engineVersion": "158.0.4370.45",
+          "open": {
+            "totalMB": 101.8,
+            "appMB": 32.5,
+            "childMB": 69.5,
+            "processes": 9
+          },
+          "background": {
+            "totalMB": 79.5,
+            "appMB": 30.5,
+            "childMB": 49,
+            "processes": 9
+          }
+        }
+      }
+    ]
+  },
+  {
     "version": "v0.5.1",
     "measurements": [
       {
@@ -73,6 +152,20 @@
             "appMB": 30.5,
             "childMB": 48.7,
             "processes": 9
+          }
+        }
+      },
+      {
+        "architecture": "x64",
+        "windowsVersion": "Windows 11",
+        "source": "my PC, phone paired",
+        "textpier": {
+          "engineVersion": "158.0.4370.61",
+          "open": {
+            "totalMB": 187.9,
+            "appMB": 2.3,
+            "childMB": 185.6,
+            "processes": 8
           }
         }
       }
