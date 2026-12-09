@@ -2,17 +2,21 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 
-const NEARBY: usize = 36;
+const KEYWORD_BEFORE: usize = 120;
+const KEYWORD_AFTER: usize = 60;
 const SENTENCE_END: [char; 9] = ['.', '!', '?', ';', '\n', '。', '！', '？', '；'];
 
 static KEYWORDS: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(include_str!("../locales/code-keywords.txt")).ok());
 static NUMBER: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"[0-9]+(?:(?:[ .,\-]| *[:/] *)[0-9]+)*").ok());
+// A reminder can point to a verification field without providing its code.
+static REMINDER: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(?i)^verification\s+reminder\b").ok());
 static NON_CODE_PREFIX: LazyLock<Option<Regex>> = LazyLock::new(|| {
     Regex::new(
         r"(?ix)(?:\p{Sc}|\+|\([0-9]{2,4}\)|
-        \b(?:order|tracking|invoice|phone|tel|call|pedido|commande|bestellung|rastreamento|ordine)
+        \b(?:order|tracking|invoice|reference|ref\.?|phone|tel|call|pedido|commande|bestellung|rastreamento|ordine)
         (?:\x20(?:number|id|no\.?|nº|nr\.?))?)[\p{Zs}:\x23\-]*$",
     )
     .ok()
@@ -20,6 +24,7 @@ static NON_CODE_PREFIX: LazyLock<Option<Regex>> = LazyLock::new(|| {
 
 pub fn find_one_time_code(body: &str) -> Option<String> {
     let keywords = KEYWORDS.as_ref()?;
+    let reminder = REMINDER.as_ref()?;
     let number = NUMBER.as_ref()?;
     let non_code_prefix = NON_CODE_PREFIX.as_ref()?;
     let normalized: String = body.chars().map(normalize_digit).collect();
@@ -39,16 +44,15 @@ pub fn find_one_time_code(body: &str) -> Option<String> {
         }
         let before = before.rsplit(SENTENCE_END).next().unwrap_or_default();
         let after = after.split(SENTENCE_END).next().unwrap_or_default();
-        let start = before
-            .char_indices()
-            .rev()
-            .nth(NEARBY - 1)
-            .map_or(0, |(index, _)| index);
-        let end = after
-            .char_indices()
-            .nth(NEARBY)
-            .map_or(after.len(), |(index, _)| index);
-        if !keywords.is_match(&before[start..]) && !keywords.is_match(&after[..end]) {
+        let keyword_before = keywords.find_iter(before).any(|keyword| {
+            within_limit(&before[keyword.end()..], KEYWORD_BEFORE)
+                && !reminder.is_match(&before[keyword.start()..])
+        });
+        let keyword_after = keywords.find_iter(after).any(|keyword| {
+            within_limit(&after[..keyword.start()], KEYWORD_AFTER)
+                && !reminder.is_match(&after[keyword.start()..])
+        });
+        if !keyword_before && !keyword_after {
             continue;
         }
         if code.as_ref().is_some_and(|previous| previous != &candidate) {
@@ -57,6 +61,10 @@ pub fn find_one_time_code(body: &str) -> Option<String> {
         code = Some(candidate);
     }
     code
+}
+
+fn within_limit(gap: &str, limit: usize) -> bool {
+    gap.chars().nth(limit).is_none()
 }
 
 fn normalize_digit(ch: char) -> char {
@@ -110,8 +118,12 @@ fn looks_like_date(left: &str, right: &str) -> bool {
 }
 
 #[cfg(test)]
+pub(crate) const LONG_EXAMPLE: &str =
+    "Your one-time passcode to verify your Example Air mobile number is: 482915 Example Air";
+
+#[cfg(test)]
 mod tests {
-    use super::find_one_time_code;
+    use super::{LONG_EXAMPLE, find_one_time_code};
 
     #[test]
     fn recognizes_notification_codes_in_all_nine_languages() {
@@ -142,6 +154,41 @@ mod tests {
     }
 
     #[test]
+    fn recognizes_codes_with_more_space_around_the_keyword() {
+        for text in [
+            LONG_EXAMPLE,
+            "482915 is the number to use as your passcode for Example Air.",
+            "Your verification reminder includes a passcode for your Example Air account: 482915",
+            "Call (202) 555-0147 or +1 202 555-0148 if you did not request your passcode: 482915",
+        ] {
+            assert_eq!(find_one_time_code(text).as_deref(), Some("482915"));
+        }
+
+        for gap in [40, 80, 120] {
+            let filler = "é".repeat(gap - 2);
+            let text = format!("Your passcode {filler} 482915 Example Air");
+            assert_eq!(find_one_time_code(&text).as_deref(), Some("482915"));
+        }
+        let filler = "é".repeat(58);
+        let text = format!("482915 {filler} passcode for Example Air");
+        assert_eq!(find_one_time_code(&text).as_deref(), Some("482915"));
+    }
+
+    #[test]
+    fn rejects_keywords_outside_the_matching_sentence_or_distance() {
+        let before = "a".repeat(119);
+        let after = "a".repeat(59);
+        for text in [
+            format!("Your passcode {before} 482915"),
+            format!("482915 {after} passcode"),
+            "Your passcode is in your account. Example Air 482915".into(),
+            "Example Air 482915。Use your passcode to sign in.".into(),
+        ] {
+            assert_eq!(find_one_time_code(&text), None);
+        }
+    }
+
+    #[test]
     fn rejects_ambiguous_codes_and_unrelated_numbers() {
         for text in [
             "Call 911",
@@ -168,6 +215,11 @@ mod tests {
             "For verification, use tracking ID: 123456",
             "The code is in the app. Call 5551234",
             "A verification reminder says to search for the field on the page: 123456",
+            "Your passcode is on the account page if you need to confirm changes to order number 123456",
+            "For verification during delivery, please check tracking ID: 123456 before 12:30",
+            "For verification of the bank transfer, check the amount $1250.00 and reference number 123456",
+            "Your security code is in your account; Example Air has reference 482915",
+            "Your passcode is in your account or you can call (202) 555-0147 or +1 202 555-0148",
         ] {
             assert_eq!(find_one_time_code(text), None, "{text}");
         }

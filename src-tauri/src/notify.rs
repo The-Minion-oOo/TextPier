@@ -484,6 +484,28 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    fn long_message_toast_offers_copy_code() -> windows::core::Result<()> {
+        let body = crate::one_time_code::LONG_EXAMPLE;
+        let locale = Locale::English;
+        let code = notification_code(body, true);
+        let buttons = message_buttons(locale, code.as_deref(), true);
+        let toast = super::make_toast(
+            locale,
+            Account::Main,
+            "Example Air",
+            body,
+            None,
+            &buttons,
+            super::Sound::default(),
+        )?;
+        let xml = toast.Content()?.GetXml()?.to_string_lossy();
+        assert!(xml.contains(body));
+        assert!(xml.contains("content=\"Copy code\" arguments=\"copy-code\""));
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
     fn page_toasts_keep_the_sender_tag_and_escape_preview_text() -> windows::core::Result<()> {
         let tag = crate::mutes::sender_tag(&[7; 32], Account::Main, "Example Sender")
             .expect("a nonempty sender should have a tag");
