@@ -66,6 +66,11 @@ I haven't checked v0.5.1 on my PC with my phone paired. The Windows Hello,
 taskbar, clipboard and media checks are in the
 [v0.5.1 checklist](https://github.com/The-Minion-oOo/TextPier/issues/161).
 
+On a signed-out x64 Windows guest, I upgraded from v0.5.0 to v0.5.1 with the
+MSI. The guest showed one installed app entry and TextPier started. The
+portable build started with its own profile. An offline check of its Settings
+page showed the Start at login warning when portable mode was on.
+
 On v0.5.0 with my phone paired, I checked Windows Hello in Settings, the
 notification mute picker and both taskbar preview buttons. Clearing the cache
 and reloading kept my phone paired. See the
