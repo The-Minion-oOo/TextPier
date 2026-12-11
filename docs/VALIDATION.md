@@ -49,18 +49,17 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.2](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.2)
-on 2026-12-09 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
-portable ZIPs and `latest.json` have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/48238504545).
-The workflow confirmed the tag is on `main`, built without the updater signing
-key and signed both setups in the release job. Both updater signatures match
-the public setups, the embedded public key and v0.5.2. The Windows on Arm
-runner installed the ARM64 setup and launched TextPier with WebView2.
+I published [TextPier v0.5.3](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.3)
+on 2026-12-11 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
+portable ZIPs and update manifest have attestations from the
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/48728923589).
+Both updater signatures match the setups, the embedded public key and v0.5.3.
+The Windows on Arm runner installed the ARM64 setup and launched TextPier
+with WebView2. The x64 MSI keeps the v0.5.2 upgrade code.
 
-I haven't checked v0.5.2 on my PC with my phone paired. The Copy code check for
-a long one-time code message is in the
-[v0.5.2 checklist](https://github.com/The-Minion-oOo/TextPier/issues/180).
+I haven't checked v0.5.3 on my PC with my phone paired. The in-place x64
+upgrade and the Copy code check for a long one-time code message are in the
+[v0.5.3 checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
 
 I haven't checked v0.5.1 on my PC with my phone paired. The Windows Hello,
 taskbar, clipboard and media checks are in the
