@@ -2,6 +2,11 @@
 
 ## Next release
 
+## v0.5.3 — 2026-12-11
+
+- Fix JSON parser vulnerabilities in serde_json.
+- Update the Windows bindings and random number library.
+
 ## v0.5.2 — 2026-12-09
 
 - Find one-time codes in longer messages.
