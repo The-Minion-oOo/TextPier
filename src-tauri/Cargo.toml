@@ -1,6 +1,6 @@
 [package]
 name = "textpier"
-version = "0.5.2"
+version = "0.5.3"
 description = "An unofficial desktop window for Google Messages for Web"
 authors = ["TextPier contributors"]
 license = "MIT"

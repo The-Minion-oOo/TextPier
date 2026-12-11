@@ -61,6 +61,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 43 | Interactive desktop illustration on the website | [#174](https://github.com/The-Minion-oOo/TextPier/issues/174) | Done |
 | 44 | Copy code for longer messages | [#176](https://github.com/The-Minion-oOo/TextPier/issues/176) | Done |
 | 45 | Release the longer code detection and About memory reading | [#178](https://github.com/The-Minion-oOo/TextPier/issues/178) | Done |
+| 46 | Release the JSON parser security fixes and dependency updates | [#195](https://github.com/The-Minion-oOo/TextPier/issues/195) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
