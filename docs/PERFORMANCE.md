@@ -19,6 +19,8 @@ run. MB means 1,000,000 bytes.
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.5.3 | x64 | win25-vs2026 | 91.5 | 89.8 | 8 | 4.04 | 16.78 | 107 |
+| v0.5.3 | arm64 | win11-vs2026-arm64 | 85.6 | 80.9 | 8 | 3.6 | 14.25 | 83.9 |
 | v0.5.2 | x64 | win25-vs2026 | 89.2 | 87.1 | 8 | 4.04 | 16.77 | 103 |
 | v0.5.2 | arm64 | win11-vs2026-arm64 | 81.5 | 79.5 | 8 | 3.59 | 14.24 | 101.8 |
 | v0.5.1 | x64 | win25-vs2026 | 100.6 | 88.9 | 8 | 4.03 | 16.69 | 109.7 |
