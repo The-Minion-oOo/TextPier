@@ -55,15 +55,13 @@ portable ZIPs and update manifest have attestations from the
 [tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/48728923589).
 Both updater signatures match the setups, the embedded public key and v0.5.3.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
-with WebView2. The x64 MSI keeps the v0.5.2 upgrade code.
+with WebView2. The x64 MSI upgraded v0.5.2 to v0.5.3 on a signed-out Windows
+runner, opened TextPier with WebView2 and kept one installed app entry and
+its saved settings. See the [x64 upgrade check](https://github.com/The-Minion-oOo/TextPier/actions/runs/48926330904).
 
-I haven't checked v0.5.3 on my PC with my phone paired. The in-place x64
-upgrade and the Copy code check for a long one-time code message are in the
+I haven't checked v0.5.3 on my PC with my phone paired. The taskbar, Windows
+Hello, notifications, clipboard, media and second-account checks are in the
 [v0.5.3 checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
-
-I haven't checked v0.5.1 on my PC with my phone paired. The Windows Hello,
-taskbar, clipboard and media checks are in the
-[v0.5.1 checklist](https://github.com/The-Minion-oOo/TextPier/issues/161).
 
 On a signed-out x64 Windows guest, I upgraded from v0.5.0 to v0.5.1 with the
 MSI. The guest showed one installed app entry and TextPier started. The
@@ -74,17 +72,6 @@ On v0.5.0 with my phone paired, I checked Windows Hello in Settings, the
 notification mute picker and both taskbar preview buttons. Clearing the cache
 and reloading kept my phone paired. See the
 [v0.5.0 checklist](https://github.com/The-Minion-oOo/TextPier/issues/142).
-
-I haven't tested v0.4.0 on my PC with two accounts paired. The Windows
-Hello PIN, second-account and portable startup checks are in the
-[v0.4.0 checklist](https://github.com/The-Minion-oOo/TextPier/issues/130).
-
-I haven't checked v0.3.5 on my PC with my phone paired. The installed
-notification, tray, taskbar, lock and About checks are in the
-[v0.3.5 checklist](https://github.com/The-Minion-oOo/TextPier/issues/107).
-
-I haven't repeated the paired-phone checks on v0.3.4. The installed Mica
-and Copy code checks are in the [v0.3.4 checklist](https://github.com/The-Minion-oOo/TextPier/issues/102).
 
 An in-place v0.2.1 setup test with disposable data kept the same install
 folder, one installed-app entry, and both app-data folders.
