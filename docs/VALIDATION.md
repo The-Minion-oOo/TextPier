@@ -68,6 +68,10 @@ MSI. The guest showed one installed app entry and TextPier started. The
 portable build started with its own profile. An offline check of its Settings
 page showed the Start at login warning when portable mode was on.
 
+In a separate signed-out portable test build of v0.5.1, I checked the Start
+at login warning in Settings. The 125% text size took effect. Ctrl+Plus and
+Ctrl+Minus changed the zoom, and Ctrl+0 returned it to the saved size.
+
 On v0.5.0 with my phone paired, I checked Windows Hello in Settings, the
 notification mute picker and both taskbar preview buttons. Clearing the cache
 and reloading kept my phone paired. See the
