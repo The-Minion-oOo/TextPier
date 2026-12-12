@@ -1,0 +1,103 @@
+name: x64 MSI upgrade verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths: [.github/workflows/verify-msi-upgrade.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - name: Verify the v0.5.2 to v0.5.3 upgrade
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_ARCH -ne 'X64') {
+            throw 'Use a disposable GitHub-hosted x64 runner.'
+          }
+
+          function Get-TextPierEntries {
+            $keys = @(
+              'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+            )
+            Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue |
+              Where-Object DisplayName -CEQ TextPier
+          }
+
+          function Install-Release([string]$version) {
+            $release = "https://github.com/The-Minion-oOo/TextPier/releases/download/v$version"
+            $name = "TextPier_"+$version+"_x64_en-US.msi"
+            $setup = Join-Path $env:RUNNER_TEMP $name
+            $sums = (Invoke-WebRequest -Uri "$release/SHA256SUMS.txt").Content
+            if ($sums -is [byte[]]) { $sums = [Text.Encoding]::UTF8.GetString($sums) }
+            $entry = @(($sums -split '\r?\n') | Where-Object {
+              $_ -cmatch ('^[a-fA-F0-9]{64}\s+\*?' + [regex]::Escape($name) + '$')
+            })
+            if ($entry.Count -ne 1) { throw "Expected one checksum for $name." }
+            Invoke-WebRequest -Uri "$release/$name" -OutFile $setup
+            if ((Get-FileHash -LiteralPath $setup).Hash -ne $entry[0].Substring(0, 64)) {
+              throw "The checksum does not match for $name."
+            }
+            $arguments = @('/i', ('"' + $setup + '"'), '/qn', '/norestart')
+            $msi = Start-Process -FilePath msiexec.exe -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+            if ($msi.ExitCode -ne 0) { throw "MSI $version exited with $($msi.ExitCode)." }
+            $installed = @(Get-TextPierEntries)
+            if ($installed.Count -ne 1 -or $installed[0].DisplayVersion -cne $version) {
+              throw "Expected exactly one TextPier v$version installed-app entry."
+            }
+          }
+
+          function Start-TextPier([string]$version) {
+            $file = Get-Item -LiteralPath $exe
+            if ($file.VersionInfo.ProductVersion -cne $version) { throw "Unexpected executable version for v$version." }
+            $process = Start-Process -FilePath $exe -PassThru
+            try {
+              for ($attempt = 0; $attempt -lt 45; $attempt++) {
+                $process.Refresh()
+                if ($process.HasExited) { throw "TextPier v$version exited unexpectedly." }
+                $renderer = Get-CimInstance -ClassName Win32_Process -Filter "Name = 'msedgewebview2.exe'" |
+                  Where-Object ParentProcessId -eq $process.Id
+                if ($process.MainWindowHandle -ne 0 -and $renderer -and (Test-Path -LiteralPath $profile)) {
+                  "TextPier v$version opened its window and started WebView2."
+                  return
+                }
+                Start-Sleep -Seconds 1
+              }
+              throw "TextPier v$version did not start its window and WebView2."
+            } finally {
+              if (!$process.HasExited) {
+                Start-Process -FilePath $exe -ArgumentList '--jump=quit' -WindowStyle Hidden
+                if (!$process.WaitForExit(10000)) {
+                  Stop-Process -Id $process.Id
+                  if (!$process.WaitForExit(5000)) { throw 'TextPier did not stop.' }
+                }
+              }
+            }
+          }
+
+          $config = Join-Path $env:APPDATA 'io.github.theminionooo.textpier'
+          $settings = Join-Path $config 'settings.json'
+          $profile = Join-Path $env:LOCALAPPDATA 'io.github.theminionooo.textpier/EBWebView/Local State'
+          $exe = Join-Path $env:ProgramFiles 'TextPier/textpier.exe'
+          if (@(Get-TextPierEntries).Count -or (Test-Path -LiteralPath $config) -or (Test-Path -LiteralPath $profile)) {
+            throw 'The runner already has TextPier data.'
+          }
+          Install-Release '0.5.2'
+          New-Item -ItemType Directory -Path $config | Out-Null
+          @{ automatic_update_checks = $false; show_message_previews = $false } |
+            ConvertTo-Json | Set-Content -LiteralPath $settings -Encoding utf8
+          Start-TextPier '0.5.2'
+          Install-Release '0.5.3'
+          Start-TextPier '0.5.3'
+          $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
+          if ($saved.automatic_update_checks -ne $false -or $saved.show_message_previews -ne $false) {
+            throw 'The saved settings did not survive the upgrade.'
+          }
+          'The x64 MSI upgrade kept one installed entry and the saved settings.'
