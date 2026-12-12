@@ -1,6 +1,6 @@
 [package]
 name = "textpier"
-version = "0.5.2"
+version = "0.5.3"
 description = "An unofficial desktop window for Google Messages for Web"
 authors = ["TextPier contributors"]
 license = "MIT"
@@ -50,9 +50,10 @@ windows = { version = "0.62", features = [
   "Win32_UI_Shell_PropertiesSystem",
 ] }
 windows-future = "0.3"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Globalization",
   "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
   "Win32_System_DataExchange",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_Memory",
