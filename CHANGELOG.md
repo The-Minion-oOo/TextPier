@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.5.4 — 2026-12-14
+
 - Mask one-time code digits in notifications to prevent a duplicate Copy code button.
 
 ## v0.5.3 — 2026-12-11
