@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Mask one-time code digits in notifications to prevent a duplicate Copy code button.
+
 ## v0.5.3 — 2026-12-11
 
 - Fix JSON parser vulnerabilities in serde_json.

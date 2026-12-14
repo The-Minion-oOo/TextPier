@@ -43,8 +43,9 @@ the app.
   tags. On upgrade, TextPier replaces old tags and drops mutes saved without
   a sender title. Settings removes mutes when you unmute or they expire.
   **Remove second account data…** also clears mutes for that account.
-- **Copy code** copies only the one-time code and asks Windows to keep it out of
-  clipboard history and sync. TextPier clears its copy after 60 seconds if you
+- TextPier masks recognized one-time code digits in the toast. **Copy code**
+  copies only the code and asks Windows to keep it out of clipboard history
+  and sync. TextPier clears its copy after 60 seconds if you
   haven't replaced the clipboard contents. The code stays on your PC.
   Web pages in the app cannot request clipboard reads. You can paste with Ctrl+V.
 - **Quiet hours** also saves the selected schedule and the end of any one-off
