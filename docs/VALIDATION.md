@@ -49,19 +49,22 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.3](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.3)
-on 2026-12-11 (UTC). The public downloads match `SHA256SUMS.txt`. The installers,
-portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/48728923589).
-Both updater signatures match the setups, the embedded public key and v0.5.3.
+I published [TextPier v0.5.4](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.4)
+on 2026-12-14 (UTC). The public downloads match the draft and `SHA256SUMS.txt`.
+The installers, portable ZIPs and update manifest have attestations from the
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/49231034130).
+Both updater signatures match the setups, the embedded public key and v0.5.4.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
-with WebView2. The x64 MSI upgraded v0.5.2 to v0.5.3 on a signed-out Windows
-runner, opened TextPier with WebView2 and kept one installed app entry and
-its saved settings. See the [x64 upgrade check](https://github.com/The-Minion-oOo/TextPier/actions/runs/48926330904).
+with WebView2.
 
-I haven't checked v0.5.3 on my PC with my phone paired. The taskbar, Windows
-Hello, notifications, clipboard, media and second-account checks are in the
-[v0.5.3 checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
+A synthetic notification check confirmed that the toast hides the digits and
+Copy code puts only the test code on the clipboard. I haven't checked the
+visible v0.5.4 notification with my phone paired. See the
+[installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
+
+The x64 MSI upgraded v0.5.2 to v0.5.3 on a signed-out Windows runner, opened
+TextPier with WebView2 and kept one installed app entry and its saved settings.
+See the [x64 upgrade check](https://github.com/The-Minion-oOo/TextPier/actions/runs/48926330904).
 
 On a signed-out x64 Windows guest, I upgraded from v0.5.0 to v0.5.1 with the
 MSI. The guest showed one installed app entry and TextPier started. The

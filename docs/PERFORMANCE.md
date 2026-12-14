@@ -19,6 +19,8 @@ run. MB means 1,000,000 bytes.
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.5.4 | x64 | win25-vs2026 | 90.7 | 90 | 8 | 4.04 | 16.79 | 108.4 |
+| v0.5.4 | arm64 | win11-vs2026-arm64 | 100.1 | 104.3 | 8 | 3.6 | 14.26 | 76.5 |
 | v0.5.3 | x64 | win25-vs2026 | 91.5 | 89.8 | 8 | 4.04 | 16.78 | 107 |
 | v0.5.3 | arm64 | win11-vs2026-arm64 | 85.6 | 80.9 | 8 | 3.6 | 14.25 | 83.9 |
 | v0.5.2 | x64 | win25-vs2026 | 89.2 | 87.1 | 8 | 4.04 | 16.77 | 103 |
@@ -34,6 +36,7 @@ run. MB means 1,000,000 bytes.
 
 ### My PC, phone paired
 
+- v0.5.3 (x64) used 225.9 MB in TextPier.
 - v0.5.1 (x64) used 187.9 MB in TextPier.
 - v0.5.0 (x64) used 308 to 369 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 369 MB (14 processes). The Edge app used 767 MB excluding extension processes and 1258 MB including them (18 processes total). Both Edge figures include its shared background processes.
 
