@@ -63,6 +63,36 @@ pub fn find_one_time_code(body: &str) -> Option<String> {
     code
 }
 
+#[cfg(any(windows, test))]
+pub fn mask_code(body: &str, code: &str) -> String {
+    let Some(number) = NUMBER.as_ref() else {
+        return body.to_owned();
+    };
+    let normalized: String = body.chars().map(normalize_digit).collect();
+    let mut matches = number
+        .find_iter(&normalized)
+        .filter(|token| code_digits(token.as_str()).as_deref() == Some(code))
+        .peekable();
+    // Normalizing preserves character order but can change UTF-8 byte offsets.
+    body.chars()
+        .zip(normalized.char_indices())
+        .map(|(original, (offset, normalized_digit))| {
+            if matches.peek().is_some_and(|token| token.end() <= offset) {
+                matches.next();
+            }
+            if normalized_digit.is_ascii_digit()
+                && matches
+                    .peek()
+                    .is_some_and(|token| token.range().contains(&offset))
+            {
+                '•'
+            } else {
+                original
+            }
+        })
+        .collect()
+}
+
 fn within_limit(gap: &str, limit: usize) -> bool {
     gap.chars().nth(limit).is_none()
 }
@@ -123,7 +153,16 @@ pub(crate) const LONG_EXAMPLE: &str =
 
 #[cfg(test)]
 mod tests {
-    use super::{LONG_EXAMPLE, find_one_time_code};
+    use super::{LONG_EXAMPLE, find_one_time_code, mask_code};
+
+    #[test]
+    fn masks_each_copy_of_the_code_and_preserves_surrounding_text() {
+        let body = "認証コード：４８２－９１５。\nCode: ४८२९१५. Ref: 819274.";
+        assert_eq!(
+            mask_code(body, "482915"),
+            "認証コード：•••－•••。\nCode: ••••••. Ref: 819274."
+        );
+    }
 
     #[test]
     fn recognizes_notification_codes_in_all_nine_languages() {

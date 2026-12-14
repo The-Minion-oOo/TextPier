@@ -140,11 +140,14 @@ pub fn show(
         let locale = Locale::current();
         let mute_tag = tag.as_ref().filter(|_| can_mute);
         let buttons = message_buttons(locale, code.as_deref(), mute_tag.is_some());
+        let preview = code
+            .as_deref()
+            .map(|code| crate::one_time_code::mask_code(body, code));
         let toast = make_toast(
             locale,
             account,
             title,
-            body,
+            preview.as_deref().unwrap_or(body),
             tag.as_deref(),
             &buttons,
             sound(app),
@@ -484,23 +487,30 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn long_message_toast_offers_copy_code() -> windows::core::Result<()> {
+    fn long_message_toast_offers_one_copy_action_without_the_digits() -> windows::core::Result<()> {
         let body = crate::one_time_code::LONG_EXAMPLE;
         let locale = Locale::English;
         let code = notification_code(body, true);
+        let preview = crate::one_time_code::mask_code(body, "482915");
         let buttons = message_buttons(locale, code.as_deref(), true);
         let toast = super::make_toast(
             locale,
             Account::Main,
             "Example Air",
-            body,
+            &preview,
             None,
             &buttons,
             super::Sound::default(),
         )?;
         let xml = toast.Content()?.GetXml()?.to_string_lossy();
-        assert!(xml.contains(body));
-        assert!(xml.contains("content=\"Copy code\" arguments=\"copy-code\""));
+        assert_eq!(code.as_deref(), Some("482915"));
+        assert!(xml.contains(&body.replace("482915", "••••••")));
+        assert!(!xml.contains("482915"));
+        assert_eq!(
+            xml.matches("content=\"Copy code\" arguments=\"copy-code\"")
+                .count(),
+            1
+        );
         Ok(())
     }
 

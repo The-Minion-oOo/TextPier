@@ -39,8 +39,9 @@ or Copy code action.
 
 When previews are on, Rust can offer **Copy code** for a single one-time code
 in the sanitized notification body. It looks for a code keyword in the same
-sentence, up to 120 characters before the digits or 60 after. Clicking the
-button writes the code to the Windows clipboard with history and sync
+sentence, up to 120 characters before the digits or 60 after. TextPier masks
+the code digits in the toast to prevent Windows from adding a second copy
+button. Clicking **Copy code** writes the code to the Windows clipboard with history and sync
 disabled for that copy. TextPier clears the clipboard after 60 seconds only
 if its copy is still current.
 The action arguments carry no code, and the app omits codes from its logs.
