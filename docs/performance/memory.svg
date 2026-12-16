@@ -34,11 +34,11 @@
   <circle class="x64" cx="412" cy="99" r="4"/>
   <circle class="x64" cx="482" cy="97" r="4"/>
   <circle class="x64" cx="551" cy="97" r="4"/>
-  <polyline class="arm64" points="204,103 273,103 343,106 412,105 482,102 551,90"/>
+  <polyline class="arm64" points="204,103 273,103 343,106 412,105 482,102 551,93"/>
   <circle class="arm64" cx="204" cy="103" r="4"/>
   <circle class="arm64" cx="273" cy="103" r="4"/>
   <circle class="arm64" cx="343" cy="106" r="4"/>
   <circle class="arm64" cx="412" cy="105" r="4"/>
   <circle class="arm64" cx="482" cy="102" r="4"/>
-  <circle class="arm64" cx="551" cy="90" r="4"/>
+  <circle class="arm64" cx="551" cy="93" r="4"/>
 </svg>

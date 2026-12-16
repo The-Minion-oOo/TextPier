@@ -32,7 +32,12 @@ function readings() {
   const validSample = (sample) => sample &&
     [sample.totalMB, sample.appMB, sample.processes].every(validNumber) &&
     Number.isFinite(sample.childMB) && sample.childMB >= 0;
-  const validApp = (app) => validVersion.test(app?.engineVersion) && validSample(app.open);
+  const validEngines = (app) => {
+    const versions = app?.engineVersions ?? [app?.engineVersion];
+    return Array.isArray(versions) && versions.length > 0 &&
+      versions.every((version) => typeof version === 'string' && validVersion.test(version));
+  };
+  const validApp = (app) => validEngines(app) && validSample(app.open);
   const validWindows = (record) => /^Windows 1[01]$/.test(record.windowsVersion);
   for (const record of records) {
     const key = [record.version, record.architecture, record.source].join('/');
