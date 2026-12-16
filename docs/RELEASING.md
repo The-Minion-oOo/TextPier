@@ -45,17 +45,19 @@ after CI passes, squash-merge it, and check CI on the merged commit.
 
 ## Record memory use
 
-Start the [memory workflow](../.github/workflows/memory.yml) with the published
-release tag. Download both runner records. Run
+Run the [memory workflow](../.github/workflows/memory.yml) three times for the
+new release and three times for the previous release on the same day.
+Download the records for both runner architectures. Run
 `tools/measure-memory.ps1 -Running -Output <record-file>` on my PC if
 TextPier is open with a phone paired. Add the readings to their matching
 release in [the memory data](performance/memory.json), newest release first. Run
 `node tools/render-memory.mjs` to update the [table and chart](PERFORMANCE.md)
 and README in the release documentation PR.
 
-Compare each signed-out TextPier total with the previous release on the same
-runner image. If it rises by more than 15%, report both numbers and wait for
-review before merging the documentation PR.
+For each runner image, compare the median signed-out TextPier memory for the
+two releases, separately for the open window and the tray. Use only these
+same-day medians for the 15% check. If either new median rises by more than
+15%, report both values and leave the documentation PR open.
 
 ## Update the winget manifests
 

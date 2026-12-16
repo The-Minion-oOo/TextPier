@@ -11,14 +11,17 @@ private working set samples within 2%. After another 60 seconds, it takes ten
 samples three seconds apart and keeps the median. TextPier's total includes
 the app and its WebView2 descendants. Edge's includes the app process and its
 Edge descendants. For the second reading, TextPier starts in the tray with a
-fresh profile. Edge stays minimized for 60 seconds. Each record uses the
-middle TextPier result from three runs and the Edge result from that same
-run. MB means 1,000,000 bytes.
+fresh profile. Edge stays minimized for 60 seconds. Each workflow run keeps
+the middle TextPier result from three trials and the Edge result from that
+same trial. The v0.5.4 ARM64 row uses the median of two follow-up workflow
+runs. MB means 1,000,000 bytes.
 
 <!-- memory-table:start -->
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.5.4 | x64 | win25-vs2026 | 90.7 | 90 | 8 | 4.04 | 16.79 | 108.4 |
+| v0.5.4 | arm64 | win11-vs2026-arm64 | 96 | 93.3 | 8 | 3.6 | 14.26 | 118.1 |
 | v0.5.3 | x64 | win25-vs2026 | 91.5 | 89.8 | 8 | 4.04 | 16.78 | 107 |
 | v0.5.3 | arm64 | win11-vs2026-arm64 | 85.6 | 80.9 | 8 | 3.6 | 14.25 | 83.9 |
 | v0.5.2 | x64 | win25-vs2026 | 89.2 | 87.1 | 8 | 4.04 | 16.77 | 103 |
@@ -34,6 +37,7 @@ run. MB means 1,000,000 bytes.
 
 ### My PC, phone paired
 
+- v0.5.3 (x64) used 225.9 MB in TextPier.
 - v0.5.1 (x64) used 187.9 MB in TextPier.
 - v0.5.0 (x64) used 308 to 369 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 369 MB (14 processes). The Edge app used 767 MB excluding extension processes and 1258 MB including them (18 processes total). Both Edge figures include its shared background processes.
 
@@ -45,8 +49,9 @@ The [data file](performance/memory.json) includes engine versions, installed
 size, and separate app and child process readings. The runners are virtual
 machines. The paired readings come from one x64 PC. Real use depends on
 conversations, photos, how long TextPier has run and the WebView2 version.
-Repeated runs vary, so a difference of about 10% between releases needs
-more measurements to confirm.
+Repeated ARM64 runner measurements of the same builds varied by more than
+20%, so a single ARM64 difference between releases needs more measurements
+to confirm.
 
 ## Measure a clean installation
 

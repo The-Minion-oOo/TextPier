@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: TextPier.TextPier
-PackageVersion: 0.5.3
+PackageVersion: 0.5.4
 PackageLocale: en-US
 Publisher: TextPier contributors
 PublisherUrl: https://github.com/The-Minion-oOo/TextPier
@@ -35,9 +35,8 @@ Tags:
   - windows-hello
   - web-client
 ReleaseNotes: |-
-  - Fix JSON parser vulnerabilities in serde_json.
-  - Update the Windows bindings and random number library.
-ReleaseNotesUrl: https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.3
+  - Mask one-time code digits in notifications to prevent a duplicate Copy code button.
+ReleaseNotesUrl: https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.4
 Documentations:
   - DocumentLabel: Install guide
     DocumentUrl: https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md
