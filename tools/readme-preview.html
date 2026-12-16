@@ -43,20 +43,15 @@
     font-size: 12px;
   }
   .dialog-title::before, .dialog-copy::before {
-    content: "i";
-    display: grid;
+    content: "";
     flex: none;
-    place-items: center;
     width: 16px;
     height: 16px;
-    border-radius: 50%;
-    background: #0879c6;
-    color: #fff;
-    font-weight: 700;
+    background: url("../site/icon.svg") center / contain no-repeat;
   }
   .dialog-title::after { content: "×"; margin-left: auto; font-size: 16px; }
   .dialog-copy { position: relative; padding: 14px 14px 14px 49px; }
-  .dialog-copy::before { position: absolute; left: 12px; top: 13px; width: 27px; height: 27px; font-size: 17px; }
+  .dialog-copy::before { position: absolute; left: 12px; top: 13px; width: 27px; height: 27px; }
   .dialog-copy p, .dialog-copy ul { margin: 0 0 12px; }
   .dialog-copy p:last-child { margin-bottom: 0; }
   .dialog-copy ul { padding-left: 17px; }
