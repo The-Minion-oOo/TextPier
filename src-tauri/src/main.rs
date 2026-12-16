@@ -249,6 +249,9 @@ fn create_messages_window(
         }
         #[cfg(windows)]
         unread_fallback::reset(window.app_handle(), account);
+        if let Some(messages) = account.window(window.app_handle()) {
+            find::close(&messages);
+        }
         let url = payload.url();
         on_google_sign_in.store(nav::is_google_sign_in(url), Ordering::Relaxed);
         if !nav::is_messages_origin(url) {
