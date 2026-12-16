@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.5.5 — 2026-12-16
+
 - Find text in the open conversation with Ctrl+F.
 - Show the TextPier logo in the Windows update offer.
 

@@ -181,7 +181,7 @@ function* illustrationErrors() {
       'pause_notifications', 'resume_notifications', 'paused_until', 'tray_unread',
       'second_account', 'settings_menu', 'check_updates', 'about', 'quit',
       'mute_one_hour', 'copy_code', 'about_copied', 'mute', 'unmute',
-      'about_disclaimer', 'about_up_to_date', 'update_title'],
+      'about_disclaimer', 'whats_new', 'update_title'],
     toast: ['mute_one_hour', 'mute_eight_hours', 'mute_tomorrow', 'mute_always',
       'mute', 'copy_code', 'about_copied', 'unmute'],
     taskbar: ['pause_hour', 'resume_notifications', 'compact', 'normal_window',
