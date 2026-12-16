@@ -166,8 +166,8 @@ mod windows {
             Shell::{DefSubclassProc, GetWindowSubclass, RemoveWindowSubclass, SetWindowSubclass},
             WindowsAndMessaging::{
                 SC_MINIMIZE, SIZE_MINIMIZED, WM_COMMAND, WM_DPICHANGED, WM_NCDESTROY,
-                WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND, WM_WTSSESSION_CHANGE, WTS_SESSION_LOCK,
-                WTS_SESSION_UNLOCK,
+                WM_SETTINGCHANGE, WM_SHOWWINDOW, WM_SIZE, WM_SYSCOMMAND, WM_WTSSESSION_CHANGE,
+                WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
             },
         },
     };
@@ -294,20 +294,27 @@ mod windows {
                 hello::observe_hidden(&window);
                 return 0;
             }
+        } else if message == WM_SHOWWINDOW && wparam == 0 {
+            let listener = unsafe { &*(data as *const Listener) };
+            if let Some(window) = listener.account.window(&listener.app) {
+                crate::find::close(&window);
+            }
         } else if message == WM_SIZE && wparam == SIZE_MINIMIZED as WPARAM {
             let listener = unsafe { &*(data as *const Listener) };
             let app = &listener.app;
-            if app
-                .try_state::<SettingsStore>()
-                .is_some_and(|settings| settings.hello_lock().enabled())
-                && let Some(window) = listener.account.window(app)
-            {
-                hello::observe_hidden(&window);
-                let _ = app.run_on_main_thread(move || {
-                    if matches!(window.is_minimized(), Ok(true)) {
-                        let _ = window.hide();
-                    }
-                });
+            if let Some(window) = listener.account.window(app) {
+                crate::find::close(&window);
+                if app
+                    .try_state::<SettingsStore>()
+                    .is_some_and(|settings| settings.hello_lock().enabled())
+                {
+                    hello::observe_hidden(&window);
+                    let _ = app.run_on_main_thread(move || {
+                        if matches!(window.is_minimized(), Ok(true)) {
+                            let _ = window.hide();
+                        }
+                    });
+                }
             }
         } else if message == WM_WTSSESSION_CHANGE {
             // The window thread retains the subclass data until removal.

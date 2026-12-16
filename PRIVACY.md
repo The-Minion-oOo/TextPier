@@ -26,6 +26,8 @@ the app.
   and omits their contents from its logs. Windows may show previews on the
   lock screen or retain them in Notification Center. TextPier clears its
   notifications when the unread count drops to zero.
+- Find in conversation searches stay in the WebView2 window. TextPier saves
+  no search terms.
 - **Hide when Windows locks** hides the window and leaves notifications on.
   Windows notification settings still control what appears on the lock screen.
 - **Lock with Windows Hello** keeps the TextPier window hidden until Windows

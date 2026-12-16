@@ -259,8 +259,8 @@ mod gate {
 
 #[cfg(windows)]
 pub use native::{
-    allows_window_mode, check_open, observe_hidden, open_settings, option, reset_second, select,
-    session_changed, settings_access_allowed, start, toggle_second_account,
+    allows_window_mode, check_find, check_open, observe_hidden, open_settings, option,
+    reset_second, select, session_changed, settings_access_allowed, start, toggle_second_account,
 };
 
 #[cfg(not(windows))]
@@ -276,6 +276,9 @@ pub fn reset_second(_: &AppHandle) {}
 pub fn check_open(window: &WebviewWindow) {
     crate::show_messages_window(window);
 }
+
+#[cfg(not(windows))]
+pub fn check_find(_: &WebviewWindow) {}
 
 #[cfg(not(windows))]
 pub fn open_settings(app: &AppHandle) {
@@ -337,6 +340,7 @@ mod native {
     #[derive(Clone, Copy)]
     enum Destination {
         Messages(Account),
+        Find(Account),
         Settings,
         ToggleSecond,
     }
@@ -411,7 +415,9 @@ mod native {
             self.verifying = None;
             let gate = &mut self.gates[account.index()];
             match destination {
-                Destination::Messages(_) => gate.complete(attempt, verified, Instant::now()),
+                Destination::Messages(_) | Destination::Find(_) => {
+                    gate.complete(attempt, verified, Instant::now())
+                }
                 Destination::Settings => {
                     // The Settings check leaves each account's next open protected.
                     self.settings_allowed = gate.finish_attempt(attempt, verified);
@@ -522,6 +528,11 @@ mod native {
         }
         match waiting {
             Some(Destination::Messages(account)) => crate::focus_account(app, account),
+            Some(Destination::Find(account)) => {
+                if let Some(window) = account.window(app) {
+                    check_find(&window);
+                }
+            }
             Some(Destination::Settings) => open_settings(app),
             Some(Destination::ToggleSecond) => toggle_second_account(app),
             None => {}
@@ -758,6 +769,12 @@ mod native {
         }
     }
 
+    pub fn check_find(window: &WebviewWindow) {
+        if let Some(account) = Account::from_label(window.label()) {
+            check_destination(window, account, Destination::Find(account));
+        }
+    }
+
     fn check_destination(window: &WebviewWindow, account: Account, destination: Destination) {
         let Some(state) = window.try_state::<Mutex<Runtime>>() else {
             return;
@@ -846,6 +863,10 @@ mod native {
     fn show_destination(window: &WebviewWindow, destination: Destination) {
         match destination {
             Destination::Messages(_) => crate::show_messages_window(window),
+            Destination::Find(_) => {
+                crate::show_messages_window(window);
+                crate::find::open(window);
+            }
             Destination::Settings => crate::settings_window::open(window.app_handle()),
             Destination::ToggleSecond => {
                 let app = window.app_handle();
