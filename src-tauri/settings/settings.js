@@ -27,6 +27,7 @@ function render(next) {
 
   document.querySelector("[data-setting=previews]").disabled = !state.previews_available;
   document.getElementById("mica-row").hidden = !state.mica_available;
+  document.getElementById("find-hint").hidden = !state.find_available;
   document.querySelector("[data-setting=hello]").disabled = !state.hello_available;
   document.getElementById("hello-hint").textContent = state.hello_hint;
   document.querySelector("[data-setting=start-at-login]").disabled = state.start_at_login === null;

@@ -75,6 +75,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 - Close the window to keep TextPier in the tray. Select **Quit TextPier** to exit.
 - Launch TextPier again to focus the existing window.
+- Find text in the open conversation with Ctrl+F.
 - Choose a global shortcut to show or hide TextPier from any app.
 - See the tray icon switch when the Windows taskbar changes between light and dark.
 - Use a resizable compact window that stays above other apps, or keep the full-size window on top.
@@ -166,6 +167,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | --- | --- |
 | Left-click the tray icon | Show or hide the window. Right-click to open the menu. |
 | **Open TextPier** or **Reload** | Open or reload the last-used Messages window. |
+| **Find in conversation…** | Open the find bar in the last-used Messages window. |
 | **Compact window** | Move the last-used window to the bottom-right of its display and keep it on top. Turn this off to restore its previous layout. |
 | **Keep on top** | Keep the last-used window above other apps. Compact mode always stays on top. |
 | **Pause notifications** | Pause for an hour or until 08:00 tomorrow. Select the active pause to end it. |
@@ -174,6 +176,12 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Check for updates** | Check GitHub Releases now. |
 | **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. Open the local log folder from here. |
 | **Quit TextPier** | Exit the app. |
+
+In a Messages window, press <kbd>Ctrl</kbd>+<kbd>F</kbd> to open WebView2’s find
+bar. In its search field, press <kbd>Enter</kbd> for the next match and
+<kbd>Shift</kbd>+<kbd>Enter</kbd> for the previous match, or use the bar’s
+arrow buttons. Press <kbd>Esc</kbd> to close
+the bar. The find bar needs a WebView2 runtime with Find support.
 
 Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the
 size for the current page. <kbd>Ctrl</kbd>+<kbd>0</kbd> and **Reload** restore

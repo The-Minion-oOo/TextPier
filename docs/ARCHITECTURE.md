@@ -30,6 +30,12 @@ to open an external link.
 keeps its own navigation state, sign-in return limit and window layout. The
 Windows Hello policy applies to both, and each window verifies its own opening.
 
+Rust handles find shortcuts in the focused Messages window. The tray opens the
+last-used window through the Windows Hello gate before opening the find bar.
+WebView2 draws the bar and matches text within that window. TextPier keeps
+no search terms or results. The tray item appears when the runtime provides
+the WebView2 Find API.
+
 The badge, tray icon and tooltip use the sum of both unread counts. The
 tooltip also shows each count. The fallback notification waits independently
 for each account. A second-account notification ends its title with ` (2)`

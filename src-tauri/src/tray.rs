@@ -10,7 +10,7 @@ use tauri::{
 use crate::{
     MAIN_WINDOW, about,
     accounts::{self, Account},
-    focus_account, focus_existing_window, hello,
+    find, focus_account, focus_existing_window, hello,
     locale::{APP_NAME, Locale},
     notify, placement,
     quiet::{self, Pause, QuietUntil},
@@ -23,6 +23,7 @@ use crate::{
 const TRAY_ID: &str = "textpier";
 const OPEN: &str = "open";
 const RELOAD: &str = "reload";
+const FIND: &str = "find-conversation";
 const COMPACT: &str = "compact-window";
 const KEEP_ON_TOP: &str = "keep-on-top";
 const SECOND_ACCOUNT: &str = "second-account";
@@ -192,6 +193,11 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     }
                 }
             }
+            FIND => {
+                if let Some(window) = accounts::active(app).window(app) {
+                    hello::check_find(&window);
+                }
+            }
             COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
             SECOND_ACCOUNT => crate::hello::toggle_second_account(app),
             SETTINGS => crate::hello::open_settings(app),
@@ -306,6 +312,17 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<tauri::Wry>, MenuChecks)> 
             &quit,
         ],
     )?;
+
+    if find::supported(app) {
+        let find = MenuItem::with_id(
+            app,
+            FIND,
+            locale.text("find_conversation"),
+            true,
+            None::<&str>,
+        )?;
+        menu.insert(&find, 2)?;
+    }
 
     Ok((
         menu,

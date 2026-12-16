@@ -105,7 +105,7 @@ once every 24 hours. Right-click the tray icon and choose **Check for updates**
 to check manually. Turn off **Check for updates automatically** in Settings
 to turn off the startup check.
 
-Starting with v0.2.2, the update dialog shows what's new. Choose **Release
+The Windows update offer shows the TextPier logo and what's new. Choose **Release
 notes** to open the full notes, **Install** to download and verify the update,
 or **Later** to keep using the current version. **Install** updates TextPier in
 place, shows installation progress and restarts the app without asking for

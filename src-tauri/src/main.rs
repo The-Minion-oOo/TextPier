@@ -12,6 +12,7 @@ mod bridge;
 mod cache;
 #[cfg(windows)]
 mod code_clipboard;
+mod find;
 mod hello;
 mod jump_list;
 mod local_window;
@@ -150,6 +151,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(accounts::Active::default());
     app.manage(placement::NormalState::default());
     app.manage(tray::TrayUnread::default());
+    app.manage(find::Support::default());
     #[cfg(windows)]
     app.manage(code_clipboard::CopiedCode::default());
     #[cfg(windows)]
@@ -199,6 +201,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn prepare_messages_window(window: &tauri::WebviewWindow) {
+    find::install(window);
     zoom::apply_saved(window);
     window_frame::apply(window);
     tray::handle_close(window);
@@ -246,6 +249,9 @@ fn create_messages_window(
         }
         #[cfg(windows)]
         unread_fallback::reset(window.app_handle(), account);
+        if let Some(messages) = account.window(window.app_handle()) {
+            find::close(&messages);
+        }
         let url = payload.url();
         on_google_sign_in.store(nav::is_google_sign_in(url), Ordering::Relaxed);
         if !nav::is_messages_origin(url) {

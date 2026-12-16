@@ -1,4 +1,6 @@
 {
+  "find_conversation": "Localizar na conversa…",
+  "find_hint": "Pressione Ctrl+F para localizar texto. Use Enter para ir ao próximo resultado e Shift+Enter para voltar ao anterior, ou use as setas da barra de pesquisa.",
   "about_open_logs": "Abrir pasta de logs",
   "about_copied": "Copiado",
   "settings_troubleshooting": "Solução de problemas",

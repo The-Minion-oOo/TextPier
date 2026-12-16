@@ -1,4 +1,6 @@
 {
+  "find_conversation": "在对话中查找…",
+  "find_hint": "按 Ctrl+F 查找文字。按 Enter 转到下一处匹配，按 Shift+Enter 转到上一处，也可以用查找栏中的箭头。",
   "about_open_logs": "打开日志文件夹",
   "about_copied": "已复制",
   "settings_troubleshooting": "故障排除",
