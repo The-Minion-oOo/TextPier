@@ -1,6 +1,6 @@
 {
   "find_conversation": "Buscar en la conversación…",
-  "find_hint": "Pulsa Ctrl+F para buscar texto en la conversación abierta.",
+  "find_hint": "Pulsa Ctrl+F para buscar texto. Usa Intro para ir a la siguiente coincidencia y Mayús+Intro para ir a la anterior, o usa las flechas de la barra de búsqueda.",
   "about_open_logs": "Abrir carpeta de registros",
   "about_copied": "Copiado",
   "settings_troubleshooting": "Solución de problemas",

@@ -1,6 +1,6 @@
 {
   "find_conversation": "会話内を検索…",
-  "find_hint": "開いている会話のテキストを検索するには Ctrl+F を押します。",
+  "find_hint": "Ctrl+F を押してテキストを検索します。Enter で次の一致項目へ、Shift+Enter で前の一致項目へ移動します。検索バーの矢印も使えます。",
   "about_open_logs": "ログフォルダーを開く",
   "about_copied": "コピーしました",
   "settings_troubleshooting": "トラブルシューティング",

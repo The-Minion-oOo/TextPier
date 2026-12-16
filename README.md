@@ -178,8 +178,9 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Quit TextPier** | Exit the app. |
 
 In a Messages window, press <kbd>Ctrl</kbd>+<kbd>F</kbd> to open WebView2’s find
-bar. Use its arrows or press <kbd>Enter</kbd> and <kbd>Shift</kbd>+<kbd>Enter</kbd>
-in the search field to move between matches. Press <kbd>Esc</kbd> to close
+bar. In its search field, press <kbd>Enter</kbd> for the next match and
+<kbd>Shift</kbd>+<kbd>Enter</kbd> for the previous match, or use the bar’s
+arrow buttons. Press <kbd>Esc</kbd> to close
 the bar. The find bar needs a WebView2 runtime with Find support.
 
 Use <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd> to change the

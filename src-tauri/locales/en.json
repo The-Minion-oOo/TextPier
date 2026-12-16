@@ -1,6 +1,6 @@
 {
   "find_conversation": "Find in conversation…",
-  "find_hint": "Press Ctrl+F to find text in the open conversation.",
+  "find_hint": "Press Ctrl+F to find text. Use Enter for the next match and Shift+Enter for the previous match, or use the arrows in the find bar.",
   "about_open_logs": "Open log folder",
   "about_copied": "Copied",
   "settings_troubleshooting": "Troubleshooting",

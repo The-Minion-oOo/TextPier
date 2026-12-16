@@ -1,6 +1,6 @@
 {
   "find_conversation": "In der Unterhaltung suchen…",
-  "find_hint": "Drücken Sie Strg+F, um Text in der geöffneten Unterhaltung zu finden.",
+  "find_hint": "Drücken Sie Strg+F, um Text zu suchen. Wechseln Sie mit der Eingabetaste zum nächsten Treffer und mit Umschalt+Eingabetaste zum vorherigen. Sie können auch die Pfeile in der Suchleiste verwenden.",
   "about_open_logs": "Protokollordner öffnen",
   "about_copied": "Kopiert",
   "settings_troubleshooting": "Problembehandlung",

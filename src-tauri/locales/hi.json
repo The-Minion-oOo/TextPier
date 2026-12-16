@@ -1,6 +1,6 @@
 {
   "find_conversation": "बातचीत में खोजें…",
-  "find_hint": "खुली बातचीत में टेक्स्ट खोजने के लिए Ctrl+F दबाएँ।",
+  "find_hint": "टेक्स्ट खोजने के लिए Ctrl+F दबाएँ। अगले मिलान के लिए Enter और पिछले मिलान के लिए Shift+Enter दबाएँ या खोज बार के तीरों का इस्तेमाल करें।",
   "about_open_logs": "लॉग फ़ोल्डर खोलें",
   "about_copied": "कॉपी किया गया",
   "settings_troubleshooting": "समस्या निवारण",
