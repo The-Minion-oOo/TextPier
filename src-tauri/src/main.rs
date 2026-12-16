@@ -12,6 +12,7 @@ mod bridge;
 mod cache;
 #[cfg(windows)]
 mod code_clipboard;
+mod find;
 mod hello;
 mod jump_list;
 mod local_window;
@@ -150,6 +151,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(accounts::Active::default());
     app.manage(placement::NormalState::default());
     app.manage(tray::TrayUnread::default());
+    app.manage(find::Support::default());
     #[cfg(windows)]
     app.manage(code_clipboard::CopiedCode::default());
     #[cfg(windows)]
@@ -199,6 +201,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn prepare_messages_window(window: &tauri::WebviewWindow) {
+    find::install(window);
     zoom::apply_saved(window);
     window_frame::apply(window);
     tray::handle_close(window);

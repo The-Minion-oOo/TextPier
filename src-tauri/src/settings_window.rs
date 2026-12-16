@@ -203,6 +203,7 @@ struct State {
     preferences: Preferences,
     previews_available: bool,
     mica_available: bool,
+    find_available: bool,
     hello_available: bool,
     hello_hint: &'static str,
     has_second_profile: bool,
@@ -235,6 +236,7 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
         preferences: Preferences::read(&settings, shortcut::active(app)),
         previews_available: !settings.hello_lock().enabled(),
         mica_available: window_frame::supports_mica(),
+        find_available: crate::find::supported(app),
         hello_available: matches!(status, hello::Status::Ready),
         hello_hint: locale.text(match status {
             hello::Status::Unavailable => "hello_unavailable",
@@ -354,6 +356,7 @@ const LABELS: &[&str] = &[
     "mica_title_bar",
     "hide_on_lock",
     "shortcut_menu",
+    "find_hint",
     "hello_title",
     "hello_previews",
     "second_account",

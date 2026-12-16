@@ -1,4 +1,6 @@
 {
+  "find_conversation": "Localizar na conversa…",
+  "find_hint": "Pressione Ctrl+F para localizar texto na conversa aberta.",
   "about_open_logs": "Abrir pasta de logs",
   "about_copied": "Copiado",
   "settings_troubleshooting": "Solução de problemas",

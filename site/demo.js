@@ -373,6 +373,8 @@ function wireDesktop(desktop) {
     find('hero-update-title').hidden = state.card !== 'updates';
     find('hero-update-copy').hidden = state.card !== 'updates';
     find('hero-example-status').hidden = state.card !== 'updates';
+    find('hero-find-title').hidden = state.card !== 'find';
+    find('hero-find-copy').hidden = state.card !== 'find';
 
     const unread = state.unread.size;
     const badge = find('hero-count');
@@ -473,6 +475,11 @@ function wireDesktop(desktop) {
         announce('Settings demo.');
         return;
       }
+      case 'find':
+        openMain();
+        state.card = 'find';
+        message = find('hero-find-copy').textContent;
+        break;
       case 'updates':
       case 'about':
         state.card = key;

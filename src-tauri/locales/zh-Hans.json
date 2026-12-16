@@ -1,4 +1,6 @@
 {
+  "find_conversation": "在对话中查找…",
+  "find_hint": "按 Ctrl+F 在当前对话中查找文字。",
   "about_open_logs": "打开日志文件夹",
   "about_copied": "已复制",
   "settings_troubleshooting": "故障排除",

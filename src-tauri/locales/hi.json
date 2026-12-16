@@ -1,4 +1,6 @@
 {
+  "find_conversation": "बातचीत में खोजें…",
+  "find_hint": "खुली बातचीत में टेक्स्ट खोजने के लिए Ctrl+F दबाएँ।",
   "about_open_logs": "लॉग फ़ोल्डर खोलें",
   "about_copied": "कॉपी किया गया",
   "settings_troubleshooting": "समस्या निवारण",

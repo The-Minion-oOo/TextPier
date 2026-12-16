@@ -1,4 +1,6 @@
 {
+  "find_conversation": "Rechercher dans la conversation…",
+  "find_hint": "Appuyez sur Ctrl+F pour rechercher du texte dans la conversation ouverte.",
   "about_open_logs": "Ouvrir le dossier des journaux",
   "about_copied": "Copié",
   "settings_troubleshooting": "Dépannage",
