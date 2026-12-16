@@ -14,12 +14,15 @@ Edge descendants. For the second reading, TextPier starts in the tray with a
 fresh profile. Edge stays minimized for 60 seconds. Each workflow run keeps
 the middle TextPier result from three trials and the Edge result from that
 same trial. The v0.5.4 ARM64 row uses the median of two follow-up workflow
-runs. MB means 1,000,000 bytes.
+runs. The v0.5.5 rows use medians from three workflow runs per
+architecture. MB means 1,000,000 bytes.
 
 <!-- memory-table:start -->
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.5.5 | x64 | win25-vs2026 | 94 | 91 | 8 | 4.05 | 16.8 | 109.5 |
+| v0.5.5 | arm64 | win11-vs2026-arm64 | 82.3 | 84.9 | 8 | 3.61 | 14.29 | 98 |
 | v0.5.4 | x64 | win25-vs2026 | 90.7 | 90 | 8 | 4.04 | 16.79 | 108.4 |
 | v0.5.4 | arm64 | win11-vs2026-arm64 | 96 | 93.3 | 8 | 3.6 | 14.26 | 118.1 |
 | v0.5.3 | x64 | win25-vs2026 | 91.5 | 89.8 | 8 | 4.04 | 16.78 | 107 |
@@ -37,6 +40,7 @@ runs. MB means 1,000,000 bytes.
 
 ### My PC, phone paired
 
+- v0.5.4 (x64) used 106.9 MB in TextPier.
 - v0.5.3 (x64) used 225.9 MB in TextPier.
 - v0.5.1 (x64) used 187.9 MB in TextPier.
 - v0.5.0 (x64) used 308 to 369 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 369 MB (14 processes). The Edge app used 767 MB excluding extension processes and 1258 MB including them (18 processes total). Both Edge figures include its shared background processes.

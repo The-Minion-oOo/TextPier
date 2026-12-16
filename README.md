@@ -221,7 +221,7 @@ Windows may retain notification previews in Notification Center.
 
 <!-- memory-summary:start -->
 
-On the same x64 Windows runner, v0.5.4 used 90.7 MB and the Edge app used 108.4 MB for signed-out Messages. On my PC with my phone paired, v0.5.0 used 369 MB while the Edge app used 767 MB without its extensions. See the [memory measurements](docs/PERFORMANCE.md).
+On the same x64 Windows runner, v0.5.5 used 94 MB and the Edge app used 109.5 MB for signed-out Messages. On my PC with my phone paired, v0.5.0 used 369 MB while the Edge app used 767 MB without its extensions. See the [memory measurements](docs/PERFORMANCE.md).
 
 <!-- memory-summary:end -->
 

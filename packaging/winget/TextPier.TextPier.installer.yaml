@@ -1,13 +1,13 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 
 PackageIdentifier: TextPier.TextPier
-PackageVersion: 0.5.4
+PackageVersion: 0.5.5
 Installers:
   - Architecture: x64
     InstallerType: nullsoft
     Scope: user
-    InstallerUrl: https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.4/TextPier_0.5.4_x64-setup.exe
-    InstallerSha256: B68586BC21F193294E16A17FF99E31578A2235CEB2963E1AB89C5D9FAC6BE71A
+    InstallerUrl: https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.5/TextPier_0.5.5_x64-setup.exe
+    InstallerSha256: 8242ED248905125F72740DF250B7B932FB5E6E298DEAB7C5F6E565A50CC55504
     UpgradeBehavior: install
     InstallerSwitches:
       Silent: /S
@@ -20,8 +20,8 @@ Installers:
   - Architecture: arm64
     InstallerType: nullsoft
     Scope: user
-    InstallerUrl: https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.4/TextPier_0.5.4_arm64-setup.exe
-    InstallerSha256: 0429A14D0E6AA7BE71B98F080766AECDCF26B2FC38144A2015C300477281C7CA
+    InstallerUrl: https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.5/TextPier_0.5.5_arm64-setup.exe
+    InstallerSha256: F9120365153E6D43402C964E1ABF589AEF343197E4AE7602A21FDC0C0CB19C1C
     UpgradeBehavior: install
     InstallerSwitches:
       Silent: /S

@@ -49,18 +49,22 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.4](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.4)
-on 2026-12-14 (UTC). The public downloads match the draft and `SHA256SUMS.txt`.
+I published [TextPier v0.5.5](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.5)
+on 2026-12-16 (UTC). The public downloads match the draft and `SHA256SUMS.txt`.
 The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/49231034130).
-Both updater signatures match the setups, the embedded public key and v0.5.4.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/49919515153).
+Both updater signatures match the setups, the embedded public key and v0.5.5.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
 with WebView2.
 
-A synthetic notification check confirmed that the toast hides the digits and
-Copy code puts only the test code on the clipboard. I haven't checked the
-visible v0.5.4 notification with my phone paired. See the
-[installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
+I checked that Ctrl+F opens the native find bar in a signed-out build. I
+haven't checked Find with my phone paired or seen the update logo in an
+offer from an installed copy of v0.5.5. See the
+[v0.5.5 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/206).
+
+A synthetic notification check confirmed that v0.5.4 hides the digits and
+Copy code puts only the test code on the clipboard. The paired-phone check
+is in the [v0.5.4 checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
 
 The x64 MSI upgraded v0.5.2 to v0.5.3 on a signed-out Windows runner, opened
 TextPier with WebView2 and kept one installed app entry and its saved settings.
