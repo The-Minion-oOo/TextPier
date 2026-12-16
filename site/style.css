@@ -701,6 +701,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
 }
 .hero-notice p { margin: 5px 0 10px; font-size: 0.88rem; }
+.hero-update-icon { vertical-align: -4px; }
 .hero-start { inset: 0; display: grid; place-items: center; }
 .hero-button {
   min-width: 40px;
