@@ -172,8 +172,6 @@ fn record_release_version(app: &AppHandle, version: String) {
 
 async fn offer_install(app: &AppHandle, update: Update) {
     let locale = Locale::current();
-    let install = locale.text("install");
-    let release_notes = locale.text("release_notes");
     let install_action = install_action(crate::storage::is_portable(app));
     let mut description = locale.format(
         "version_available",
@@ -195,28 +193,18 @@ async fn offer_install(app: &AppHandle, update: Update) {
     }));
 
     loop {
-        let choice = AsyncMessageDialog::new()
-            .set_title(locale.text("update_title"))
-            .set_description(&description)
-            .set_buttons(MessageButtons::YesNoCancelCustom(
-                locale.text("later").into(),
-                install.into(),
-                release_notes.into(),
-            ))
-            .show()
-            .await;
-        match choice {
-            MessageDialogResult::Custom(ref label) if label == release_notes => {
+        match show_update_offer(locale, &description).await {
+            UpdateChoice::ReleaseNotes => {
                 open_release_page(app, &update.version);
             }
-            MessageDialogResult::Custom(ref label) if label == install => {
+            UpdateChoice::Install => {
                 if install_action == InstallAction::OpenRelease {
                     open_release_page(app, &update.version);
                     return;
                 }
                 break;
             }
-            _ => return,
+            UpdateChoice::Later => return,
         }
     }
 
@@ -228,6 +216,108 @@ async fn offer_install(app: &AppHandle, update: Update) {
             show_message(MessageLevel::Error, locale.text("update_install_failed")).await;
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UpdateChoice {
+    Later,
+    Install,
+    ReleaseNotes,
+}
+
+async fn show_update_offer(locale: Locale, description: &str) -> UpdateChoice {
+    let title = locale.text("update_title");
+    let later = locale.text("later");
+    let install = locale.text("install");
+    let release_notes = locale.text("release_notes");
+
+    #[cfg(windows)]
+    {
+        let content = description.to_owned();
+        if let Ok(Some(choice)) = tauri::async_runtime::spawn_blocking(move || {
+            show_windows_update_offer(title, &content, [later, install, release_notes])
+        })
+        .await
+        {
+            return choice;
+        }
+        log::warn!("Could not show the update dialog with the TextPier icon.");
+    }
+
+    match AsyncMessageDialog::new()
+        .set_title(title)
+        .set_description(description)
+        .set_buttons(MessageButtons::YesNoCancelCustom(
+            later.into(),
+            install.into(),
+            release_notes.into(),
+        ))
+        .show()
+        .await
+    {
+        MessageDialogResult::Custom(label) if label == install => UpdateChoice::Install,
+        MessageDialogResult::Custom(label) if label == release_notes => UpdateChoice::ReleaseNotes,
+        _ => UpdateChoice::Later,
+    }
+}
+
+#[cfg(windows)]
+fn show_windows_update_offer(
+    title: &str,
+    description: &str,
+    labels: [&str; 3],
+) -> Option<UpdateChoice> {
+    use std::{mem::size_of, ptr};
+    use tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID;
+    use windows_sys::Win32::{
+        System::LibraryLoader::GetModuleHandleW,
+        UI::Controls::{
+            TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TASKDIALOGCONFIG_0, TDF_ALLOW_DIALOG_CANCELLATION,
+            TDF_SIZE_TO_CONTENT, TaskDialogIndirect,
+        },
+    };
+
+    const LATER: i32 = 1000;
+    const INSTALL: i32 = 1001;
+    const RELEASE_NOTES: i32 = 1002;
+
+    // A null name returns the executable module that contains the bundled icon.
+    let module = unsafe { GetModuleHandleW(ptr::null()) };
+    if module.is_null() {
+        return None;
+    }
+
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<_>>();
+    let title = wide(title);
+    let description = wide(description);
+    let labels = labels.map(wide);
+    let buttons: [TASKDIALOG_BUTTON; 3] = std::array::from_fn(|index| TASKDIALOG_BUTTON {
+        nButtonID: [LATER, INSTALL, RELEASE_NOTES][index],
+        pszButtonText: labels[index].as_ptr(),
+    });
+    let dialog = TASKDIALOGCONFIG {
+        cbSize: size_of::<TASKDIALOGCONFIG>() as u32,
+        hInstance: module,
+        dwFlags: TDF_ALLOW_DIALOG_CANCELLATION | TDF_SIZE_TO_CONTENT,
+        pszWindowTitle: title.as_ptr(),
+        Anonymous1: TASKDIALOGCONFIG_0 {
+            pszMainIcon: ptr::without_provenance(usize::from(WINDOWS_APP_ICON_RESOURCE_ID)),
+        },
+        pszContent: description.as_ptr(),
+        cButtons: buttons.len() as u32,
+        pButtons: buttons.as_ptr(),
+        nDefaultButton: LATER,
+        ..Default::default()
+    };
+    let mut selected = 0;
+    // The strings and buttons stay alive until the modal dialog returns.
+    let result =
+        unsafe { TaskDialogIndirect(&dialog, &mut selected, ptr::null_mut(), ptr::null_mut()) };
+    (result == 0).then_some(match selected {
+        INSTALL => UpdateChoice::Install,
+        RELEASE_NOTES => UpdateChoice::ReleaseNotes,
+        _ => UpdateChoice::Later,
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
