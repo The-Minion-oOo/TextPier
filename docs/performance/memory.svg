@@ -18,30 +18,33 @@
   <line x1="58" x2="570" y1="50" y2="50"/><text x="21" y="54">150</text>
   <line x1="58" x2="570" y1="170" y2="170"/><text x="33" y="174">0</text>
   <text x="65" y="192" text-anchor="middle">v0.3.4</text>
-  <text x="126" y="192" text-anchor="middle">v0.3.5</text>
-  <text x="187" y="192" text-anchor="middle">v0.4.0</text>
-  <text x="247" y="192" text-anchor="middle">v0.5.0</text>
-  <text x="308" y="192" text-anchor="middle">v0.5.1</text>
-  <text x="369" y="192" text-anchor="middle">v0.5.2</text>
-  <text x="430" y="192" text-anchor="middle">v0.5.3</text>
-  <text x="490" y="192" text-anchor="middle">v0.5.4</text>
-  <text x="551" y="192" text-anchor="middle">v0.5.5</text>
-  <polyline class="x64" points="65,96 126,98 187,92 247,97 308,90 369,99 430,97 490,97 551,95"/>
+  <text x="119" y="192" text-anchor="middle">v0.3.5</text>
+  <text x="173" y="192" text-anchor="middle">v0.4.0</text>
+  <text x="227" y="192" text-anchor="middle">v0.5.0</text>
+  <text x="281" y="192" text-anchor="middle">v0.5.1</text>
+  <text x="335" y="192" text-anchor="middle">v0.5.2</text>
+  <text x="389" y="192" text-anchor="middle">v0.5.3</text>
+  <text x="443" y="192" text-anchor="middle">v0.5.4</text>
+  <text x="497" y="192" text-anchor="middle">v0.5.5</text>
+  <text x="551" y="192" text-anchor="middle">v0.5.6</text>
+  <polyline class="x64" points="65,96 119,98 173,92 227,97 281,90 335,99 389,97 443,97 497,95 551,92"/>
   <circle class="x64" cx="65" cy="96" r="4"/>
-  <circle class="x64" cx="126" cy="98" r="4"/>
-  <circle class="x64" cx="187" cy="92" r="4"/>
-  <circle class="x64" cx="247" cy="97" r="4"/>
-  <circle class="x64" cx="308" cy="90" r="4"/>
-  <circle class="x64" cx="369" cy="99" r="4"/>
-  <circle class="x64" cx="430" cy="97" r="4"/>
-  <circle class="x64" cx="490" cy="97" r="4"/>
-  <circle class="x64" cx="551" cy="95" r="4"/>
-  <polyline class="arm64" points="187,103 247,103 308,106 369,105 430,102 490,93 551,104"/>
-  <circle class="arm64" cx="187" cy="103" r="4"/>
-  <circle class="arm64" cx="247" cy="103" r="4"/>
-  <circle class="arm64" cx="308" cy="106" r="4"/>
-  <circle class="arm64" cx="369" cy="105" r="4"/>
-  <circle class="arm64" cx="430" cy="102" r="4"/>
-  <circle class="arm64" cx="490" cy="93" r="4"/>
-  <circle class="arm64" cx="551" cy="104" r="4"/>
+  <circle class="x64" cx="119" cy="98" r="4"/>
+  <circle class="x64" cx="173" cy="92" r="4"/>
+  <circle class="x64" cx="227" cy="97" r="4"/>
+  <circle class="x64" cx="281" cy="90" r="4"/>
+  <circle class="x64" cx="335" cy="99" r="4"/>
+  <circle class="x64" cx="389" cy="97" r="4"/>
+  <circle class="x64" cx="443" cy="97" r="4"/>
+  <circle class="x64" cx="497" cy="95" r="4"/>
+  <circle class="x64" cx="551" cy="92" r="4"/>
+  <polyline class="arm64" points="173,103 227,103 281,106 335,105 389,102 443,93 497,104 551,103"/>
+  <circle class="arm64" cx="173" cy="103" r="4"/>
+  <circle class="arm64" cx="227" cy="103" r="4"/>
+  <circle class="arm64" cx="281" cy="106" r="4"/>
+  <circle class="arm64" cx="335" cy="105" r="4"/>
+  <circle class="arm64" cx="389" cy="102" r="4"/>
+  <circle class="arm64" cx="443" cy="93" r="4"/>
+  <circle class="arm64" cx="497" cy="104" r="4"/>
+  <circle class="arm64" cx="551" cy="103" r="4"/>
 </svg>

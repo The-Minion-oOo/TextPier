@@ -49,13 +49,17 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.5](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.5)
-on 2026-12-16 (UTC). The public downloads match the draft and `SHA256SUMS.txt`.
+I published [TextPier v0.5.6](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.6)
+on 2026-12-18 (UTC). The public downloads match the draft and SHA256SUMS.txt.
 The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/49919515153).
-Both updater signatures match the setups, the embedded public key and v0.5.5.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/50224548842).
+Both updater signatures match the setups, the embedded public key and v0.5.6.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
 with WebView2.
+
+I haven't checked v0.5.6 with my phone paired. The
+[installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/227)
+covers updating from v0.5.5 and checking saved quiet hours and mute expiry.
 
 I checked that Ctrl+F opens the native find bar in a signed-out build. I
 haven't checked Find with my phone paired or seen the update logo in an
