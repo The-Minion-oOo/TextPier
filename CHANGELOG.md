@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Use Jiff to calculate quiet hours and mute expiry in the local time zone.
+
 ## v0.5.5 — 2026-12-16
 
 - Find text in the open conversation with Ctrl+F.

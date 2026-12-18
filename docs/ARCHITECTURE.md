@@ -63,7 +63,8 @@ flowchart LR
 | `tray_theme` | Select the light or dark tray icon and draw an unread dot when the count is positive |
 | `settings_window` | Serve the local Settings page, validate its actions and refresh controls |
 | `settings` | Save preview, quiet hours and shortcut preferences and whether the tray hint has shown |
-| `quiet` | Compare daily ranges with the local clock and one-off pauses with their saved end time |
+| `quiet` | Use Jiff to compare daily ranges with the local clock and calculate 8 a.m. pauses and mutes |
+| `mutes` | Keep saved sender mutes and expire them at their UTC timestamps |
 | `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
 | `unread_fallback` | Wait for a page toast before sending a generic notification for a rising unread count |
 | `shortcut` | Register the saved shortcut and share the tray's window toggle |

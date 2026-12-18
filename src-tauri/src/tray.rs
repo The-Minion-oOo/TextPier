@@ -1,6 +1,6 @@
 use std::sync::Mutex;
 
-use chrono::{DateTime, Local, TimeZone};
+use jiff::{Timestamp, ZonedDateTime};
 use tauri::{
     AppHandle, Manager, WebviewWindow, WindowEvent,
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu},
@@ -130,8 +130,11 @@ impl QuietMenu {
 
     fn refresh(&self, app: &AppHandle) {
         let preferences = quiet_preferences(app);
-        let pause = quiet::active_pause(Local::now().timestamp(), preferences.paused_until)
-            .and(preferences.pause_kind);
+        let pause = quiet::active_pause(
+            quiet::unix_seconds(Timestamp::now()),
+            preferences.paused_until,
+        )
+        .and(preferences.pause_kind);
         for (item, selected) in [
             (&self.hour, pause == Some(Pause::Hour)),
             (&self.tomorrow, pause == Some(Pause::Tomorrow)),
@@ -151,9 +154,9 @@ impl QuietMenu {
             PAUSE_TOMORROW => Pause::Tomorrow,
             _ => return,
         };
-        let now = Local::now();
+        let now = quiet::local_now();
         if let Some(end) = quiet::pause_end(&now, pause) {
-            settings.toggle_pause(now.timestamp(), pause, end);
+            settings.toggle_pause(quiet::unix_seconds(now.timestamp()), pause, end);
         }
         self.refresh(app);
         pause_changed(app);
@@ -176,7 +179,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             Locale::current(),
             UnreadCounts::default(),
             accounts::second_enabled(app),
-            &Local::now(),
+            &quiet::local_now(),
             quiet_preferences(app),
             shortcut::active(app),
         ))
@@ -450,7 +453,7 @@ pub fn refresh_tooltip(app: &AppHandle) {
             Locale::current(),
             counts,
             accounts::second_enabled(app),
-            &Local::now(),
+            &quiet::local_now(),
             quiet_preferences(app),
             shortcut::active(app),
         );
@@ -460,11 +463,11 @@ pub fn refresh_tooltip(app: &AppHandle) {
     }
 }
 
-fn tooltip<Tz: TimeZone>(
+fn tooltip(
     locale: Locale,
     counts: UnreadCounts,
     two_accounts: bool,
-    now: &DateTime<Tz>,
+    now: &ZonedDateTime,
     preferences: QuietPreferences,
     hotkey: Option<HotkeyPreset>,
 ) -> String {
@@ -489,16 +492,17 @@ fn tooltip<Tz: TimeZone>(
             text.push_str(&locale.format("quiet_until", &[("time", &format!("{hour:02}:00"))]));
         }
         Some(QuietUntil::Paused(end)) => {
-            let end = end.with_timezone(&now.timezone()).naive_local();
-            let format = if end.date() == now.date_naive() {
+            let end = end.to_zoned_datetime(now.time_zone().clone());
+            let format = if end.date() == now.date() {
                 "%H:%M"
             } else {
                 locale.text("pause_date_format")
             };
             text.push_str(" · ");
-            text.push_str(
-                &locale.format("paused_until", &[("time", &end.format(format).to_string())]),
-            );
+            text.push_str(&locale.format(
+                "paused_until",
+                &[("time", &end.strftime(format).to_string())],
+            ));
         }
         None => {}
     }
@@ -515,12 +519,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn combines_two_unread_counts_and_keeps_each_account_in_the_tooltip() -> chrono::ParseResult<()>
+    fn combines_two_unread_counts_and_keeps_each_account_in_the_tooltip() -> Result<(), jiff::Error>
     {
         let mut counts = UnreadCounts::default();
         assert_eq!(counts.update(Account::Main, 2), (0, 2));
         assert_eq!(counts.update(Account::Second, 4), (2, 6));
-        let now = DateTime::parse_from_rfc3339("2026-01-02T12:00:00+00:00")?;
+        let now = "2026-01-02T12:00:00+00:00[UTC]".parse::<ZonedDateTime>()?;
         assert_eq!(
             tooltip(
                 Locale::English,
@@ -538,8 +542,8 @@ mod tests {
     }
 
     #[test]
-    fn tooltip_keeps_the_unread_count_during_quiet_time() -> chrono::ParseResult<()> {
-        let now = DateTime::parse_from_rfc3339("2026-01-02T01:00:00+00:00")?;
+    fn tooltip_keeps_the_unread_count_during_quiet_time() -> Result<(), jiff::Error> {
+        let now = "2026-01-02T01:00:00+00:00[UTC]".parse::<ZonedDateTime>()?;
         let preferences = QuietPreferences {
             quiet_hours: Some((22, 7)),
             ..QuietPreferences::default()
@@ -556,7 +560,7 @@ mod tests {
             "TextPier: 3 unread · Quiet hours until 07:00 · Ctrl+Alt+M"
         );
         let paused = QuietPreferences {
-            paused_until: Some(now.timestamp() + 3_600),
+            paused_until: Some(now.timestamp().as_second() + 3_600),
             ..preferences
         };
         assert_eq!(
@@ -569,6 +573,21 @@ mod tests {
                 None
             ),
             "TextPier: 3 unread · Paused until 02:00 · Shortcut off"
+        );
+        let tomorrow = QuietPreferences {
+            paused_until: Some(now.timestamp().as_second() + 25 * 3_600),
+            ..preferences
+        };
+        assert_eq!(
+            tooltip(
+                Locale::English,
+                UnreadCounts([3, 0]),
+                false,
+                &now,
+                tomorrow,
+                None
+            ),
+            "TextPier: 3 unread · Paused until Jan 03 02:00 · Shortcut off"
         );
         Ok(())
     }

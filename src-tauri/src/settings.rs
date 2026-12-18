@@ -659,6 +659,50 @@ mod tests {
     }
 
     #[test]
+    fn loads_saved_quiet_hours_and_sender_mute_expiry() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.json");
+        let tag = "0123456789abcdef";
+        let end = 1_772_952_600;
+        let salt = [0_u8; 32];
+        let saved = serde_json::json!({
+            "quiet_hours": [22, 7],
+            "pause_kind": "tomorrow",
+            "paused_until": end,
+            "mute_salt": salt,
+            "muted_senders": {
+                (tag): {"account": "main", "title": "Example", "end": {"at": end}}
+            }
+        });
+        fs::write(&path, saved.to_string())?;
+        let store = SettingsStore::open(directory.path().into());
+
+        assert_eq!(
+            store.quiet_preferences(),
+            QuietPreferences {
+                quiet_hours: Some((22, 7)),
+                paused_until: Some(end),
+                pause_kind: Some(Pause::Tomorrow),
+            }
+        );
+        assert_eq!(
+            quiet::active_pause(end - 1, store.quiet_preferences().paused_until)
+                .map(jiff::Timestamp::as_second),
+            Some(end)
+        );
+        assert!(quiet::active_pause(end, store.quiet_preferences().paused_until).is_none());
+        assert!(store.is_sender_muted(tag, end - 1));
+        assert!(!store.is_sender_muted(tag, end));
+
+        store.set_message_previews(false);
+        let written: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
+        for field in ["quiet_hours", "pause_kind", "paused_until", "muted_senders"] {
+            assert_eq!(written[field], saved[field]);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn migrates_v040_mutes_and_prunes_expired_entries_from_disk() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
         let path = directory.path().join("settings.json");

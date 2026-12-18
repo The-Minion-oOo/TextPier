@@ -4,12 +4,13 @@ use std::{
     time::{Duration, Instant},
 };
 
+use jiff::Timestamp;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 
 use crate::{
     accounts::Account,
     locale::{APP_NAME, Locale},
-    nav, notify,
+    nav, notify, quiet,
     settings::SettingsStore,
     tray,
 };
@@ -120,7 +121,7 @@ pub fn notify(
     let tag = settings.sender_tag(account, &sender);
     let muted = tag
         .as_ref()
-        .is_some_and(|key| settings.is_sender_muted(key, chrono::Utc::now().timestamp()));
+        .is_some_and(|key| settings.is_sender_muted(key, quiet::unix_seconds(Timestamp::now())));
     let app = window.app_handle();
     let now = Instant::now();
     if !muted && !take_notification_slot(app, now) {
