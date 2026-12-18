@@ -2,7 +2,10 @@
 
 ## Next release
 
+## v0.5.6 — 2026-12-18
+
 - Use Jiff to calculate quiet hours and mute expiry in the local time zone.
+- Update Tauri, Serde and Tokio.
 
 ## v0.5.5 — 2026-12-16
 
