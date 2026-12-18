@@ -6,6 +6,7 @@ use std::{
     },
 };
 
+use jiff::Timestamp;
 use semver::Version;
 use tauri::{
     AppHandle, Manager, UriSchemeContext, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent, Wry,
@@ -260,16 +261,13 @@ fn data(app: &AppHandle, locale: Locale) -> Data {
         .map(|settings| settings.quiet_preferences())
         .unwrap_or_default();
     let quiet = if let Some(until) =
-        quiet::active_pause(chrono::Utc::now().timestamp(), quiet.paused_until)
+        quiet::active_pause(quiet::unix_seconds(Timestamp::now()), quiet.paused_until)
     {
         locale.format(
             "paused_until",
             &[(
                 "time",
-                &until
-                    .with_timezone(&chrono::Local)
-                    .format("%H:%M")
-                    .to_string(),
+                &quiet::local_time(until).strftime("%H:%M").to_string(),
             )],
         )
     } else {

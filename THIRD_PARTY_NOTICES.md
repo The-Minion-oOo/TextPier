@@ -19,7 +19,7 @@ license terms and notices.
 | [rfd](https://crates.io/crates/rfd) | MIT |
 | [winreg](https://crates.io/crates/winreg) | MIT |
 | [log](https://crates.io/crates/log) | Apache-2.0 or MIT |
-| [chrono](https://crates.io/crates/chrono) | Apache-2.0 or MIT |
+| [jiff](https://crates.io/crates/jiff) | Unlicense or MIT |
 | [regex](https://crates.io/crates/regex) | Apache-2.0 or MIT |
 | [tokio](https://crates.io/crates/tokio) | MIT |
 | [windows](https://crates.io/crates/windows) | MIT or Apache-2.0 |

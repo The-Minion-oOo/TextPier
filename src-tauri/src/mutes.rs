@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::accounts::Account;
+use crate::{accounts::Account, quiet};
 
 #[cfg(any(windows, test))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -29,11 +30,15 @@ impl Duration {
             .map(|&(_, _, value)| value)
     }
 
-    pub fn end(self, now: &chrono::DateTime<impl chrono::TimeZone>) -> Option<End> {
+    pub fn end(self, now: &jiff::ZonedDateTime) -> Option<End> {
         match self {
-            Self::Hour => now.timestamp().checked_add(3_600).map(End::At),
-            Self::EightHours => now.timestamp().checked_add(28_800).map(End::At),
-            Self::Tomorrow => crate::quiet::tomorrow_at_eight(now).map(End::At),
+            Self::Hour => quiet::unix_seconds(now.timestamp())
+                .checked_add(3_600)
+                .map(End::At),
+            Self::EightHours => quiet::unix_seconds(now.timestamp())
+                .checked_add(28_800)
+                .map(End::At),
+            Self::Tomorrow => quiet::tomorrow_at_eight(now).map(End::At),
             Self::Always => Some(End::Always),
         }
     }
@@ -49,7 +54,7 @@ pub enum End {
 impl End {
     pub fn is_active(self, now: i64) -> bool {
         match self {
-            Self::At(end) => end > now && chrono::DateTime::from_timestamp(end, 0).is_some(),
+            Self::At(end) => end > now && Timestamp::from_second(end).is_ok(),
             Self::Always => true,
         }
     }
@@ -148,7 +153,7 @@ pub fn start_cleanup(app: &tauri::AppHandle) {
             interval.tick().await;
             if app
                 .try_state::<crate::settings::SettingsStore>()
-                .is_some_and(|settings| settings.prune_mutes(chrono::Utc::now().timestamp()))
+                .is_some_and(|settings| settings.prune_mutes(quiet::unix_seconds(Timestamp::now())))
             {
                 let handle = app.clone();
                 if app
@@ -164,77 +169,39 @@ pub fn start_cleanup(app: &tauri::AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, FixedOffset, LocalResult, NaiveDate, NaiveDateTime, TimeZone};
+    use jiff::ZonedDateTime;
 
     use super::*;
 
-    #[derive(Clone)]
-    struct SpringForward;
-
-    impl TimeZone for SpringForward {
-        type Offset = FixedOffset;
-
-        fn from_offset(_: &Self::Offset) -> Self {
-            Self
-        }
-
-        fn offset_from_local_date(&self, date: &NaiveDate) -> LocalResult<Self::Offset> {
-            self.offset_from_local_datetime(&date.and_hms_opt(12, 0, 0).unwrap())
-        }
-
-        fn offset_from_local_datetime(&self, local: &NaiveDateTime) -> LocalResult<Self::Offset> {
-            let change = NaiveDate::from_ymd_opt(2026, 3, 8).unwrap();
-            let lower = change.and_hms_opt(2, 0, 0).unwrap();
-            let upper = change.and_hms_opt(3, 0, 0).unwrap();
-            if (lower..upper).contains(local) {
-                return LocalResult::None;
-            }
-            let hours = if *local < lower { 5 } else { 4 };
-            LocalResult::Single(FixedOffset::west_opt(hours * 3_600).unwrap())
-        }
-
-        fn offset_from_utc_date(&self, date: &NaiveDate) -> Self::Offset {
-            self.offset_from_utc_datetime(&date.and_hms_opt(12, 0, 0).unwrap())
-        }
-
-        fn offset_from_utc_datetime(&self, utc: &NaiveDateTime) -> Self::Offset {
-            let change = NaiveDate::from_ymd_opt(2026, 3, 8)
-                .unwrap()
-                .and_hms_opt(7, 0, 0)
-                .unwrap();
-            let hours = if *utc < change { 5 } else { 4 };
-            FixedOffset::west_opt(hours * 3_600).unwrap()
-        }
-    }
-
     #[test]
-    fn tomorrow_uses_the_new_offset_after_the_clocks_change() -> chrono::ParseResult<()> {
-        let before = DateTime::parse_from_rfc3339("2026-03-07T23:00:00-05:00")?;
-        let tomorrow = DateTime::parse_from_rfc3339("2026-03-08T08:00:00-04:00")?;
+    fn tomorrow_uses_the_new_offset_after_the_clocks_change() -> Result<(), jiff::Error> {
+        let before = "2026-03-07T23:00:00-05:00[America/New_York]".parse::<ZonedDateTime>()?;
+        let tomorrow = "2026-03-08T08:00:00-04:00[America/New_York]".parse::<ZonedDateTime>()?;
         assert_eq!(
-            Duration::Tomorrow.end(&before.with_timezone(&SpringForward)),
-            Some(End::At(tomorrow.timestamp()))
+            Duration::Tomorrow.end(&before),
+            Some(End::At(tomorrow.timestamp().as_second()))
         );
         Ok(())
     }
 
     #[test]
-    fn fixed_choices_use_elapsed_hours_or_the_next_local_morning() -> chrono::ParseResult<()> {
-        let before_midnight = DateTime::parse_from_rfc3339("2026-12-31T23:30:00+01:00")?;
+    fn fixed_choices_use_elapsed_hours_or_the_next_local_morning() -> Result<(), jiff::Error> {
+        let before_midnight = "2026-12-31T23:30:00+01:00[+01:00]".parse::<ZonedDateTime>()?;
         for (choice, end) in [
             (Duration::Hour, "2027-01-01T00:30:00+01:00"),
             (Duration::EightHours, "2027-01-01T07:30:00+01:00"),
             (Duration::Tomorrow, "2027-01-01T08:00:00+01:00"),
         ] {
-            let expected = DateTime::parse_from_rfc3339(end)?.timestamp();
+            let expected = end.parse::<Timestamp>()?.as_second();
             assert_eq!(choice.end(&before_midnight), Some(End::At(expected)));
         }
-        let before_change = DateTime::parse_from_rfc3339("2026-03-08T01:30:00-05:00")?;
+        let before_change =
+            "2026-03-08T01:30:00-05:00[America/New_York]".parse::<ZonedDateTime>()?;
         for (choice, end) in [
             (Duration::Hour, "2026-03-08T03:30:00-04:00"),
             (Duration::EightHours, "2026-03-08T10:30:00-04:00"),
         ] {
-            let expected = DateTime::parse_from_rfc3339(end)?.timestamp();
+            let expected = end.parse::<Timestamp>()?.as_second();
             assert_eq!(choice.end(&before_change), Some(End::At(expected)));
         }
         assert_eq!(Duration::Always.end(&before_midnight), Some(End::Always));

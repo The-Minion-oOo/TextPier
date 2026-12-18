@@ -68,7 +68,7 @@ impl Task {
                 }
             }
             Self::PauseHour => {
-                let now = chrono::Local::now();
+                let now = quiet::local_now();
                 if let (Some(settings), Some(end)) = (
                     app.try_state::<SettingsStore>(),
                     quiet::pause_end(&now, quiet::Pause::Hour),

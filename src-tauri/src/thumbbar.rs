@@ -48,7 +48,7 @@ mod native {
         sync::{Once, OnceLock},
     };
 
-    use chrono::Local;
+    use jiff::Timestamp;
     use tauri::{AppHandle, Manager};
     use windows::{
         Win32::{
@@ -129,12 +129,12 @@ mod native {
     pub fn run(app: &AppHandle, account: Account, click: Click) {
         match click {
             Click::Pause => {
-                let now = Local::now();
+                let now = quiet::local_now();
                 if let (Some(settings), Some(end)) = (
                     app.try_state::<SettingsStore>(),
                     quiet::pause_end(&now, Pause::Hour),
                 ) {
-                    settings.toggle_active_pause(now.timestamp(), end);
+                    settings.toggle_active_pause(quiet::unix_seconds(now.timestamp()), end);
                     tray::pause_changed(app);
                 }
             }
@@ -151,7 +151,7 @@ mod native {
     }
 
     fn paused(app: &AppHandle) -> bool {
-        let now = Local::now().timestamp();
+        let now = quiet::unix_seconds(Timestamp::now());
         app.try_state::<SettingsStore>().is_some_and(|settings| {
             quiet::active_pause(now, settings.quiet_preferences().paused_until).is_some()
         })

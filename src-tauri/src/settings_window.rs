@@ -3,7 +3,7 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use chrono::{Local, Utc};
+use jiff::Timestamp;
 use serde::Serialize;
 use tauri::{
     AppHandle, Manager, UriSchemeContext, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
@@ -217,7 +217,7 @@ struct State {
 fn state(app: &AppHandle, locale: Locale) -> Option<State> {
     let settings = app.try_state::<SettingsStore>()?;
     let status = hello::option(app);
-    let now = Utc::now().timestamp();
+    let now = quiet::unix_seconds(Timestamp::now());
     let muted = active_mutes(&settings, now, locale);
     let paused_until =
         quiet::active_pause(now, settings.quiet_preferences().paused_until).map(|until| {
@@ -225,9 +225,8 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
                 "paused_until",
                 &[(
                     "time",
-                    &until
-                        .with_timezone(&Local)
-                        .format(locale.text("pause_date_format"))
+                    &quiet::local_time(until)
+                        .strftime(locale.text("pause_date_format"))
                         .to_string(),
                 )],
             )
@@ -266,12 +265,12 @@ fn active_mutes(settings: &SettingsStore, now: i64, locale: Locale) -> Vec<Muted
         .filter_map(|(tag, entry)| {
             let ends = match entry.end() {
                 End::At(end) => {
-                    let end = chrono::DateTime::from_timestamp(end, 0)?.with_timezone(&Local);
+                    let end = quiet::local_time(Timestamp::from_second(end).ok()?);
                     locale.format(
                         "muted_until",
                         &[(
                             "time",
-                            &end.format(locale.text("pause_date_format")).to_string(),
+                            &end.strftime(locale.text("pause_date_format")).to_string(),
                         )],
                     )
                 }

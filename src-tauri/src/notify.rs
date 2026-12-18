@@ -105,7 +105,7 @@ pub fn notification_code(body: &str, show_previews: bool) -> Option<String> {
 pub fn is_quiet(settings: &SettingsStore) -> bool {
     let preferences = settings.quiet_preferences();
     quiet::is_quiet(
-        &chrono::Local::now(),
+        &quiet::local_now(),
         preferences.quiet_hours,
         preferences.paused_until,
     )
@@ -194,7 +194,7 @@ pub fn show(
                         let sender = sender.clone();
                         let handle = callback_handle.clone();
                         callback_handle.run_on_main_thread(move || {
-                            let now = chrono::Local::now();
+                            let now = quiet::local_now();
                             if let Some(settings) = handle.try_state::<SettingsStore>()
                                 && settings.show_message_previews()
                                 && (account == Account::Main || settings.second_enabled())
@@ -203,7 +203,11 @@ pub fn show(
                                     .as_deref()
                                     .and_then(|title| crate::mutes::Entry::new(account, title, end))
                             {
-                                settings.mute_sender(tag, entry, now.timestamp());
+                                settings.mute_sender(
+                                    tag,
+                                    entry,
+                                    quiet::unix_seconds(now.timestamp()),
+                                );
                                 crate::settings_window::refresh(&handle);
                             }
                         })
