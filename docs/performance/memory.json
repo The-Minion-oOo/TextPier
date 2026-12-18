@@ -1,5 +1,84 @@
 [
   {
+    "version": "v0.5.6",
+    "measurements": [
+      {
+        "architecture": "x64",
+        "runnerImage": "win25-vs2026",
+        "source": "clean install, signed out",
+        "setupMB": 4.12,
+        "installedMB": 16.9,
+        "textpier": {
+          "engineVersion": "158.0.4370.61",
+          "open": {
+            "totalMB": 97.3,
+            "appMB": 3.3,
+            "childMB": 93.9,
+            "processes": 8.0
+          },
+          "background": {
+            "totalMB": 97.4,
+            "appMB": 3.2,
+            "childMB": 94.2,
+            "processes": 8.0
+          }
+        },
+        "edge": {
+          "engineVersion": "159.0.4402.55",
+          "open": {
+            "totalMB": 111.6,
+            "appMB": 37.1,
+            "childMB": 73.4,
+            "processes": 9.0
+          },
+          "background": {
+            "totalMB": 81.3,
+            "appMB": 29.8,
+            "childMB": 51.7,
+            "processes": 9.0
+          }
+        }
+      },
+      {
+        "architecture": "arm64",
+        "runnerImage": "win11-vs2026-arm64",
+        "source": "clean install, signed out",
+        "setupMB": 3.68,
+        "installedMB": 14.44,
+        "textpier": {
+          "engineVersion": "159.0.4402.55",
+          "open": {
+            "totalMB": 84.1,
+            "appMB": 3.5,
+            "childMB": 80.6,
+            "processes": 8.0
+          },
+          "background": {
+            "totalMB": 84.3,
+            "appMB": 3.3,
+            "childMB": 80.8,
+            "processes": 8.0
+          }
+        },
+        "edge": {
+          "engineVersion": "159.0.4402.55",
+          "open": {
+            "totalMB": 106.5,
+            "appMB": 32.4,
+            "childMB": 72.3,
+            "processes": 9.0
+          },
+          "background": {
+            "totalMB": 76.1,
+            "appMB": 31.2,
+            "childMB": 44.8,
+            "processes": 9.0
+          }
+        }
+      }
+    ]
+  },
+  {
     "version": "v0.5.5",
     "measurements": [
       {
