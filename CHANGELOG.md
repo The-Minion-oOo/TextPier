@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.5.7 — 2026-12-23
+
 - Block malformed web addresses that skipped the allowed site check.
 - Keep Windows Hello lock settings when the settings file is damaged.
 - Close Settings after the chosen time away, even if messages stay locked.
