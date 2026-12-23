@@ -145,6 +145,16 @@ test('builds a Scoop manifest for both published portable ZIPs', () => {
   assert.throws(() => check({ readScoop, publishedVersion: version }), /published arm64 ZIP and SHA-256/);
 });
 
+test('requires the published x64 setup in every website download link', () => {
+  const link = (version, name = 'x64-setup.exe') => '<a href="https://github.com/The-Minion-oOo/TextPier/releases/download/v' +
+    version + '/TextPier_' + version + '_' + name + '">Download</a>';
+  const site = (...links) => check({ publishedVersion: '0.0.9', readSite: () => links.join('\n') });
+  assert.equal(site(link('0.0.9'), link('0.0.9')), '0.1.0');
+  for (const links of [[], [link('0.0.8')], [link('0.0.9'), link('0.1.0')], [link('0.0.9', 'x64_en-US.msi')]]) {
+    assert.throws(() => site(...links), /latest published x64 setup/);
+  }
+});
+
 test('requires the version from the Cargo package section', () => {
   assert.throws(
     () => check({ manifest: '[package]\nname = "textpier"\n[dependencies]\nversion = "0.1.0"\n' }),

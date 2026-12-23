@@ -73,8 +73,9 @@ node tools/render-readme.mjs $renderTools
 ```
 
 The PNGs go to `docs/images/`. To refresh the
-[social preview](images/social-preview.png) as well, install Chrome and add
-`--social` after `$renderTools`. Upload the social preview under **Settings →
+[social preview](images/social-preview.png) as well, add
+`--social` after `$renderTools`. The website uses a copy at
+`site/social-preview.png`. Upload the social preview under **Settings →
 General → Social preview** in the GitHub repository.
 
 ## Installer artwork

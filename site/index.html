@@ -5,19 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>TextPier</title>
-  <meta name="description" content="TextPier is an unofficial Windows desktop app for Google Messages for Web. Free, open source, no telemetry.">
+  <title>TextPier: an unofficial Google Messages app for Windows</title>
+  <meta name="description" content="Get your Android texts as Windows notifications, with an unread badge, a tray icon and a Windows Hello lock. Unofficial, free and open source, no telemetry.">
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://textpier.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="theme.js"></script>
   <script src="demo.js" defer></script>
-  <meta property="og:title" content="TextPier">
-  <meta property="og:description" content="An unofficial Windows desktop app for Google Messages for Web.">
+  <meta property="og:title" content="TextPier: an unofficial Google Messages app for Windows">
+  <meta property="og:description" content="Get your Android texts as Windows notifications, with an unread badge, a tray icon and a Windows Hello lock. Free and open source.">
   <meta property="og:url" content="https://textpier.com/">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://textpier.com/icon-512.png">
+  <meta property="og:image" content="https://textpier.com/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="TextPier window with made-up messages and a Windows notification">
+  <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -27,6 +31,7 @@
     <div class="top-inner">
       <a class="brand" href="/"><img src="icon.svg" alt="" width="24" height="24"> TextPier</a>
       <nav aria-label="Main">
+        <a class="hide-sm" href="#compare">Compare</a>
         <a class="hide-sm" href="#features">Features</a>
         <a class="hide-sm" href="#privacy">Privacy</a>
         <a class="hide-sm" href="#install">Install</a>
@@ -38,25 +43,27 @@
           <svg class="i-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <svg class="i-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         </button>
-        <a class="pill-btn small" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">Download</a>
+        <a class="pill-btn small hide-sm" href="https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.8/TextPier_0.5.8_x64-setup.exe">Download</a>
       </nav>
     </div>
   </header>
 
   <main id="main" tabindex="-1">
     <section class="hero">
-      <a class="badge" href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md"><span>Free and open source</span><span class="badge-sep"></span><span class="muted">See what's new</span> <span aria-hidden="true">›</span></a>
-      <h1>Your texts,<br><span class="grad">right on your desktop</span></h1>
-      <p class="lede">TextPier puts Google Messages for Web in its own Windows window, with a tray icon, an unread badge and native notifications.</p>
+      <h1>Text from your PC<br><span class="grad">without keeping a browser tab open</span></h1>
+      <p class="lede">An unofficial Windows app for Google Messages. Pair your Android phone and get texts as Windows notifications.</p>
       <div class="cta">
-        <a class="pill-btn" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">
+        <a class="pill-btn hide-sm" href="https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.8/TextPier_0.5.8_x64-setup.exe">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for Windows
         </a>
+        <a class="pill-btn only-sm" href="https://github.com/The-Minion-oOo/TextPier">View on GitHub</a>
       </div>
-      <p class="sub-links"><span>Windows 10 and 11</span><span aria-hidden="true">·</span><a href="https://github.com/The-Minion-oOo/TextPier">Source on GitHub</a><span aria-hidden="true">·</span><a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a></p>
+      <p class="sub-links"><a href="https://github.com/The-Minion-oOo/TextPier">Free and open source</a><span aria-hidden="true">·</span><span class="hide-sm">4 MB download</span><span class="hide-sm" aria-hidden="true">·</span><span>No TextPier account</span><span class="hide-sm" aria-hidden="true">·</span><span class="hide-sm">Windows 10 and 11</span></p>
+      <p class="install-note hide-sm">Windows may warn you because TextPier isn't code-signed yet. <a href="#install">What to do</a> or <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest">get the ARM64, MSI or portable version</a>.</p>
+      <p class="install-note only-sm">TextPier runs on Windows. Open textpier.com on your PC to install it.</p>
 
-      <a class="skip-link" href="#desk">Skip the desktop example</a>
+      <a class="skip-link" href="#compare">Skip the desktop example</a>
       <div class="desktop" role="img" aria-label="TextPier illustration with a Mica title bar, tray menu, message notification and unread taskbar badge" data-hero-desktop>
         <div class="window" id="hero-window" data-hero-window>
           <div class="win-bar">
@@ -214,10 +221,29 @@
       </div>
     </section>
 
-    <section id="desk" class="block" aria-labelledby="desk-title" tabindex="-1">
-      <p class="eyebrow">Tray · Toasts · Shortcut</p>
-      <h2 id="desk-title">Close the window.<br><span class="grad">TextPier keeps listening.</span></h2>
-      <p class="lede left">Closing the window sends TextPier to the tray. New messages show as Windows toasts, and the badge counts what's unread. Press Ctrl+Alt+Shift+M to bring the window back.</p>
+    <section id="compare" class="block" aria-labelledby="compare-title" tabindex="-1">
+      <p class="eyebrow">Compared with a browser</p>
+      <h2 id="compare-title">Why not just<br><span class="grad">a browser tab?</span></h2>
+      <p class="lede left">A tab or an installed web app shows the same messages. TextPier adds the Windows parts around them and keeps running in the tray when you close the window.</p>
+      <div class="compare">
+        <table>
+          <thead>
+            <tr><td></td><th scope="col" class="ours">TextPier</th><th scope="col">Edge or Chrome app</th><th scope="col">Browser tab</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Tray icon and menu</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">Unread count on the taskbar</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td>If the site adds it</td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">One shortcut to show or hide it</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">Mute timer in notifications</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">Its own quiet hours</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">Windows Hello to open it</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span> <small>Windows 11</small></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">Second account</th><td class="ours">Built in</td><td>Extra profile</td><td>Extra profile</td></tr>
+            <tr><th scope="row">Memory with a phone paired</th><td class="ours">369 MB</td><td>767 MB in Edge</td><td>Not measured</td></tr>
+            <tr><th scope="row">macOS and Linux</th><td class="ours"><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="after">Memory is from <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions.</p>
     </section>
 
     <section id="try" class="block" aria-labelledby="try-title">
@@ -644,7 +670,7 @@
       <ol class="steps">
         <li class="card">
           <h3>Download</h3>
-          <p>Get the setup <code>.exe</code> for a per-user install, or the <code>.msi</code> for Windows Installer, from the <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest">latest release</a>.</p>
+          <p>Get the <a href="https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.8/TextPier_0.5.8_x64-setup.exe">setup for Intel and AMD PCs</a>. It installs for your Windows user only. The <a href="https://github.com/The-Minion-oOo/TextPier/releases/latest">latest release</a> also has ARM64, MSI and portable versions.</p>
         </li>
         <li class="card">
           <h3>Run the installer</h3>
@@ -661,7 +687,8 @@
     <section class="final">
       <img src="icon.svg" alt="" width="72" height="72">
       <h2>Give your texts a window.</h2>
-      <a class="pill-btn" href="https://github.com/The-Minion-oOo/TextPier/releases/latest">Download for Windows</a>
+      <a class="pill-btn hide-sm" href="https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.8/TextPier_0.5.8_x64-setup.exe">Download for Windows</a>
+      <a class="pill-btn only-sm" href="https://github.com/The-Minion-oOo/TextPier">View on GitHub</a>
     </section>
   </main>
 

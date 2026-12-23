@@ -59,6 +59,12 @@ two releases, separately for the open window and the tray. Use only these
 same-day medians for the 15% check. If either new median rises by more than
 15%, report both values and leave the documentation PR open.
 
+## Update the website download
+
+After publication, set the version in every setup link in
+[site/index.html](../site/index.html). The release check fails until each one
+points to the latest published x64 setup.
+
 ## Update the winget manifests
 
 Keep all three manifests under `packaging/winget/` on the latest published

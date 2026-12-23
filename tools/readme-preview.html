@@ -71,19 +71,24 @@
   .dialog-buttons span:first-child { border-color: #0879c6; }
 
   #social {
-    display: flex;
-    align-items: center;
-    gap: 20px;
+    position: relative;
     width: 640px;
     height: 320px;
-    padding: 38px;
-    background: radial-gradient(ellipse at 0% 80%, var(--desk-a), transparent 77%), var(--bg);
-    border: 1px solid var(--border-strong);
+    overflow: hidden;
+    background:
+      radial-gradient(70% 90% at 100% 0%, var(--desk-b), transparent 70%),
+      radial-gradient(60% 80% at 100% 100%, var(--desk-c), transparent 70%),
+      var(--desk-a);
   }
-  #social h1 { font-size: 59px; }
-  #social p { margin: 13px 0 0; line-height: 1.25; }
-  #social .social-tagline { max-width: 355px; font-size: 26px; color: var(--text); }
-  #social .social-disclaimer { margin-top: 17px; color: var(--muted); }
+  #social .social-copy { position: absolute; inset: 0 auto 0 34px; width: 262px; display: grid; align-content: center; }
+  #social .social-name { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 650; }
+  #social h1 { margin-top: 16px; font-size: 33px; line-height: 1.12; }
+  #social .social-copy p { margin: 14px 0 0; font-size: 15px; line-height: 1.35; }
+  #social .window { position: absolute; left: 318px; top: 26px; width: 300px; height: 330px; }
+  #social .win-body { grid-template-columns: minmax(0, 1fr); }
+  #social :is(.convos, .t-head, .compose) { display: none; }
+  #social .msgs { justify-content: flex-start; }
+  #social .toast { position: absolute; right: 12px; bottom: 14px; width: 292px; zoom: 0.8; }
 </style>
 
 <div id="update" class="desktop picture">
@@ -108,10 +113,11 @@
 </div>
 
 <div id="social">
-  <img src="../site/icon.svg" alt="" width="136" height="136">
-  <div>
-    <h1>TextPier</h1>
-    <p class="social-tagline">Google Messages for Web,<br>at home on Windows</p>
-    <p class="social-disclaimer">Unofficial · Not affiliated with Google</p>
+  <div class="social-copy">
+    <div class="social-name"><img src="../site/icon.svg" alt="" width="36" height="36"> TextPier</div>
+    <h1>Text from your PC, no browser tab needed</h1>
+    <p>Unofficial Windows app for Google Messages. Free and open source.</p>
   </div>
+  <template data-site-art=".window"></template>
+  <template data-site-art=".toast"></template>
 </div>

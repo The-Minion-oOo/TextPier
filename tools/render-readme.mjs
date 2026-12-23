@@ -1,8 +1,8 @@
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, stat } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { updateNotes } from './check-release.mjs';
 
@@ -13,14 +13,13 @@ const require = createRequire(path.resolve(toolsDirectory, 'package.json'));
 if (require('playwright-core/package.json').version !== '1.65.2') {
   throw new Error('Install playwright-core 1.65.2 to render the README images.');
 }
-const { chromium, firefox } = require('playwright-core');
+const { firefox } = require('playwright-core');
 const run = promisify(execFile);
 const { stdout: oxipngVersion } = await run('oxipng', ['--version']);
 if (oxipngVersion.trim() !== 'oxipng 9.1.5') {
   throw new Error('Install oxipng 9.1.5 to compress the README images.');
 }
 const root = fileURLToPath(new URL('..', import.meta.url));
-const projectUrl = (name) => pathToFileURL(path.join(root, name)).href;
 const output = path.join(root, 'docs/images');
 await mkdir(output, { recursive: true });
 
@@ -92,7 +91,7 @@ try {
   });
   const hero = site.locator('.hero > .desktop');
   const art = await hero.evaluate((desktop) => {
-    return Object.fromEntries(['.tray-menu', '.win-bar'].map((selector) => {
+    return Object.fromEntries(['.tray-menu', '.win-bar', '.window', '.toast'].map((selector) => {
       const element = desktop.querySelector(selector).cloneNode(true);
       for (const control of element.querySelectorAll('[data-hero-live], [data-hero-mobile-menu], [hidden]')) control.remove();
       for (const img of element.querySelectorAll('img')) img.src = '../site/' + img.getAttribute('src');
@@ -161,8 +160,9 @@ try {
       const app = rect('.window');
       const toast = rect('.toast');
       const taskbar = rect('.taskbar');
-      return Math.abs(app.top - rect('.tray-menu').top) < 1 &&
-        Math.abs(app.bottom - toast.bottom) < 1 && toast.bottom <= taskbar.top &&
+      const menu = rect('.tray-menu');
+      return Math.abs(app.top - toast.top) < 1 && toast.bottom <= menu.top &&
+        Math.abs(app.bottom - menu.bottom) < 1 && menu.bottom <= taskbar.top &&
         taskbar.bottom <= element.getBoundingClientRect().bottom;
     });
     if (!aligned) throw new Error('The website hero window does not align with the tray menu and toast.');
@@ -176,18 +176,11 @@ try {
       await capture(preview.locator('#' + panel), panel + '-' + theme, 1440, 150_000);
     }
   }
+  if (option === '--social') {
+    await capture(preview.locator('#social'), 'social-preview', 1280, 300_000);
+    await copyFile(path.join(output, 'social-preview.png'), path.join(root, 'site/social-preview.png'));
+  }
   if (oversized.length > 0) throw new Error(oversized.join('\n'));
 } finally {
   await browser.close();
-}
-
-if (option === '--social') {
-  const chrome = await chromium.launch({ channel: 'chrome', headless: true });
-  try {
-    const page = await chrome.newPage({ deviceScaleFactor: 2, offline: true, colorScheme: 'dark' });
-    await page.goto(projectUrl('tools/readme-preview.html'));
-    await page.locator('#social').screenshot({ path: path.join(output, 'social-preview.png') });
-  } finally {
-    await chrome.close();
-  }
 }

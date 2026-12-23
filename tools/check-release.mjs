@@ -12,6 +12,7 @@ const releaseHeading = /^## (v\d+\.\d+\.\d+) — \d{4}-\d{2}-\d{2}[ \t]*$/;
 const root = fileURLToPath(new URL('..', import.meta.url));
 const wingetDirectory = 'packaging/winget';
 const scoopPath = 'bucket/textpier.json';
+const sitePath = 'site/index.html';
 const wingetFiles = [
   'TextPier.TextPier.yaml',
   'TextPier.TextPier.installer.yaml',
@@ -138,7 +139,7 @@ export function updateManifest(tag, changelog, readSignature, publishedAt) {
   return { version, notes: updateNotes(changelog, tag), pub_date: publishedAt, platforms };
 }
 
-export function checkRelease({ manifest, config, changelog, readNotes, readWinget, readScoop, publishedVersion, tag }) {
+export function checkRelease({ manifest, config, changelog, readNotes, readWinget, readScoop, readSite, publishedVersion, tag }) {
   const version = cargoVersion(manifest);
   if (Object.hasOwn(config, 'version') && config.version !== version) {
     throw new Error('The Tauri version must match the Cargo package version.');
@@ -185,6 +186,13 @@ export function checkRelease({ manifest, config, changelog, readNotes, readWinge
       if (entry?.url !== portableUrl(publishedVersion, bundle) || !/^[a-f0-9]{64}$/i.test(entry?.hash)) {
         throw new Error('Set the published ' + bundle + ' ZIP and SHA-256 in the Scoop manifest.');
       }
+    }
+  }
+  if (readSite) {
+    const setup = releaseDownloads + '/v' + publishedVersion + '/TextPier_' + publishedVersion + '_x64-setup.exe';
+    const links = [...readSite(sitePath).matchAll(/href="([^"]*\/releases\/download\/[^"]*)"/g)].map((match) => match[1]);
+    if (!stableVersion.test(publishedVersion) || links.length === 0 || links.some((link) => link !== setup)) {
+      throw new Error('Point the download links in ' + sitePath + ' to the latest published x64 setup.');
     }
   }
 
@@ -245,7 +253,8 @@ async function run(tag) {
     readNotes: (relative) => read(relative, true),
     readWinget,
     readScoop,
-    publishedVersion: readWinget || readScoop ? await latestPublishedVersion() : undefined,
+    readSite: read,
+    publishedVersion: await latestPublishedVersion(),
     tag,
   });
 }
