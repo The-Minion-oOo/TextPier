@@ -49,16 +49,25 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.6](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.6)
-on 2026-12-18 (UTC). The public downloads match the draft and SHA256SUMS.txt.
+I published [TextPier v0.5.7](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.7)
+on 2026-12-23 (UTC). The public downloads match the draft and SHA256SUMS.txt.
 The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/50224548842).
-Both updater signatures match the setups, the embedded public key and v0.5.6.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/51271920992).
+Both updater signatures match the setups, the embedded public key and v0.5.7.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
 with WebView2.
 
+In a signed-out test build, a malformed address that opened in v0.5.6 stayed
+blocked. A damaged setting showed the recovery message and kept the other
+settings.
+
+I haven't checked v0.5.7 with my phone paired, the away lock after my PC
+sleeps, or an installed update that clears a copied code. The
+[v0.5.7 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/233)
+lists these checks.
+
 I haven't checked v0.5.6 with my phone paired. The
-[installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/227)
+[v0.5.6 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/227)
 covers updating from v0.5.5 and checking saved quiet hours and mute expiry.
 
 I checked that Ctrl+F opens the native find bar in a signed-out build. I
