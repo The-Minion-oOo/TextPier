@@ -26,10 +26,10 @@ after CI passes, squash-merge it, and check CI on the merged commit.
    The build matrix checks that the tag points to a commit on `main` and
    builds the MSI, setup and portable ZIP for x64 and ARM64 with a read-only
    token. The ARM64 runner checks the installed binary and starts TextPier.
-   The `release` job downloads the builds and passes the updater key only to
-   the step that signs both setups. It binds each signature to the version
-   before writing `latest.json` and `SHA256SUMS.txt`, attesting the files and
-   attaching them to a draft. Keep a private backup of the key outside the
+   The `sign` job receives only the two setups and the updater key, and its
+   token has no repository permissions. It binds each signature to the version.
+   The `release` job verifies both signatures before writing `latest.json` and
+   `SHA256SUMS.txt`, attesting the files and attaching them to a draft. Keep a private backup of the key outside the
    repository.
 5. Download all draft assets. Check the filenames, versions and release
    notes. Confirm `latest.json` lists the release version, the setup

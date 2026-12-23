@@ -26,9 +26,10 @@ It shows up to 10 message notifications in any 10-second window and suppresses
 them while TextPier is visible and focused.
 
 Rust hashes the cleaned sender title and account slot with a random
-32-byte salt from local settings to group Windows notifications.
-Choosing **Mute** saves the sender tag, the cleaned title, the account slot
-and the selected end time in local settings.
+32-byte salt from local settings to group Windows notifications. The tag
+covers up to 1,000 characters of the title. Choosing **Mute** saves the sender
+tag, the first 64 characters of the cleaned title, the account slot and the
+selected end time in local settings.
 TextPier omits sender titles and tags from its logs. When the page's unread
 count drops to zero, Rust clears notification history for TextPier's app ID only.
 
@@ -41,7 +42,8 @@ When previews are on, Rust can offer **Copy code** for a single one-time code
 in the sanitized notification body. It looks for a code keyword in the same
 sentence, up to 120 characters before the digits or 60 after. TextPier masks
 the code digits in the toast to prevent Windows from adding a second copy
-button. Clicking **Copy code** writes the code to the Windows clipboard with history and sync
+button. If a message has more than one likely code, it masks each of them and
+omits **Copy code**. Clicking **Copy code** writes the code to the Windows clipboard with history and sync
 disabled for that copy. TextPier clears the clipboard after 60 seconds only
 if its copy is still current.
 The action arguments carry no code, and the app omits codes from its logs.
@@ -60,18 +62,25 @@ On Windows 11, **Lock with Windows Hello** uses the Windows consent dialog
 before showing a locked TextPier window. Every enabled mode verifies at
 launch and when TextPier creates a new account window. You can also require
 verification after 5 or 15 minutes with the window hidden or the PC idle,
-or whenever the window is hidden. Canceling verification leaves the window
+or whenever the window is hidden. The time away includes time asleep. Canceling verification leaves the window
 hidden. Settings and the tray's Second account toggle require verification
 when an account window is locked. Compact window and Keep on top apply to
 visible, unlocked windows.
-Settings closes when an account window locks or Windows locks. Verify each
-locked account window before changing the lock mode.
+Settings closes when an account window locks or Windows locks. In the 5 and
+15 minute modes, it also closes after that time away when the account window
+was already locked. Verify each locked account window before changing the lock
+mode.
 
 Windows handles PINs and biometrics. TextPier saves the selected lock setting
 and keeps no verification record. While the setting is on, new toasts omit
 the sender, message text, Copy code and Mute actions. The unread count and
 quiet hours still work. TextPier turns the setting off with a notice when
 Windows Hello is unavailable at launch.
+
+If the settings file is damaged, TextPier keeps the settings it can read and
+saves the original as `settings.json.bad`. If the lock setting is unreadable,
+TextPier locks at launch and turns previews off. If it can't open the
+file at all, it does the same and leaves the file unchanged for that session.
 
 The lock controls the TextPier window. The WebView2 profile stays on disk
 under the current Windows account's existing protections. The lock adds no
@@ -132,8 +141,10 @@ the setup executable from the matching GitHub release. The updater refuses to
 run it unless its signature matches the public key built into TextPier.
 `requireSignedVersion` also requires the signed version to match the
 version in the update manifest.
-GitHub Actions builds the installers without the updater key. A separate
-step signs the two setup executables after the build.
+GitHub Actions builds the installers without the updater key. A separate job
+signs the two setup executables and has no access to the repository. The
+release job checks both signatures against the public key before it writes
+the update manifest.
 
 ## Google sign-in
 
@@ -166,6 +177,8 @@ Top-level WebView2 navigations use HTTPS on the default port for
 top-level navigation and new windows. Google controls frames inside its page.
 New-window requests reuse the requesting window for allowed destinations. If a
 disallowed top-level page starts loading, TextPier sends the window to Messages.
+TextPier cancels top-level navigations to addresses it can't parse, including
+in the About and Settings windows.
 
 When a top-level request comes from a Google sign-in page, TextPier returns
 to Messages for these HTTPS destinations on the default port:

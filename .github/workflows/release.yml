@@ -115,10 +115,56 @@ jobs:
           name: textpier-windows-installers-${{ matrix.arch }}
           path: release-assets/
           if-no-files-found: error
+      - name: Upload the setup for signing
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textpier-updater-setup-${{ matrix.arch }}
+          path: release-assets/*-setup.exe
+          if-no-files-found: error
+
+  sign:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    name: Sign both setups for the updater
+    needs: build
+    runs-on: windows-latest
+    # Only this job receives the updater key. Its token has no repository access.
+    permissions: {}
+    steps:
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Install Tauri signer
+        working-directory: ${{ runner.temp }}
+        run: cargo install tauri-cli --version "=2.13.0" --locked
+      - name: Download both setups
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: textpier-updater-setup-*
+          merge-multiple: true
+          path: setups/
+      - name: Sign both setups
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+          RELEASE_TAG: ${{ github.ref_name }}
+          SETUP_DIR: ${{ github.workspace }}/setups
+        working-directory: ${{ runner.temp }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          foreach ($arch in @('x64', 'arm64')) {
+            $setup = Join-Path $env:SETUP_DIR "TextPier_${version}_${arch}-setup.exe"
+            cargo tauri signer sign --app-version $version $setup
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Upload both signatures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textpier-updater-signatures
+          path: setups/*.sig
+          if-no-files-found: error
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, sign]
     runs-on: windows-latest
     permissions:
       contents: write
@@ -131,31 +177,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-      - name: Install Tauri signer
-        working-directory: ${{ runner.temp }}
-        run: cargo install tauri-cli --version "=2.13.0" --locked
       - name: Download release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: textpier-windows-installers-*
           merge-multiple: true
           path: release-assets/
-      - name: Sign both setups for the updater
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
-          RELEASE_TAG: ${{ github.ref_name }}
-          ASSET_DIR: ${{ github.workspace }}/release-assets
-        working-directory: ${{ runner.temp }}
-        run: |
-          $version = $env:RELEASE_TAG.Substring(1)
-          foreach ($arch in @('x64', 'arm64')) {
-            $setup = Join-Path $env:ASSET_DIR "TextPier_${version}_${arch}-setup.exe"
-            cargo tauri signer sign --app-version $version $setup
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-      - name: Write update manifest and checksums
+      - name: Download both signatures
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: textpier-updater-signatures
+          path: release-assets/
+      - name: Verify the signatures and write the update manifest and checksums
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |

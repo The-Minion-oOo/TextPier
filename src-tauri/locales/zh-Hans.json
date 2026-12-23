@@ -59,6 +59,8 @@
   "hello_settings_hint": "使用此电脑上的 Windows Hello",
   "hello_unlock": "解锁 TextPier",
   "hello_turned_off": "Windows Hello 不可用，TextPier 已关闭锁定。",
+  "settings_recovered": "TextPier 无法读取部分设置，已将其重置。请在设置中检查锁定和通知选项。原文件已保存为 settings.json.bad。",
+  "settings_unreadable": "TextPier 无法打开设置文件。应用已锁定并关闭预览，更改仅在退出前有效。请重启 TextPier 再试。",
   "notification_sound": "通知声音",
   "sound_windows_default": "Windows 默认",
   "sound_message": "消息",

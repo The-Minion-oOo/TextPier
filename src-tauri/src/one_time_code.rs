@@ -1,4 +1,4 @@
-use std::sync::LazyLock;
+use std::{ops::Range, sync::LazyLock};
 
 use regex::Regex;
 
@@ -10,6 +10,18 @@ static KEYWORDS: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(include_str!("../locales/code-keywords.txt")).ok());
 static NUMBER: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"[0-9]+(?:(?:[ .,\-]| *[:/] *)[0-9]+)*").ok());
+// A date or time can follow a code after a single space.
+static BEFORE_DATE: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(
+        r"(?x)^(?P<code>.+?)
+        (?:\x20(?:
+            [0-9]{1,4}[./\-][0-9]{1,2}[./\-][0-9]{1,4}
+            |[0-9]{1,2}/[0-9]{1,4}
+            |[0-9]{1,2}\x20*:\x20*[0-9]{2}(?:\x20*:\x20*[0-9]{2})?
+        ))+$",
+    )
+    .ok()
+});
 // A reminder can point to a verification field without providing its code.
 static REMINDER: LazyLock<Option<Regex>> =
     LazyLock::new(|| Regex::new(r"(?i)^verification\s+reminder\b").ok());
@@ -22,21 +34,71 @@ static NON_CODE_PREFIX: LazyLock<Option<Regex>> = LazyLock::new(|| {
     .ok()
 });
 
-pub fn find_one_time_code(body: &str) -> Option<String> {
-    let keywords = KEYWORDS.as_ref()?;
-    let reminder = REMINDER.as_ref()?;
-    let number = NUMBER.as_ref()?;
-    let non_code_prefix = NON_CODE_PREFIX.as_ref()?;
+#[derive(Debug, Default)]
+pub struct Codes(Vec<String>);
+
+#[cfg(any(windows, test))]
+impl Codes {
+    // Two different codes leave the choice to the reader.
+    pub fn copyable(&self) -> Option<&str> {
+        match self.0.as_slice() {
+            [code] => Some(code),
+            _ => None,
+        }
+    }
+
+    pub fn mask(&self, body: &str) -> String {
+        let Some(number) = NUMBER.as_ref().filter(|_| !self.0.is_empty()) else {
+            return body.to_owned();
+        };
+        let normalized: String = body.chars().map(normalize_digit).collect();
+        let hidden: Vec<Range<usize>> = number
+            .find_iter(&normalized)
+            .flat_map(|token| {
+                codes_in(token.as_str())
+                    .into_iter()
+                    .filter(|(_, code)| self.0.contains(code))
+                    .map(move |(range, _)| token.start() + range.start..token.start() + range.end)
+            })
+            .collect();
+        // Normalizing preserves character order but can change UTF-8 byte offsets.
+        body.chars()
+            .zip(normalized.char_indices())
+            .map(|(original, (offset, digit))| {
+                if digit.is_ascii_digit() && hidden.iter().any(|range| range.contains(&offset)) {
+                    '•'
+                } else {
+                    original
+                }
+            })
+            .collect()
+    }
+}
+
+pub fn find_codes(body: &str) -> Codes {
+    let mut codes = Codes::default();
+    let (Some(keywords), Some(reminder), Some(number), Some(non_code_prefix)) = (
+        KEYWORDS.as_ref(),
+        REMINDER.as_ref(),
+        NUMBER.as_ref(),
+        NON_CODE_PREFIX.as_ref(),
+    ) else {
+        return codes;
+    };
     let normalized: String = body.chars().map(normalize_digit).collect();
-    let mut code = None;
     for token in number.find_iter(&normalized) {
         let (before, rest) = normalized.split_at(token.start());
         let after = &rest[token.len()..];
-        let Some(candidate) = code_digits(token.as_str()) else {
+        let candidates = codes_in(token.as_str());
+        if candidates.is_empty() {
             continue;
-        };
+        }
+        // Text can touch a date or time that follows the code, as in 10:30am.
+        let ends_with_code = candidates
+            .last()
+            .is_some_and(|(range, _)| range.end == token.len());
         if before.ends_with(|ch: char| ch.is_ascii_alphanumeric())
-            || after.starts_with(|ch: char| ch.is_ascii_alphanumeric())
+            || (ends_with_code && after.starts_with(|ch: char| ch.is_ascii_alphanumeric()))
             || after.trim_start().starts_with(['%', '％'])
             || non_code_prefix.is_match(before)
         {
@@ -55,42 +117,63 @@ pub fn find_one_time_code(body: &str) -> Option<String> {
         if !keyword_before && !keyword_after {
             continue;
         }
-        if code.as_ref().is_some_and(|previous| previous != &candidate) {
-            return None;
+        for (_, code) in candidates {
+            if !codes.0.contains(&code) {
+                codes.0.push(code);
+            }
         }
-        code = Some(candidate);
     }
-    code
+    // Two years are more likely a period than a choice of codes.
+    if codes.0.len() > 1 && codes.0.iter().all(|code| is_year(code)) {
+        codes.0.clear();
+    }
+    codes
 }
 
-#[cfg(any(windows, test))]
-pub fn mask_code(body: &str, code: &str) -> String {
-    let Some(number) = NUMBER.as_ref() else {
-        return body.to_owned();
-    };
-    let normalized: String = body.chars().map(normalize_digit).collect();
-    let mut matches = number
-        .find_iter(&normalized)
-        .filter(|token| code_digits(token.as_str()).as_deref() == Some(code))
-        .peekable();
-    // Normalizing preserves character order but can change UTF-8 byte offsets.
-    body.chars()
-        .zip(normalized.char_indices())
-        .map(|(original, (offset, normalized_digit))| {
-            if matches.peek().is_some_and(|token| token.end() <= offset) {
-                matches.next();
-            }
-            if normalized_digit.is_ascii_digit()
-                && matches
-                    .peek()
-                    .is_some_and(|token| token.range().contains(&offset))
-            {
-                '•'
-            } else {
-                original
-            }
-        })
-        .collect()
+// Return each likely code in a number with its position.
+fn codes_in(token: &str) -> Vec<(Range<usize>, String)> {
+    if ends_with_month_or_day_and_year(token) {
+        return Vec::new();
+    }
+    if let Some(code) = code_digits(token) {
+        return vec![(0..token.len(), code)];
+    }
+    let before_date = BEFORE_DATE
+        .as_ref()
+        .and_then(|pattern| pattern.captures(token))
+        .and_then(|parts| parts.name("code"))
+        .map(|code| code.as_str());
+    if let Some(number) = before_date
+        && let Some(code) = code_digits(number)
+    {
+        // A year can also come before a time.
+        return if is_year(&code) || ends_with_month_or_day_and_year(number) {
+            Vec::new()
+        } else {
+            vec![(0..number.len(), code)]
+        };
+    }
+    let mut start = 0;
+    let mut codes = Vec::new();
+    for part in before_date.unwrap_or(token).split(' ') {
+        // Phone and card numbers use shorter groups.
+        if !(6..=8).contains(&part.len()) || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Vec::new();
+        }
+        codes.push((start..start + part.len(), part.to_owned()));
+        start += part.len() + 1;
+    }
+    codes
+}
+
+fn ends_with_month_or_day_and_year(number: &str) -> bool {
+    number
+        .rsplit_once([' ', '-'])
+        .is_some_and(|(start, year)| start.len() <= 2 && is_year(year))
+}
+
+fn is_year(digits: &str) -> bool {
+    digits.len() == 4 && (digits.starts_with("19") || digits.starts_with("20"))
 }
 
 fn within_limit(gap: &str, limit: usize) -> bool {
@@ -153,13 +236,84 @@ pub(crate) const LONG_EXAMPLE: &str =
 
 #[cfg(test)]
 mod tests {
-    use super::{LONG_EXAMPLE, find_one_time_code, mask_code};
+    use super::{LONG_EXAMPLE, find_codes};
+
+    fn find_one_time_code(body: &str) -> Option<String> {
+        find_codes(body).copyable().map(str::to_owned)
+    }
+
+    #[test]
+    fn finds_a_code_before_a_date_or_time() {
+        for (text, masked) in [
+            (
+                "Your OTP is 482915 10/12/2026",
+                "Your OTP is •••••• 10/12/2026",
+            ),
+            (
+                "Your OTP is 482915 2026-12-10 14:30",
+                "Your OTP is •••••• 2026-12-10 14:30",
+            ),
+            ("Your code: 482-915 14:30:05", "Your code: •••-••• 14:30:05"),
+            (
+                "Your code: 482 915 10.12.2026",
+                "Your code: ••• ••• 10.12.2026",
+            ),
+            ("Your OTP is 482915 10:30am", "Your OTP is •••••• 10:30am"),
+            (
+                "Your OTP is 482915 2026-12-10T14:30",
+                "Your OTP is •••••• 2026-12-10T14:30",
+            ),
+        ] {
+            let codes = find_codes(text);
+            assert_eq!(codes.copyable(), Some("482915"), "{text}");
+            assert_eq!(codes.mask(text), masked);
+        }
+        let expiry = "Your code 482915 expires Dec 5, 2026 14:30";
+        assert_eq!(find_codes(expiry).copyable(), Some("482915"));
+    }
+
+    #[test]
+    fn phone_numbers_and_dates_leave_the_copy_button() {
+        for rest in [
+            ", if this was not you call us on 01632 960123",
+            ", for help message 98765 43210",
+            ", questions 1300 123456",
+            " is valid till Dec 05 2026 14:30",
+            " is valid till Dec 05 2026",
+        ] {
+            let text = format!("Your verification code 482915{rest}");
+            let codes = find_codes(&text);
+            assert_eq!(codes.copyable(), Some("482915"), "{text}");
+            assert_eq!(codes.mask(&text), text.replace("482915", "••••••"));
+        }
+        let years = "Please verify the 2024 and 2025 totals";
+        assert_eq!(find_codes(years).mask(years), years);
+    }
+
+    #[test]
+    fn masks_every_likely_code_when_none_can_be_copied() {
+        for (text, masked) in [
+            ("Use code 123456 or 654321", "Use code •••••• or ••••••"),
+            ("Use code 123456 654321", "Use code •••••• ••••••"),
+            (
+                "Use code 123456. A second code is 654321.",
+                "Use code ••••••. A second code is ••••••.",
+            ),
+        ] {
+            let codes = find_codes(text);
+            assert_eq!(codes.copyable(), None);
+            assert_eq!(codes.mask(text), masked);
+        }
+        for text in ["Call 911", "Order 123456 is ready", "Code on 2026-12-05"] {
+            assert_eq!(find_codes(text).mask(text), text);
+        }
+    }
 
     #[test]
     fn masks_each_copy_of_the_code_and_preserves_surrounding_text() {
         let body = "認証コード：４８２－９１５。\nCode: ४८२९१५. Ref: 819274.";
         assert_eq!(
-            mask_code(body, "482915"),
+            find_codes(body).mask(body),
             "認証コード：•••－•••。\nCode: ••••••. Ref: 819274."
         );
     }

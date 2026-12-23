@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const { createHash, generateKeyPairSync, sign } = require('node:crypto');
 const { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
@@ -11,6 +12,7 @@ let latestPublishedVersion;
 let updateNotes;
 let updateManifest;
 let scoopManifest;
+let verifyUpdaterSignature;
 const updaterConfig = {
   pubkey: 'sample-public-key',
   requireSignedVersion: true,
@@ -18,7 +20,7 @@ const updaterConfig = {
 };
 
 before(async () => {
-  ({ checkRelease, latestPublishedVersion, updateNotes, updateManifest, scoopManifest } = await import('../check-release.mjs'));
+  ({ checkRelease, latestPublishedVersion, updateNotes, updateManifest, scoopManifest, verifyUpdaterSignature } = await import('../check-release.mjs'));
 });
 
 function check(overrides = {}) {
@@ -72,6 +74,50 @@ test('publishes a separate setup URL and signature for each Windows architecture
       /The updater signature is missing/,
     );
   }
+});
+
+test('accepts only a signature for this setup, version and key', () => {
+  const signer = () => {
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const id = Buffer.from('12345678');
+    const raw = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+    const encode = (lines) => Buffer.from(lines.join('\n') + '\n').toString('base64');
+    return {
+      key: encode(['untrusted comment: sample', Buffer.concat([Buffer.from('Ed'), id, raw]).toString('base64')]),
+      sign(setup, comment) {
+        const signature = sign(null, createHash('blake2b512').update(setup).digest(), privateKey);
+        const global = sign(null, Buffer.concat([signature, Buffer.from(comment)]), privateKey);
+        return encode([
+          'untrusted comment: sample',
+          Buffer.concat([Buffer.from('ED'), id, signature]).toString('base64'),
+          'trusted comment: ' + comment,
+          global.toString('base64'),
+        ]);
+      },
+    };
+  };
+  const { key, sign: signSetup } = signer();
+  const setup = Buffer.from('sample setup');
+  const comment = 'timestamp:1\tfile:sample\tversion:0.4.0';
+  const signature = signSetup(setup, comment);
+  assert.equal(verifyUpdaterSignature(setup, signature, key, '0.4.0'), true);
+  assert.equal(verifyUpdaterSignature(setup, signature, key, '0.4.1'), false);
+  assert.equal(verifyUpdaterSignature(Buffer.from('other setup'), signature, key, '0.4.0'), false);
+  assert.equal(verifyUpdaterSignature(setup, signature, signer().key, '0.4.0'), false);
+  const edited = Buffer.from(signature, 'base64').toString().replace('version:0.4.0', 'version:0.4.1');
+  assert.equal(verifyUpdaterSignature(setup, Buffer.from(edited).toString('base64'), key, '0.4.1'), false);
+  assert.equal(verifyUpdaterSignature(setup, 'sample-signature', key, '0.4.0'), false);
+});
+
+test('keeps the updater key in a job without repository access', () => {
+  const workflow = readFileSync(join(__dirname, '../../.github/workflows/release.yml'), 'utf8').replaceAll('\r\n', '\n');
+  const jobs = Object.fromEntries(workflow.slice(workflow.indexOf('\njobs:\n')).split(/\n(?=  [a-z]+:\n)/).slice(1)
+    .map((job) => [job.trim().split(':')[0], job]));
+  assert.deepEqual(Object.keys(jobs), ['build', 'sign', 'release']);
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.equal(job.includes('secrets.TAURI_SIGNING_PRIVATE_KEY'), name === 'sign');
+  }
+  assert.match(jobs.sign, /^    permissions: \{\}$/m);
 });
 
 test('builds a Scoop manifest for both published portable ZIPs', () => {

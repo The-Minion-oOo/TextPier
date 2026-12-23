@@ -59,6 +59,8 @@
   "hello_settings_hint": "इस पीसी पर Windows Hello का उपयोग करता है",
   "hello_unlock": "TextPier अनलॉक करें",
   "hello_turned_off": "Windows Hello उपलब्ध न होने के कारण TextPier ने लॉक बंद कर दिया।",
+  "settings_recovered": "TextPier कुछ सेटिंग नहीं पढ़ सका और उन्हें रीसेट कर दिया। सेटिंग में लॉक और सूचनाओं के विकल्प जांचें। पिछली फ़ाइल settings.json.bad नाम से सहेजी गई है।",
+  "settings_unreadable": "TextPier अपनी सेटिंग फ़ाइल नहीं खोल सका। ऐप लॉक है, प्रीव्यू बंद हैं और बदलाव केवल ऐप बंद करने तक रहेंगे। फिर से कोशिश करने के लिए TextPier को रीस्टार्ट करें।",
   "notification_sound": "सूचना की आवाज़",
   "sound_windows_default": "Windows की डिफ़ॉल्ट ध्वनि",
   "sound_message": "संदेश",

@@ -226,6 +226,10 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             NewWindowResponse::Deny
         })
         .build()?;
+    #[cfg(windows)]
+    crate::nav::block_unreadable(&window).inspect_err(|_| {
+        let _ = window.destroy();
+    })?;
     if local_window::center_on_main_monitor(app, &window).is_err() {
         log::warn!("Could not center About on the main window's monitor.");
         let _ = window.center();

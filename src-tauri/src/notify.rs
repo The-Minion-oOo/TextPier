@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 
-use crate::{accounts::Account, quiet, settings::SettingsStore};
+use crate::{accounts::Account, one_time_code::Codes, quiet, settings::SettingsStore};
 
 #[cfg(any(windows, test))]
 use crate::{locale::Locale, mutes::Duration as MuteDuration};
@@ -95,11 +95,11 @@ fn message_buttons(
     ]
 }
 
-pub fn notification_code(body: &str, show_previews: bool) -> Option<String> {
+pub fn notification_codes(body: &str, show_previews: bool) -> Codes {
     if show_previews {
-        return crate::one_time_code::find_one_time_code(body);
+        return crate::one_time_code::find_codes(body);
     }
-    None
+    Codes::default()
 }
 
 pub fn is_quiet(settings: &SettingsStore) -> bool {
@@ -116,6 +116,7 @@ fn focus_from_banner(app: &AppHandle, account: Account) {
     crate::focus_account(app, account);
 }
 
+// Return whether Windows accepted the toast. Quiet hours count as accepted.
 #[cfg(windows)]
 pub fn show(
     app: &AppHandle,
@@ -123,9 +124,9 @@ pub fn show(
     tag: Option<String>,
     title: &str,
     body: &str,
-    code: Option<String>,
+    codes: Codes,
     can_mute: bool,
-) {
+) -> bool {
     use crate::code_clipboard;
     use tauri::Manager;
 
@@ -133,21 +134,19 @@ pub fn show(
         .try_state::<SettingsStore>()
         .is_some_and(|settings| is_quiet(&settings))
     {
-        return;
+        return true;
     }
     let callback_handle = app.clone();
     let result = (|| {
         let locale = Locale::current();
         let mute_tag = tag.as_ref().filter(|_| can_mute);
+        let code = codes.copyable().map(str::to_owned);
         let buttons = message_buttons(locale, code.as_deref(), mute_tag.is_some());
-        let preview = code
-            .as_deref()
-            .map(|code| crate::one_time_code::mask_code(body, code));
         let toast = make_toast(
             locale,
             account,
             title,
-            preview.as_deref().unwrap_or(body),
+            &codes.mask(body),
             tag.as_deref(),
             &buttons,
             sound(app),
@@ -229,6 +228,7 @@ pub fn show(
     if result.is_err() {
         log::warn!("Could not show a Windows notification.");
     }
+    result.is_ok()
 }
 
 #[cfg(windows)]
@@ -252,9 +252,10 @@ pub fn show(
     _: Option<String>,
     _: &str,
     _: &str,
-    _: Option<String>,
+    _: Codes,
     _: bool,
-) {
+) -> bool {
+    true
 }
 
 #[cfg(windows)]
@@ -401,7 +402,7 @@ fn make_toast(
 mod tests {
     use super::{
         COPY_CODE, Locale, MUTE_SENDER, MuteDuration, ToastAction, message_buttons,
-        notification_code, toast_action,
+        notification_codes, toast_action,
     };
     use crate::accounts::Account;
 
@@ -409,18 +410,19 @@ mod tests {
     fn offers_message_actions_only_for_visible_previews() {
         let body = "Your code is 142653.";
         let locale = Locale::German;
-        let preview = notification_code(body, true);
-        assert_eq!(preview.as_deref(), Some("142653"));
+        let preview = notification_codes(body, true);
+        let preview = preview.copyable();
+        assert_eq!(preview, Some("142653"));
         assert_eq!(
-            message_buttons(locale, preview.as_deref(), true),
+            message_buttons(locale, preview, true),
             [
                 Some(("Code kopieren", COPY_CODE)),
                 Some(("Stummschalten", MUTE_SENDER)),
             ]
         );
-        let redacted = notification_code(body, false);
+        let redacted = notification_codes(body, false);
         assert_eq!(
-            message_buttons(locale, redacted.as_deref(), false),
+            message_buttons(locale, redacted.copyable(), false),
             [None, None]
         );
         assert_eq!(
@@ -494,9 +496,9 @@ mod tests {
     fn long_message_toast_offers_one_copy_action_without_the_digits() -> windows::core::Result<()> {
         let body = crate::one_time_code::LONG_EXAMPLE;
         let locale = Locale::English;
-        let code = notification_code(body, true);
-        let preview = crate::one_time_code::mask_code(body, "482915");
-        let buttons = message_buttons(locale, code.as_deref(), true);
+        let codes = notification_codes(body, true);
+        let preview = codes.mask(body);
+        let buttons = message_buttons(locale, codes.copyable(), true);
         let toast = super::make_toast(
             locale,
             Account::Main,
@@ -507,7 +509,7 @@ mod tests {
             super::Sound::default(),
         )?;
         let xml = toast.Content()?.GetXml()?.to_string_lossy();
-        assert_eq!(code.as_deref(), Some("482915"));
+        assert_eq!(codes.copyable(), Some("482915"));
         assert!(xml.contains(&body.replace("482915", "••••••")));
         assert!(!xml.contains("482915"));
         assert_eq!(
@@ -515,6 +517,24 @@ mod tests {
                 .count(),
             1
         );
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cleaned_text_always_builds_a_toast() -> windows::core::Result<()> {
+        let body = crate::bridge::clean_text("Lunch\u{fffe} at\u{ffff} noon\u{0}?", 400, true);
+        let toast = super::make_toast(
+            Locale::English,
+            Account::Main,
+            "Example Sender",
+            &body,
+            None,
+            &[],
+            super::Sound::default(),
+        )?;
+        let xml = toast.Content()?.GetXml()?.to_string_lossy();
+        assert!(xml.contains("Lunch at noon?"));
         Ok(())
     }
 

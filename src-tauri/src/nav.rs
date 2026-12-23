@@ -9,6 +9,50 @@ const SIGN_IN_RETURN_WINDOW: Duration = Duration::from_secs(60);
 const EXTERNAL_LINK_LIMIT: usize = 5;
 const EXTERNAL_LINK_WINDOW: Duration = Duration::from_secs(10);
 
+fn is_readable(address: &str) -> bool {
+    Url::parse(address).is_ok()
+}
+
+// Tauri allows a navigation without calling the app when it cannot parse the address.
+// Browsers accept some of those addresses, so cancel them before they load.
+#[cfg(windows)]
+pub fn block_unreadable(window: &tauri::WebviewWindow) -> std::io::Result<()> {
+    use webview2_com::{NavigationStartingEventHandler, take_pwstr};
+    use windows::core::PWSTR;
+
+    let (send, registered) = std::sync::mpsc::sync_channel(1);
+    let access = window.with_webview(move |view| {
+        let handler = NavigationStartingEventHandler::create(Box::new(|_, args| {
+            let Some(args) = args else {
+                return Ok(());
+            };
+            let mut address = PWSTR::null();
+            // WebView2 supplies the event arguments on its owning thread.
+            unsafe {
+                if args.Uri(&mut address).is_err() || !is_readable(&take_pwstr(address)) {
+                    args.SetCancel(true)?;
+                }
+            }
+            Ok(())
+        }));
+        let mut token = Default::default();
+        // WebView2 calls this after Tauri's handler and keeps it until the webview closes.
+        let result = unsafe {
+            view.controller()
+                .CoreWebView2()
+                .and_then(|webview| webview.add_NavigationStarting(&handler, &mut token))
+        };
+        let _ = send.send(result.is_ok());
+    });
+    if access.is_ok() && matches!(registered.recv_timeout(Duration::from_secs(10)), Ok(true)) {
+        return Ok(());
+    }
+    log::warn!("Could not protect a window from unreadable addresses.");
+    Err(std::io::Error::other(
+        "The navigation check is unavailable.",
+    ))
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum SignInFollowUp {
     ReturnToMessages,
@@ -141,6 +185,28 @@ fn is_country_suffix(suffix: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_addresses_that_skip_the_allowlist() {
+        for address in [
+            "https://xn--a.example/",
+            "https://xn--zz--zz.example/",
+            "https://",
+            "",
+        ] {
+            assert!(!is_readable(address), "{address}");
+        }
+        // These keep their usual allowlist checks.
+        for address in [
+            "https://messages.google.com/web",
+            "https://accounts.google.com/",
+            "https://example.com/",
+            "https://xn--ls8h.example/",
+            "about:blank",
+        ] {
+            assert!(is_readable(address), "{address}");
+        }
+    }
 
     #[test]
     fn returns_to_messages_three_times_before_opening_the_browser_once() {

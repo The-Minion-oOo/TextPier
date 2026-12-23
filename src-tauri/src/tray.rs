@@ -392,7 +392,7 @@ fn hide_window(window: &WebviewWindow) -> bool {
             None,
             APP_NAME,
             Locale::current().text("tray_hint"),
-            None,
+            Default::default(),
             false,
         );
     }

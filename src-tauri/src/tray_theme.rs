@@ -310,8 +310,11 @@ mod windows {
                 {
                     hello::observe_hidden(&window);
                     let _ = app.run_on_main_thread(move || {
-                        if matches!(window.is_minimized(), Ok(true)) {
-                            let _ = window.hide();
+                        // A quick restore must not leave a locked window on screen.
+                        if (matches!(window.is_minimized(), Ok(true)) || hello::is_locked(&window))
+                            && window.hide().is_ok()
+                        {
+                            hello::observe_hidden(&window);
                         }
                     });
                 }

@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{accounts::Account, quiet};
 
+const SHORT_TITLE: usize = 64;
+const FULL_TITLE: usize = 1_000;
+
 #[cfg(any(windows, test))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Duration {
@@ -52,9 +55,18 @@ pub enum End {
 }
 
 impl End {
+    pub fn has_passed(self, now: i64) -> bool {
+        match self {
+            Self::At(end) => end <= now || Timestamp::from_second(end).is_err(),
+            Self::Always => false,
+        }
+    }
+
     pub fn is_active(self, now: i64) -> bool {
         match self {
-            Self::At(end) => end > now && Timestamp::from_second(end).is_ok(),
+            Self::At(end) => {
+                quiet::is_active_until(now, end) && Timestamp::from_second(end).is_ok()
+            }
             Self::Always => true,
         }
     }
@@ -74,7 +86,7 @@ pub enum Entry {
 impl Entry {
     #[cfg(any(windows, test))]
     pub fn new(account: Account, title: &str, end: End) -> Option<Self> {
-        let title = crate::bridge::clean_text(title, 64, false);
+        let title = crate::bridge::clean_text(title, SHORT_TITLE, false);
         (!title.is_empty()).then_some(Self::Conversation {
             account,
             title,
@@ -89,7 +101,8 @@ impl Entry {
         }
     }
 
-    pub fn tag(&self, salt: &[u8; 32]) -> Option<String> {
+    // The entry keeps the short title, which matches the full title up to 64 characters.
+    fn tag(&self, salt: &[u8; 32]) -> Option<String> {
         let Self::Conversation { account, title, .. } = self else {
             return None;
         };
@@ -98,11 +111,19 @@ impl Entry {
 }
 
 pub fn sender_tag(salt: &[u8; 32], account: Account, sender: &str) -> Option<String> {
+    title_tag(salt, account, sender, FULL_TITLE)
+}
+
+// Find mutes that were saved with the short title only.
+pub fn short_title_tag(salt: &[u8; 32], account: Account, sender: &str) -> Option<String> {
+    title_tag(salt, account, sender, SHORT_TITLE)
+}
+
+fn title_tag(salt: &[u8; 32], account: Account, sender: &str, limit: usize) -> Option<String> {
     use sha2::{Digest, Sha256};
     use std::fmt::Write;
 
-    // Use the same title for notifications and saved mutes.
-    let sender = crate::bridge::clean_text(sender, 64, false);
+    let sender = crate::bridge::clean_text(sender, limit, false);
     if sender.is_empty() {
         return None;
     }

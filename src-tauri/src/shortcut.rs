@@ -106,7 +106,7 @@ pub fn restore(app: &AppHandle) {
             None,
             APP_NAME,
             &message,
-            None,
+            Default::default(),
             false,
         );
     }

@@ -59,6 +59,8 @@
   "hello_settings_hint": "Verwendet Windows Hello auf diesem PC",
   "hello_unlock": "TextPier entsperren",
   "hello_turned_off": "TextPier hat die Sperre deaktiviert, weil Windows Hello nicht verfügbar ist.",
+  "settings_recovered": "TextPier konnte einige Einstellungen nicht lesen und hat sie zurückgesetzt. Prüfe Sperre und Benachrichtigungen in den Einstellungen. Die vorherige Datei ist als settings.json.bad gespeichert.",
+  "settings_unreadable": "TextPier konnte die Einstellungsdatei nicht öffnen. Die App ist gesperrt, Vorschauen sind aus, und Änderungen gelten nur bis zum Beenden. Starte TextPier neu, um es noch einmal zu versuchen.",
   "notification_sound": "Benachrichtigungston",
   "sound_windows_default": "Windows-Standard",
   "sound_message": "Nachricht",

@@ -29,7 +29,8 @@ fn should_check(mode: CheckMode, enabled: bool, last: Option<u64>, now: Option<u
     mode == CheckMode::Manual
         || (enabled
             && now.is_some_and(|now| {
-                last.is_none_or(|last| now.saturating_sub(last) >= CHECK_INTERVAL)
+                // A check time in the future means the clock was wrong when it was saved.
+                last.is_none_or(|last| last > now || now - last >= CHECK_INTERVAL)
             }))
 }
 
@@ -123,11 +124,18 @@ pub fn check(app: &AppHandle, mode: CheckMode) {
 async fn check_release(app: &AppHandle, mode: CheckMode) {
     let current = &app.package_info().version;
     let locale = Locale::current();
+    let exiting = app.clone();
     let result = async {
         app.updater_builder()
             .header(USER_AGENT, format!("TextPier/{current}"))?
             .timeout(Duration::from_secs(20))
             .version_comparator(|current, release| is_newer(&current, &release.version))
+            // The updater ends the process without the app's own exit event.
+            .on_before_exit(move || {
+                #[cfg(windows)]
+                crate::code_clipboard::clear_on_exit(&exiting);
+                exiting.cleanup_before_exit();
+            })
             .build()?
             .check()
             .await
@@ -427,7 +435,7 @@ mod tests {
         assert!(!should_check(automatic, false, None, Some(100)));
         assert!(!should_check(automatic, true, None, None));
         assert!(should_check(automatic, true, None, Some(100)));
-        assert!(!should_check(automatic, true, Some(100), Some(99)));
+        assert!(should_check(automatic, true, Some(100), Some(99)));
         assert!(!should_check(
             automatic,
             true,

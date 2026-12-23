@@ -37,7 +37,9 @@ the app.
 - Previews are on by default. Turn off **Show message previews** in Settings
   to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
-  `%APPDATA%\io.github.theminionooo.textpier\settings.json`.
+  `%APPDATA%\io.github.theminionooo.textpier\settings.json`. If that file is
+  damaged, TextPier keeps the original beside it as `settings.json.bad` until
+  you delete it or another damaged file replaces it.
 - Muting a conversation saves a sender tag, the sender title with up to
   64 characters, the account slot and the end time or **Always** in local
   settings. TextPier saves the title without control characters and omits
@@ -64,8 +66,9 @@ the app.
   the key built into the app before running it.
 
 To remove the local profile and logs, quit TextPier from the tray and delete
-its local app data folder. Delete the settings file separately to clear your
-preferences and the last update check time. To revoke pairing, unpair the
+its local app data folder. Delete the settings file, and
+`settings.json.bad` if it exists, separately to clear your preferences and the
+last update check time. To revoke pairing, unpair the
 device from Google Messages.
 
 ## Google sign-in

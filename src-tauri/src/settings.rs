@@ -1,9 +1,9 @@
 use std::{
     collections::BTreeMap,
-    fs::{self, File},
-    io,
+    fs, io,
     path::{Path, PathBuf},
     sync::Mutex,
+    time::Duration,
 };
 
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,9 @@ use crate::{
     shortcut::HotkeyPreset,
     zoom,
 };
+
+const READ_RETRIES: u32 = 5;
+const READ_DELAY: Duration = Duration::from_millis(100);
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(default)]
@@ -77,28 +80,108 @@ impl Default for Settings {
     }
 }
 
+type Fields = serde_json::Map<String, serde_json::Value>;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LoadProblem {
+    Recovered,
+    Unreadable,
+}
+
+impl LoadProblem {
+    pub fn message(self) -> &'static str {
+        match self {
+            Self::Recovered => "settings_recovered",
+            Self::Unreadable => "settings_unreadable",
+        }
+    }
+}
+
+fn read_file(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let mut attempts = 0;
+    loop {
+        match fs::read(path) {
+            Ok(bytes) => return Ok(Some(bytes)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) if attempts == READ_RETRIES => return Err(error),
+            // Another program may hold the file for a moment at sign-in.
+            Err(_) => std::thread::sleep(READ_DELAY),
+        }
+        attempts += 1;
+    }
+}
+
+fn parse_fields(fields: Fields) -> serde_json::Result<Settings> {
+    serde_json::from_value(serde_json::Value::Object(fields))
+}
+
+fn parses_alone(key: &str, value: &serde_json::Value) -> bool {
+    parse_fields(Fields::from_iter([(key.to_owned(), value.clone())])).is_ok()
+}
+
 impl Settings {
-    fn load(path: &Path) -> Self {
-        match File::open(path).and_then(|file| {
-            let mut value: serde_json::Value =
-                serde_json::from_reader(io::BufReader::new(file)).map_err(io::Error::other)?;
-            if let Some(object) = value.as_object_mut()
-                && !object.contains_key("hotkey")
-                && object
-                    .get("hotkey_enabled")
-                    .and_then(serde_json::Value::as_bool)
-                    == Some(false)
-            {
-                object.insert("hotkey".into(), serde_json::Value::Null);
-            }
-            serde_json::from_value(value).map_err(io::Error::other)
-        }) {
-            Ok(settings) => settings,
+    // Keep messages locked and hidden when the saved choice is unknown.
+    fn protected() -> Self {
+        Self {
+            show_message_previews: false,
+            hello_lock: HelloMode::Startup,
+            ..Self::default()
+        }
+    }
+
+    fn load(path: &Path) -> (Self, Option<LoadProblem>) {
+        let bytes = match read_file(path) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return (Self::default(), None),
             Err(_) => {
-                log::warn!("Could not load settings. Using defaults.");
-                Self::default()
+                log::warn!("Could not read settings. Using protected defaults.");
+                return (Self::protected(), Some(LoadProblem::Unreadable));
+            }
+        };
+        let Ok(mut fields) = serde_json::from_slice::<Fields>(&bytes) else {
+            log::warn!("Could not parse settings. Using protected defaults.");
+            return (Self::protected(), Some(LoadProblem::Recovered));
+        };
+        if !fields.contains_key("hotkey")
+            && fields
+                .get("hotkey_enabled")
+                .and_then(serde_json::Value::as_bool)
+                == Some(false)
+        {
+            fields.insert("hotkey".into(), serde_json::Value::Null);
+        }
+        match parse_fields(fields.clone()) {
+            Ok(settings) => (settings, None),
+            Err(_) => {
+                log::warn!("Could not load every setting. Keeping the valid ones.");
+                (Self::recover(fields), Some(LoadProblem::Recovered))
             }
         }
+    }
+
+    fn recover(mut fields: Fields) -> Self {
+        if let Some(serde_json::Value::Object(mutes)) = fields.get_mut("muted_senders") {
+            mutes.retain(|tag, entry| {
+                parses_alone("muted_senders", &serde_json::json!({ (tag): entry }))
+            });
+        }
+        let saved = fields.len();
+        let lock_saved = fields.contains_key("hello_lock");
+        let previews_saved = fields.contains_key("show_message_previews");
+        fields.retain(|key, value| parses_alone(key, value));
+        log::warn!("Unreadable settings reset: {}.", saved - fields.len());
+        let lock_lost = lock_saved && !fields.contains_key("hello_lock");
+        let previews_lost = previews_saved && !fields.contains_key("show_message_previews");
+        let Ok(mut settings) = parse_fields(fields) else {
+            return Self::protected();
+        };
+        if lock_lost {
+            settings.hello_lock = HelloMode::Startup;
+        }
+        if lock_lost || previews_lost {
+            settings.show_message_previews = false;
+        }
+        settings
     }
 
     fn save(&self, path: &Path) -> io::Result<()> {
@@ -114,16 +197,23 @@ impl Settings {
         Ok(())
     }
 
+    fn is_tag_muted(&self, tag: &str, now: i64) -> bool {
+        self.muted_senders
+            .get(tag)
+            .is_some_and(|entry| entry.end().is_active(now))
+    }
+
     fn prune_mutes(&mut self, now: i64) -> bool {
         let previous = self.muted_senders.len();
         self.muted_senders
-            .retain(|tag, entry| mutes::valid_tag(tag) && entry.end().is_active(now));
+            .retain(|tag, entry| mutes::valid_tag(tag) && !entry.end().has_passed(now));
         self.muted_senders.len() != previous
     }
 }
 
 pub struct SettingsStore {
     path: PathBuf,
+    problem: Option<LoadProblem>,
     current: Mutex<Settings>,
     #[cfg(windows)]
     new_mute_salt: bool,
@@ -132,7 +222,16 @@ pub struct SettingsStore {
 impl SettingsStore {
     pub fn open(directory: PathBuf) -> Self {
         let path = directory.join("settings.json");
-        let mut settings = Settings::load(&path);
+        let (mut settings, mut problem) = Settings::load(&path);
+        // Copy the original first, so a failed save cannot lose it.
+        if problem == Some(LoadProblem::Recovered)
+            && fs::copy(&path, directory.join("settings.json.bad")).is_err()
+        {
+            log::warn!("Could not keep a copy of the previous settings. Changes won't be saved.");
+            settings = Settings::protected();
+            problem = Some(LoadProblem::Unreadable);
+        }
+        let can_save = problem != Some(LoadProblem::Unreadable);
         #[cfg(windows)]
         let was_unsalted = settings.mute_salt.is_none();
         if settings.mute_salt.is_none() {
@@ -141,19 +240,26 @@ impl SettingsStore {
                 settings.muted_senders =
                     mutes::rekey(std::mem::take(&mut settings.muted_senders), &salt);
                 settings.mute_salt = Some(salt);
-                if settings.save(&path).is_err() {
+                if can_save && settings.save(&path).is_err() {
                     log::warn!("Could not save the new mute settings.");
                 }
             } else {
                 log::warn!("Could not initialize notification tags.");
             }
+        } else if problem.is_some() && can_save && settings.save(&path).is_err() {
+            log::warn!("Could not save the recovered settings.");
         }
         Self {
             path,
+            problem,
             #[cfg(windows)]
             new_mute_salt: was_unsalted && settings.mute_salt.is_some(),
             current: Mutex::new(settings),
         }
+    }
+
+    pub fn problem(&self) -> Option<LoadProblem> {
+        self.problem
     }
 
     #[cfg(windows)]
@@ -197,8 +303,7 @@ impl SettingsStore {
     pub fn mute_sender(&self, tag: String, entry: MuteEntry, now: i64) {
         if entry.end().is_active(now)
             && let Ok(mut settings) = self.current.lock()
-            && let Some(salt) = &settings.mute_salt
-            && entry.tag(salt).as_deref() == Some(tag.as_str())
+            && mutes::valid_tag(&tag)
         {
             settings.prune_mutes(now);
             settings.muted_senders.insert(tag, entry);
@@ -206,13 +311,25 @@ impl SettingsStore {
         }
     }
 
-    pub fn is_sender_muted(&self, tag: &str, now: i64) -> bool {
+    pub fn is_conversation_muted(&self, account: Account, title: &str, now: i64) -> bool {
         self.current.lock().is_ok_and(|settings| {
-            settings
-                .muted_senders
-                .get(tag)
-                .is_some_and(|entry| entry.end().is_active(now))
+            settings.mute_salt.as_ref().is_some_and(|salt| {
+                [
+                    mutes::sender_tag(salt, account, title),
+                    mutes::short_title_tag(salt, account, title),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|tag| settings.is_tag_muted(&tag, now))
+            })
         })
+    }
+
+    #[cfg(test)]
+    fn is_sender_muted(&self, tag: &str, now: i64) -> bool {
+        self.current
+            .lock()
+            .is_ok_and(|settings| settings.is_tag_muted(tag, now))
     }
 
     #[cfg(any(windows, test))]
@@ -234,6 +351,7 @@ impl SettingsStore {
         if settings.prune_mutes(now) {
             self.persist(&settings);
         }
+        // Include mutes saved with a wrong clock, so Settings can remove them.
         settings.muted_senders.clone()
     }
 
@@ -472,6 +590,10 @@ impl SettingsStore {
     }
 
     fn persist(&self, settings: &Settings) {
+        // Leave a file that TextPier could not read or copy as it is.
+        if self.problem == Some(LoadProblem::Unreadable) {
+            return;
+        }
         if settings.save(&self.path).is_err() {
             log::warn!("Could not save settings.");
         }
@@ -504,7 +626,8 @@ mod tests {
     #[test]
     fn missing_file_uses_defaults() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
-        let settings = Settings::load(&directory.path().join("settings.json"));
+        let (settings, problem) = Settings::load(&directory.path().join("settings.json"));
+        assert_eq!(problem, None);
         assert!(settings.show_message_previews);
         assert!(!settings.tray_hint_shown);
         assert_eq!(settings.hotkey, Some(HotkeyPreset::default()));
@@ -562,11 +685,187 @@ mod tests {
     }
 
     #[test]
-    fn corrupt_file_uses_defaults() -> io::Result<()> {
+    fn damaged_files_start_locked_and_keep_a_copy() -> io::Result<()> {
+        for damaged in ["", "{", "[]", r#"{"hello_lock":"away_five","text_size""#] {
+            let directory = tempfile::tempdir()?;
+            let path = directory.path().join("settings.json");
+            let copy = directory.path().join("settings.json.bad");
+            fs::write(&path, damaged)?;
+            fs::write(&copy, "older")?;
+            let store = SettingsStore::open(directory.path().into());
+            assert_eq!(store.problem(), Some(LoadProblem::Recovered));
+            assert_eq!(store.hello_lock(), HelloMode::Startup);
+            assert_eq!(fs::read_to_string(&copy)?, damaged);
+            store.set_hello_lock(HelloMode::Off);
+            assert!(!store.show_message_previews());
+
+            let reopened = SettingsStore::open(directory.path().into());
+            assert_eq!(reopened.problem(), None);
+            assert_eq!(reopened.hello_lock(), HelloMode::Off);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn one_unknown_value_keeps_the_other_settings() -> io::Result<()> {
         let directory = tempfile::tempdir()?;
         let path = directory.path().join("settings.json");
-        fs::write(&path, "{")?;
-        assert_eq!(Settings::load(&path), Settings::default());
+        let tag = "0123456789abcdef";
+        let salt = [0_u8; 32];
+        let saved = serde_json::json!({
+            "hello_lock": "away_five",
+            "show_message_previews": true,
+            "hide_on_lock": false,
+            "text_size": "from_a_newer_version",
+            "quiet_hours": [22, 7],
+            "keep_on_top": true,
+            "mute_salt": salt,
+            "muted_senders": {
+                (tag): {"account": "main", "title": "Example", "end": "always"},
+                "fedcba9876543210": {"account": "main", "title": "Other", "end": "later"},
+            },
+        });
+        fs::write(&path, saved.to_string())?;
+        for problem in [Some(LoadProblem::Recovered), None] {
+            let store = SettingsStore::open(directory.path().into());
+            assert_eq!(store.problem(), problem);
+            assert_eq!(store.hello_lock(), HelloMode::AwayFive);
+            assert!(!store.hide_on_lock());
+            assert_eq!(store.text_size(), zoom::Preset::default());
+            assert_eq!(store.quiet_preferences().quiet_hours, Some((22, 7)));
+            assert!(store.window_preferences(Account::Main).keep_on_top);
+            assert!(store.is_sender_muted(tag, 100));
+            assert_eq!(store.muted_conversations(100).len(), 1);
+        }
+        let copy = fs::read_to_string(directory.path().join("settings.json.bad"))?;
+        assert_eq!(copy, saved.to_string());
+        Ok(())
+    }
+
+    #[test]
+    fn unknown_privacy_choices_use_the_protected_value() -> io::Result<()> {
+        for (json, lock, previews) in [
+            (
+                r#"{"hello_lock":"face","show_message_previews":true}"#,
+                HelloMode::Startup,
+                false,
+            ),
+            (
+                r#"{"hello_lock":"every_open","show_message_previews":"some"}"#,
+                HelloMode::EveryOpen,
+                false,
+            ),
+            (r#"{"text_size":"giant"}"#, HelloMode::Off, true),
+        ] {
+            let directory = tempfile::tempdir()?;
+            let path = directory.path().join("settings.json");
+            fs::write(&path, json)?;
+            let (settings, problem) = Settings::load(&path);
+            assert_eq!(problem, Some(LoadProblem::Recovered));
+            assert_eq!(settings.hello_lock, lock);
+            assert_eq!(settings.show_message_previews, previews);
+        }
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_by_another_program_is_left_unchanged() -> io::Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.json");
+        let saved = r#"{"hello_lock":"every_open"}"#;
+        fs::write(&path, saved)?;
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)?;
+        let store = SettingsStore::open(directory.path().into());
+        assert_eq!(store.problem(), Some(LoadProblem::Unreadable));
+        assert_eq!(store.hello_lock(), HelloMode::Startup);
+        assert!(!store.show_message_previews());
+        drop(held);
+        store.set_hello_lock(HelloMode::Off);
+        assert_eq!(fs::read_to_string(&path)?, saved);
+
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&path)?;
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(READ_DELAY);
+            drop(held);
+        });
+        let store = SettingsStore::open(directory.path().into());
+        assert!(release.join().is_ok());
+        assert_eq!(store.problem(), None);
+        assert_eq!(store.hello_lock(), HelloMode::EveryOpen);
+        Ok(())
+    }
+
+    #[test]
+    fn a_failed_copy_uses_protected_settings_and_keeps_the_original() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.json");
+        let saved = r#"{"hello_lock":"off","text_size":"giant"}"#;
+        fs::write(&path, saved)?;
+        fs::create_dir(directory.path().join("settings.json.bad"))?;
+        let store = SettingsStore::open(directory.path().into());
+        assert_eq!(store.problem(), Some(LoadProblem::Unreadable));
+        assert_eq!(store.hello_lock(), HelloMode::Startup);
+        assert!(!store.show_message_previews());
+        store.set_hide_on_lock(false);
+        assert_eq!(fs::read_to_string(&path)?, saved);
+        Ok(())
+    }
+
+    #[test]
+    fn a_timed_mute_survives_a_clock_that_is_briefly_wrong() -> io::Result<()> {
+        use crate::mutes::End;
+        let directory = tempfile::tempdir()?;
+        let store = SettingsStore::open(directory.path().into());
+        let now = 1_800_000_000;
+        let tag = store
+            .sender_tag(Account::Main, "Example")
+            .expect("salt should be available");
+        let entry = MuteEntry::new(Account::Main, "Example", End::At(now + 28_800))
+            .ok_or_else(|| io::Error::other("Expected a mute entry."))?;
+        store.mute_sender(tag, entry, now);
+        assert!(!store.prune_mutes(1_000));
+        assert!(!store.is_conversation_muted(Account::Main, "Example", 1_000));
+        assert_eq!(store.muted_conversations(1_000).len(), 1);
+        assert!(store.is_conversation_muted(Account::Main, "Example", now));
+        assert_eq!(store.muted_conversations(now).len(), 1);
+        assert!(store.prune_mutes(now + 28_800));
+        Ok(())
+    }
+
+    #[test]
+    fn long_titles_with_the_same_start_have_separate_mutes() -> io::Result<()> {
+        use crate::mutes::End;
+        let directory = tempfile::tempdir()?;
+        let store = SettingsStore::open(directory.path().into());
+        let start = "Example group ".repeat(10);
+        let (first, second) = (format!("{start}one"), format!("{start}two"));
+        let entry = |title: &str| {
+            MuteEntry::new(Account::Main, title, End::Always)
+                .ok_or_else(|| io::Error::other("Expected a mute entry."))
+        };
+        let tag = store
+            .sender_tag(Account::Main, &first)
+            .expect("salt should be available");
+        store.mute_sender(tag, entry(&first)?, 100);
+        assert!(store.is_conversation_muted(Account::Main, &first, 100));
+        assert!(!store.is_conversation_muted(Account::Main, &second, 100));
+
+        // Mutes saved before full titles were used still cover the shortened title.
+        let short = crate::bridge::clean_text(&second, 64, false);
+        let old = store
+            .sender_tag(Account::Main, &short)
+            .expect("salt should be available");
+        store.mute_sender(old, entry(&second)?, 100);
+        assert!(store.is_conversation_muted(Account::Main, &second, 100));
         Ok(())
     }
 
@@ -584,13 +883,13 @@ mod tests {
             ),
         ] {
             fs::write(&path, json)?;
-            assert_eq!(Settings::load(&path).hotkey, expected);
+            assert_eq!(Settings::load(&path).0.hotkey, expected);
         }
         let store = SettingsStore::open(directory.path().to_path_buf());
         store.set_hotkey(None);
         let saved = fs::read_to_string(&path)?;
         assert!(!saved.contains("hotkey_enabled"));
-        assert_eq!(Settings::load(&path).hotkey, None);
+        assert_eq!(Settings::load(&path).0.hotkey, None);
         Ok(())
     }
 
@@ -650,10 +949,13 @@ mod tests {
         )?;
         assert_eq!(
             Settings::load(&path),
-            Settings {
-                show_message_previews: false,
-                ..Settings::default()
-            }
+            (
+                Settings {
+                    show_message_previews: false,
+                    ..Settings::default()
+                },
+                None
+            )
         );
         Ok(())
     }
@@ -724,7 +1026,7 @@ mod tests {
         assert!(!store.is_sender_muted(&tag, 3_700));
         assert!(store.prune_mutes(3_700));
         assert!(store.muted_conversations(3_700).is_empty());
-        assert!(Settings::load(&path).muted_senders.is_empty());
+        assert!(Settings::load(&path).0.muted_senders.is_empty());
         Ok(())
     }
 

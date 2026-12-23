@@ -59,6 +59,8 @@
   "hello_settings_hint": "Utilise Windows Hello sur ce PC",
   "hello_unlock": "Déverrouiller TextPier",
   "hello_turned_off": "TextPier a désactivé le verrouillage, car Windows Hello est indisponible.",
+  "settings_recovered": "TextPier n’a pas pu lire certains paramètres et les a réinitialisés. Vérifiez le verrouillage et les notifications dans les paramètres. L’ancien fichier est conservé sous le nom settings.json.bad.",
+  "settings_unreadable": "TextPier n’a pas pu ouvrir son fichier de paramètres. L’application est verrouillée, sans aperçus, et les modifications ne durent que jusqu’à sa fermeture. Redémarrez TextPier pour réessayer.",
   "notification_sound": "Son des notifications",
   "sound_windows_default": "Par défaut de Windows",
   "sound_message": "Message",
