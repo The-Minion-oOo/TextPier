@@ -59,6 +59,8 @@
   "hello_settings_hint": "Usa Windows Hello su questo PC",
   "hello_unlock": "Sblocca TextPier",
   "hello_turned_off": "TextPier ha disattivato il blocco perché Windows Hello non è disponibile.",
+  "settings_recovered": "TextPier non è riuscito a leggere alcune impostazioni e le ha ripristinate. Controlla blocco e notifiche nelle impostazioni. Il file precedente è salvato come settings.json.bad.",
+  "settings_unreadable": "TextPier non è riuscito ad aprire il file delle impostazioni. È bloccato e senza anteprime, e le modifiche valgono solo fino alla chiusura. Riavvia TextPier per riprovare.",
   "notification_sound": "Suono delle notifiche",
   "sound_windows_default": "Predefinito di Windows",
   "sound_message": "Messaggio",

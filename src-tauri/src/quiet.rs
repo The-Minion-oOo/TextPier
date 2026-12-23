@@ -61,9 +61,17 @@ fn local_time_zone() -> TimeZone {
     TimeZone::system()
 }
 
+// A pause or mute until tomorrow lasts at most 32 hours, plus any clock change.
+const LONGEST_PAUSE: i64 = 36 * 3_600;
+
+// An end further away was saved while the PC clock was wrong.
+pub fn is_active_until(now: i64, end: i64) -> bool {
+    end > now && end.saturating_sub(now) <= LONGEST_PAUSE
+}
+
 pub fn active_pause(now: i64, paused_until: Option<i64>) -> Option<Timestamp> {
     let until = Timestamp::from_second(paused_until?).ok()?;
-    (until.as_second() > now).then_some(until)
+    is_active_until(now, until.as_second()).then_some(until)
 }
 
 pub fn quiet_until(
@@ -124,6 +132,22 @@ pub fn tomorrow_at_eight(now_local: &ZonedDateTime) -> Option<i64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ignores_ends_saved_while_the_clock_was_wrong() -> Result<(), jiff::Error> {
+        let midnight = "2026-10-24T00:00:00+02:00[Europe/Berlin]".parse::<ZonedDateTime>()?;
+        let now = unix_seconds(midnight.timestamp());
+        for pause in [Pause::Hour, Pause::Tomorrow] {
+            let end = pause_end(&midnight, pause);
+            assert_eq!(active_pause(now, end).map(Timestamp::as_second), end);
+        }
+        for end in [now, now - 1, now + LONGEST_PAUSE + 1, i64::MAX] {
+            assert!(active_pause(now, Some(end)).is_none());
+            assert!(!is_active_until(now, end));
+        }
+        assert!(!is_active_until(i64::MIN, i64::MAX));
+        Ok(())
+    }
 
     #[test]
     fn starts_at_the_first_hour_and_ends_before_the_last_hour() -> Result<(), jiff::Error> {

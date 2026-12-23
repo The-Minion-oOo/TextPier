@@ -59,6 +59,8 @@
   "hello_settings_hint": "Uses Windows Hello on this PC",
   "hello_unlock": "Unlock TextPier",
   "hello_turned_off": "TextPier turned off its lock because Windows Hello is unavailable.",
+  "settings_recovered": "TextPier could not read some of its settings and reset them. Check your lock and notification choices in Settings. The previous file is saved as settings.json.bad.",
+  "settings_unreadable": "TextPier could not open its settings file. It is locked with previews off, and changes last only until you quit. Restart TextPier to try again.",
   "notification_sound": "Notification sound",
   "sound_windows_default": "Windows default",
   "sound_message": "Message",

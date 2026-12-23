@@ -147,6 +147,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if settings.new_mute_salt() {
         notify::clear_history(app.handle());
     }
+    let settings_problem = settings.problem();
     app.manage(settings);
     app.manage(accounts::Active::default());
     app.manage(placement::NormalState::default());
@@ -174,7 +175,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         mutes::start_cleanup(app.handle());
         thumbbar::start(app.handle());
     }
-    prepare_messages_window(&window);
+    prepare_messages_window(&window)?;
     let tray_ready = tray::install(&window).is_ok();
     if !tray_ready {
         log::warn!("Could not create the tray icon.");
@@ -194,18 +195,32 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if let Launch::Task(task) = launch {
         task.run(app.handle());
     }
+    if let Some(problem) = settings_problem {
+        let locale = locale::Locale::current();
+        tauri::async_runtime::spawn(async move {
+            rfd::AsyncMessageDialog::new()
+                .set_level(rfd::MessageLevel::Warning)
+                .set_title(locale.text("settings_title"))
+                .set_description(locale.text(problem.message()))
+                .show()
+                .await;
+        });
+    }
     if launch != Launch::Task(Task::CheckUpdates) {
         update::check(app.handle(), update::CheckMode::Automatic);
     }
     Ok(())
 }
 
-fn prepare_messages_window(window: &tauri::WebviewWindow) {
+fn prepare_messages_window(window: &tauri::WebviewWindow) -> std::io::Result<()> {
+    #[cfg(windows)]
+    nav::block_unreadable(window)?;
     find::install(window);
     zoom::apply_saved(window);
     window_frame::apply(window);
     tray::handle_close(window);
     placement::prepare(window);
+    Ok(())
 }
 
 fn create_messages_window(

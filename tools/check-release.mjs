@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createPublicKey, verify } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -92,6 +92,29 @@ export function updateNotes(changelog, tag) {
     throw new Error('Add at least one change under ' + tag + ' in CHANGELOG.md.');
   }
   return bullets.join('\n');
+}
+
+// Check a Tauri updater signature: a base64 minisign file that also signs the app version.
+export function verifyUpdaterSignature(setup, signature, publicKey, version) {
+  const lines = (text) => Buffer.from(text.trim(), 'base64').toString('utf8').split(/\r?\n/);
+  const key = Buffer.from(lines(publicKey)[1] ?? '', 'base64');
+  const [, encoded, comment, global] = lines(signature);
+  const signed = Buffer.from(encoded ?? '', 'base64');
+  const trusted = comment?.match(/^trusted comment: (.*)$/)?.[1];
+  if (key.length !== 42 || signed.length !== 74 || trusted === undefined ||
+      signed.toString('latin1', 0, 2) !== 'ED' || !signed.subarray(2, 10).equals(key.subarray(2, 10))) {
+    return false;
+  }
+  const ed25519 = createPublicKey({
+    key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), key.subarray(10)]),
+    format: 'der',
+    type: 'spki',
+  });
+  const digest = createHash('blake2b512').update(setup).digest();
+  return verify(null, digest, ed25519, signed.subarray(10)) &&
+    verify(null, Buffer.concat([signed.subarray(10), Buffer.from(trusted)]), ed25519,
+      Buffer.from(global ?? '', 'base64')) &&
+    trusted.split('\t').includes('version:' + version);
 }
 
 export function updateManifest(tag, changelog, readSignature, publishedAt) {
@@ -235,12 +258,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       console.log(updateNotes(read('CHANGELOG.md'), tag));
     } else if (argument === '--write-update-manifest') {
       if (!assetDirectory) throw new Error('Supply the directory holding the installers.');
+      const { pubkey } = JSON.parse(read('src-tauri/tauri.conf.json')).plugins.updater;
       const manifest = updateManifest(tag, read('CHANGELOG.md'), (setup) => {
-        if (!existsSync(path.join(assetDirectory, setup))) {
+        const file = path.join(assetDirectory, setup);
+        if (!existsSync(file)) {
           throw new Error('The update setup is missing for ' + setup + '.');
         }
-        const signature = path.join(assetDirectory, setup + '.sig');
-        return existsSync(signature) ? readFileSync(signature, 'utf8') : undefined;
+        if (!existsSync(file + '.sig')) return undefined;
+        const signature = readFileSync(file + '.sig', 'utf8');
+        if (!verifyUpdaterSignature(readFileSync(file), signature, pubkey, tag.slice(1))) {
+          throw new Error('The updater signature does not match ' + setup + '.');
+        }
+        return signature;
       }, new Date().toISOString());
       writeFileSync(path.join(assetDirectory, 'latest.json'), JSON.stringify(manifest, null, 2) + '\n');
     } else if (argument === '--write-scoop-manifest') {

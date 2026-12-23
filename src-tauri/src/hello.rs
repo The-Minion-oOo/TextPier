@@ -39,6 +39,10 @@ impl Mode {
     }
 }
 
+// Time since Windows started, including time asleep.
+#[cfg(any(windows, test))]
+type Moment = std::time::Duration;
+
 #[derive(Clone, Copy)]
 pub enum Status {
     Checking,
@@ -49,9 +53,9 @@ pub enum Status {
 
 #[cfg(any(windows, test))]
 mod gate {
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
 
-    use super::Mode;
+    use super::{Mode, Moment};
 
     #[derive(Debug, Eq, PartialEq)]
     pub enum Open {
@@ -64,34 +68,39 @@ mod gate {
         pub mode: Mode,
         pub locked: bool,
         session_locked: bool,
-        hidden_since: Option<Instant>,
-        verified_at: Option<Instant>,
+        hidden_since: Option<Moment>,
+        verified_at: Option<Moment>,
+        observed_at: Moment,
         attempt: Option<u64>,
         next_attempt: u64,
     }
 
     impl Gate {
-        pub fn new(mode: Mode, now: Instant) -> Self {
+        pub fn new(mode: Mode, now: Moment) -> Self {
             Self {
                 mode,
                 locked: mode.enabled(),
                 session_locked: false,
                 hidden_since: Some(now),
                 verified_at: None,
+                observed_at: now,
                 attempt: None,
                 next_attempt: 0,
             }
         }
 
-        pub fn set_mode(&mut self, mode: Mode, now: Instant) {
+        pub fn set_mode(&mut self, mode: Mode, now: Moment) {
             self.mode = mode;
+            self.observed_at = now;
             self.locked = mode == Mode::EveryOpen && self.hidden_since.is_some();
             self.attempt = None;
             self.verified_at = mode.enabled().then_some(now);
             self.hidden_since = self.hidden_since.map(|_| now);
         }
 
-        pub fn observe(&mut self, now: Instant, hidden: bool, idle: Duration) {
+        pub fn observe(&mut self, now: Moment, hidden: bool, idle: Duration) {
+            let unobserved = now.saturating_sub(self.observed_at);
+            self.observed_at = now;
             if hidden {
                 self.hidden_since.get_or_insert(now);
                 self.locked |= self.mode == Mode::EveryOpen;
@@ -101,13 +110,16 @@ mod gate {
             if let Some(limit) = self.mode.away_limit() {
                 let hidden_for = self
                     .hidden_since
-                    .map_or(Duration::ZERO, |since| now - since);
-                let idle = self.verified_at.map_or(idle, |since| idle.min(now - since));
-                self.locked |= hidden_for >= limit || idle >= limit;
+                    .map_or(Duration::ZERO, |since| now.saturating_sub(since));
+                let idle = self
+                    .verified_at
+                    .map_or(idle, |since| idle.min(now.saturating_sub(since)));
+                // The input that wakes the PC resets the idle time from before sleep.
+                self.locked |= hidden_for >= limit || idle >= limit || unobserved >= limit;
             }
         }
 
-        pub fn open(&mut self, now: Instant, hidden: bool, idle: Duration) -> Open {
+        pub fn open(&mut self, now: Moment, hidden: bool, idle: Duration) -> Open {
             self.observe(now, hidden, idle);
             if self.session_locked || self.attempt.is_some() {
                 return Open::Wait;
@@ -121,11 +133,12 @@ mod gate {
             Open::Verify(self.next_attempt)
         }
 
-        pub fn complete(&mut self, attempt: u64, verified: bool, now: Instant) -> bool {
+        pub fn complete(&mut self, attempt: u64, verified: bool, now: Moment) -> bool {
             if !self.finish_attempt(attempt, verified) {
                 return false;
             }
             self.verified_at = Some(now);
+            self.observed_at = now;
             self.hidden_since = None;
             self.locked = false;
             true
@@ -150,7 +163,7 @@ mod gate {
             visible && !self.locked && !self.session_locked && self.attempt.is_none()
         }
 
-        pub fn reset_window(&mut self, now: Instant) {
+        pub fn reset_window(&mut self, now: Moment) {
             *self = Self {
                 next_attempt: self.next_attempt,
                 session_locked: self.session_locked,
@@ -163,9 +176,11 @@ mod gate {
     mod tests {
         use super::*;
 
+        const NOW: Moment = Moment::from_secs(10_000);
+
         #[test]
         fn new_and_recreated_windows_verify_in_every_enabled_mode() {
-            let now = Instant::now();
+            let now = NOW;
             for (_, _, mode) in Mode::CHOICES {
                 let mut gate = Gate::new(mode, now);
                 assert_eq!(gate.allows_window_mode(true), !mode.enabled());
@@ -185,7 +200,7 @@ mod gate {
 
         #[test]
         fn startup_waits_for_success_and_retries_after_cancel() {
-            let now = Instant::now();
+            let now = NOW;
             let mut gate = Gate::new(Mode::Startup, now);
             assert_eq!(gate.open(now, true, Duration::ZERO), Open::Verify(1));
             assert_eq!(gate.open(now, true, Duration::ZERO), Open::Wait);
@@ -198,7 +213,7 @@ mod gate {
 
         #[test]
         fn away_modes_lock_at_either_threshold() {
-            let now = Instant::now();
+            let now = NOW;
             for (mode, secs) in [(Mode::AwayFive, 300), (Mode::AwayFifteen, 900)] {
                 let limit = Duration::from_secs(secs);
                 let mut hidden = Gate::new(mode, now);
@@ -229,7 +244,7 @@ mod gate {
 
         #[test]
         fn every_open_locks_when_hidden_and_ignores_a_stale_windows_result() {
-            let now = Instant::now();
+            let now = NOW;
             let mut gate = Gate::new(Mode::EveryOpen, now);
             assert_eq!(gate.open(now, true, Duration::ZERO), Open::Verify(1));
             gate.session_changed(true);
@@ -243,8 +258,30 @@ mod gate {
         }
 
         #[test]
+        fn away_modes_lock_after_a_gap_that_hides_the_idle_time() {
+            let now = NOW;
+            for (mode, secs) in [(Mode::AwayFive, 300), (Mode::AwayFifteen, 900)] {
+                let limit = Duration::from_secs(secs);
+                let mut gate = Gate::new(mode, now);
+                assert_eq!(gate.open(now, true, Duration::ZERO), Open::Verify(1));
+                assert!(gate.complete(1, true, now));
+                gate.observe(now, false, Duration::ZERO);
+                let before = now + limit - Duration::from_secs(1);
+                gate.observe(before, false, Duration::ZERO);
+                assert!(!gate.locked);
+                gate.observe(before + limit, false, Duration::ZERO);
+                assert!(gate.locked);
+            }
+            let mut startup = Gate::new(Mode::Startup, now);
+            assert_eq!(startup.open(now, true, Duration::ZERO), Open::Verify(1));
+            assert!(startup.complete(1, true, now));
+            startup.observe(now + Duration::from_secs(3_600), false, Duration::ZERO);
+            assert!(!startup.locked);
+        }
+
+        #[test]
         fn choosing_off_after_unlock_leaves_future_opens_ungated() {
-            let now = Instant::now();
+            let now = NOW;
             let mut gate = Gate::new(Mode::Off, now);
             assert_eq!(gate.open(now, true, Duration::from_secs(900)), Open::Show);
             gate.observe(now, false, Duration::ZERO);
@@ -259,8 +296,9 @@ mod gate {
 
 #[cfg(windows)]
 pub use native::{
-    allows_window_mode, check_find, check_open, observe_hidden, open_settings, option,
-    reset_second, select, session_changed, settings_access_allowed, start, toggle_second_account,
+    allows_window_mode, check_find, check_open, is_locked, observe_hidden, open_settings, option,
+    reset_second, select, session_changed, settings_access_allowed, settings_closed, start,
+    toggle_second_account,
 };
 
 #[cfg(not(windows))]
@@ -301,6 +339,9 @@ pub fn settings_access_allowed(_: &AppHandle) -> bool {
 }
 
 #[cfg(not(windows))]
+pub fn settings_closed(_: &AppHandle) {}
+
+#[cfg(not(windows))]
 pub fn option(_: &AppHandle) -> Status {
     Status::Unavailable
 }
@@ -310,10 +351,7 @@ pub fn select(_: &AppHandle, _: Mode) {}
 
 #[cfg(windows)]
 mod native {
-    use std::{
-        sync::Mutex,
-        time::{Duration, Instant},
-    };
+    use std::{sync::Mutex, time::Duration};
 
     use tauri::Manager;
     use windows::{
@@ -325,12 +363,12 @@ mod native {
     };
     use windows_future::IAsyncOperation;
     use windows_sys::Win32::{
-        System::SystemInformation::GetTickCount,
+        System::SystemInformation::{GetTickCount, GetTickCount64},
         UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
     };
 
     use super::{
-        AppHandle, Mode, Status, WebviewWindow,
+        AppHandle, Mode, Moment, Status, WebviewWindow,
         gate::{Gate, Open},
     };
     use crate::{
@@ -349,18 +387,20 @@ mod native {
         gates: [Gate; 2],
         availability: Status,
         session_locked: bool,
-        settings_allowed: bool,
+        settings_allowed_at: Option<Moment>,
+        away_checked_at: Moment,
         waiting_for_availability: Option<Destination>,
         verifying: Option<(Account, u64)>,
     }
 
     impl Runtime {
-        fn new(mode: Mode, now: Instant) -> Self {
+        fn new(mode: Mode, now: Moment) -> Self {
             Self {
                 gates: [Gate::new(mode, now), Gate::new(mode, now)],
                 availability: Status::Checking,
                 session_locked: false,
-                settings_allowed: false,
+                settings_allowed_at: None,
+                away_checked_at: now,
                 waiting_for_availability: None,
                 verifying: None,
             }
@@ -379,18 +419,43 @@ mod native {
             let was_locked = gate.locked;
             let result = change(gate);
             let close_settings =
-                !was_locked && gate.locked && std::mem::take(&mut self.settings_allowed);
+                !was_locked && gate.locked && self.settings_allowed_at.take().is_some();
             (result, close_settings)
         }
 
+        fn allow_settings(&mut self, allowed: bool, now: Moment) {
+            self.settings_allowed_at = allowed.then_some(now);
+            self.away_checked_at = now;
+        }
+
+        // An account that is already locked cannot close Settings by locking again.
+        fn expire_settings(&mut self, now: Moment, idle: Duration) -> bool {
+            let unchecked = now.saturating_sub(self.away_checked_at);
+            self.away_checked_at = now;
+            let expired = self
+                .settings_allowed_at
+                .zip(self.mode().away_limit())
+                .is_some_and(|(allowed_at, limit)| {
+                    unchecked >= limit || idle.min(now.saturating_sub(allowed_at)) >= limit
+                });
+            if expired {
+                self.settings_allowed_at = None;
+            }
+            expired
+        }
+
         fn set_mode(&mut self, mode: Mode, second_exists: bool) -> bool {
-            let now = Instant::now();
+            let now = uptime();
+            self.away_checked_at = now;
             let (_, close_main) = self.change_gate(Account::Main, |gate| gate.set_mode(mode, now));
             let close_second = if second_exists {
                 self.change_gate(Account::Second, |gate| gate.set_mode(mode, now))
                     .1
             } else {
-                self.gates[Account::Second.index()].set_mode(mode, now);
+                // The next second account window starts locked in every enabled mode.
+                let gate = &mut self.gates[Account::Second.index()];
+                gate.mode = mode;
+                gate.reset_window(now);
                 false
             };
             self.verifying = None;
@@ -416,12 +481,13 @@ mod native {
             let gate = &mut self.gates[account.index()];
             match destination {
                 Destination::Messages(_) | Destination::Find(_) => {
-                    gate.complete(attempt, verified, Instant::now())
+                    gate.complete(attempt, verified, uptime())
                 }
                 Destination::Settings => {
                     // The Settings check leaves each account's next open protected.
-                    self.settings_allowed = gate.finish_attempt(attempt, verified);
-                    self.settings_allowed
+                    let allowed = gate.finish_attempt(attempt, verified);
+                    self.allow_settings(allowed, uptime());
+                    allowed
                 }
                 Destination::ToggleSecond => gate.finish_attempt(attempt, verified),
             }
@@ -434,7 +500,7 @@ mod native {
             return;
         };
         let mode = settings.hello_lock();
-        app.manage(Mutex::new(Runtime::new(mode, Instant::now())));
+        app.manage(Mutex::new(Runtime::new(mode, uptime())));
         if mode.enabled() {
             notify::clear_history(app);
         }
@@ -589,6 +655,11 @@ mod native {
         !matches!(window.is_visible(), Ok(true)) || !matches!(window.is_minimized(), Ok(false))
     }
 
+    fn uptime() -> Moment {
+        // Windows includes sleep and hibernation in this count.
+        Duration::from_millis(unsafe { GetTickCount64() })
+    }
+
     fn idle() -> Duration {
         let mut input = LASTINPUTINFO {
             cbSize: size_of::<LASTINPUTINFO>() as u32,
@@ -609,7 +680,7 @@ mod native {
             Account::from_label(window.label()),
         ) && state.lock().is_ok_and(|mut runtime| {
             runtime
-                .change_gate(account, |gate| gate.observe(Instant::now(), true, idle()))
+                .change_gate(account, |gate| gate.observe(uptime(), true, idle()))
                 .1
         }) {
             crate::settings_window::close(window.app_handle());
@@ -620,7 +691,7 @@ mod native {
         let second_exists = Account::Second.window(app).is_some();
         let close_settings = app.try_state::<Mutex<Runtime>>().is_some_and(|state| {
             state.lock().is_ok_and(|mut runtime| {
-                runtime.gates[Account::Second.index()].reset_window(Instant::now());
+                runtime.gates[Account::Second.index()].reset_window(uptime());
                 if runtime
                     .verifying
                     .is_some_and(|(account, _)| account == Account::Second)
@@ -635,7 +706,7 @@ mod native {
                 }
                 second_exists
                     && runtime.gates[Account::Second.index()].locked
-                    && std::mem::take(&mut runtime.settings_allowed)
+                    && runtime.settings_allowed_at.take().is_some()
             })
         });
         if close_settings {
@@ -647,8 +718,14 @@ mod native {
         let Some(state) = app.try_state::<Mutex<Runtime>>() else {
             return;
         };
-        let now = Instant::now();
+        let now = uptime();
         let idle = idle();
+        if state
+            .lock()
+            .is_ok_and(|mut runtime| runtime.expire_settings(now, idle))
+        {
+            crate::settings_window::close(app);
+        }
         for account in Account::ALL {
             let Some(window) = account.window(app) else {
                 continue;
@@ -681,7 +758,7 @@ mod native {
                 gate.session_changed(block_open);
             }
             if locked {
-                runtime.settings_allowed = false;
+                runtime.settings_allowed_at = None;
                 runtime.waiting_for_availability = None;
                 runtime.verifying = None;
             }
@@ -694,10 +771,30 @@ mod native {
     pub fn settings_access_allowed(app: &AppHandle) -> bool {
         hide_when_away(app);
         app.try_state::<Mutex<Runtime>>().is_some_and(|state| {
-            state
-                .lock()
-                .is_ok_and(|runtime| runtime.settings_allowed && !runtime.session_locked)
+            state.lock().is_ok_and(|runtime| {
+                runtime.settings_allowed_at.is_some() && !runtime.session_locked
+            })
         })
+    }
+
+    pub fn settings_closed(app: &AppHandle) {
+        if let Some(state) = app.try_state::<Mutex<Runtime>>()
+            && let Ok(mut runtime) = state.lock()
+        {
+            runtime.settings_allowed_at = None;
+        }
+    }
+
+    pub fn is_locked(window: &WebviewWindow) -> bool {
+        let (Some(account), Some(state)) = (
+            Account::from_label(window.label()),
+            window.try_state::<Mutex<Runtime>>(),
+        ) else {
+            return true;
+        };
+        state
+            .lock()
+            .map_or(true, |runtime| runtime.gates[account.index()].locked)
     }
 
     pub fn open_settings(app: &AppHandle) {
@@ -752,7 +849,7 @@ mod native {
                 .map(|window| (Account::Second, window))
         };
         if matches!(destination, Destination::Settings) {
-            runtime.settings_allowed = owner.is_none();
+            runtime.allow_settings(owner.is_none(), uptime());
         }
         drop(runtime);
         if let Some((account, window)) = owner {
@@ -791,7 +888,7 @@ mod native {
         }
         let is_hidden = hidden(window);
         let (action, close_settings) =
-            runtime.change_gate(account, |gate| gate.open(Instant::now(), is_hidden, idle()));
+            runtime.change_gate(account, |gate| gate.open(uptime(), is_hidden, idle()));
         if let Open::Verify(attempt) = action {
             runtime.verifying = Some((account, attempt));
         }
@@ -881,9 +978,9 @@ mod native {
 
         #[test]
         fn revokes_settings_when_either_account_newly_locks() {
-            use super::{Account, Duration, Instant, Mode, Runtime};
+            use super::{Account, Duration, Mode, Runtime, uptime};
 
-            let now = Instant::now();
+            let now = uptime();
             let delay = Duration::from_secs(300);
             for (account, mode, hidden, idle) in [
                 (Account::Main, Mode::EveryOpen, true, Duration::ZERO),
@@ -903,21 +1000,61 @@ mod native {
                             .1
                     );
                 }
-                runtime.settings_allowed = true;
+                runtime.allow_settings(true, now);
 
                 let (_, close) = runtime.change_gate(account, |gate| {
                     gate.observe(now + delay + Duration::from_secs(1), hidden, idle);
                 });
                 assert!(close);
-                assert!(!runtime.settings_allowed);
+                assert!(runtime.settings_allowed_at.is_none());
+            }
+        }
+
+        #[test]
+        fn away_modes_close_settings_while_the_account_stays_locked() {
+            use super::{Account, Duration, Mode, Moment, Runtime};
+
+            let start = Moment::from_secs(10_000);
+            let second = Duration::from_secs(1);
+            for (mode, limit) in [(Mode::AwayFive, 300), (Mode::AwayFifteen, 900)] {
+                let limit = Duration::from_secs(limit);
+                let mut runtime = Runtime::new(mode, start);
+                assert!(runtime.gates[Account::Main.index()].locked);
+                runtime.allow_settings(true, start);
+                // Idle time from before the check does not count.
+                assert!(!runtime.expire_settings(start, limit));
+                assert!(!runtime.expire_settings(start + limit - second, limit));
+                assert!(runtime.settings_allowed_at.is_some());
+                assert!(runtime.expire_settings(start + limit, limit));
+                assert!(runtime.settings_allowed_at.is_none());
+
+                runtime.allow_settings(true, start);
+                assert!(runtime.expire_settings(start + limit, Duration::ZERO));
+            }
+            let mut runtime = Runtime::new(Mode::EveryOpen, start);
+            runtime.allow_settings(true, start);
+            let later = Duration::from_secs(3_600);
+            assert!(!runtime.expire_settings(start + later, later));
+        }
+
+        #[test]
+        fn a_mode_change_locks_the_next_second_account_window() {
+            use super::{Account, Mode, Runtime, uptime};
+
+            for (_, _, mode) in Mode::CHOICES {
+                let mut runtime = Runtime::new(Mode::Off, uptime());
+                runtime.set_mode(mode, false);
+                let gate = &runtime.gates[Account::Second.index()];
+                assert_eq!(gate.locked, mode.enabled());
+                assert_eq!(gate.mode, mode);
             }
         }
 
         #[test]
         fn successful_settings_verification_leaves_messages_gated() {
-            use super::{Account, Destination, Duration, Instant, Mode, Open, Runtime};
+            use super::{Account, Destination, Duration, Mode, Open, Runtime, uptime};
 
-            let now = Instant::now();
+            let now = uptime();
             let mut runtime = Runtime::new(Mode::EveryOpen, now);
             let (Open::Verify(attempt), _) =
                 runtime.change_gate(Account::Main, |gate| gate.open(now, true, Duration::ZERO))
@@ -926,7 +1063,7 @@ mod native {
             };
             runtime.verifying = Some((Account::Main, attempt));
             assert!(runtime.finish(Account::Main, attempt, true, Destination::Settings));
-            assert!(runtime.settings_allowed);
+            assert!(runtime.settings_allowed_at.is_some());
             assert!(runtime.gates[Account::Main.index()].locked);
         }
 

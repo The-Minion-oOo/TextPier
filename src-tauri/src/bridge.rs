@@ -118,34 +118,43 @@ pub fn notify(
         return;
     }
     let sender = clean_text(&title, MAX_TITLE, false);
-    let tag = settings.sender_tag(account, &sender);
-    let muted = tag
-        .as_ref()
-        .is_some_and(|key| settings.is_sender_muted(key, quiet::unix_seconds(Timestamp::now())));
+    let tag = settings.sender_tag(account, &title);
+    let muted =
+        settings.is_conversation_muted(account, &title, quiet::unix_seconds(Timestamp::now()));
     let app = window.app_handle();
     let now = Instant::now();
     if !muted && !take_notification_slot(app, now) {
         return;
     }
 
-    // A muted page notification still accounts for its unread rise.
-    #[cfg(windows)]
-    crate::unread_fallback::record_page_toast(app, account, now);
-    if muted {
+    if !muted && !show_page_toast(app, &settings, account, tag, &sender, &body) {
         return;
     }
+    // A muted or accepted notification accounts for its unread rise.
+    #[cfg(windows)]
+    crate::unread_fallback::record_page_toast(app, account, now);
+}
+
+fn show_page_toast(
+    app: &AppHandle,
+    settings: &SettingsStore,
+    account: Account,
+    tag: Option<String>,
+    sender: &str,
+    body: &str,
+) -> bool {
     let show_previews = settings.show_message_previews();
-    let (title, body) = notification_text(Locale::current(), &sender, &body, show_previews);
-    let code = notify::notification_code(&body, show_previews);
+    let (title, body) = notification_text(Locale::current(), sender, body, show_previews);
+    let codes = notify::notification_codes(&body, show_previews);
     notify::show(
         app,
         account,
         tag,
         title,
         &body,
-        code,
+        codes,
         show_previews && !sender.is_empty(),
-    );
+    )
 }
 
 pub(crate) fn allows_notification(window: &WebviewWindow, settings: &SettingsStore) -> bool {
@@ -189,6 +198,9 @@ pub(crate) fn clean_text(input: &str, limit: usize, allow_newline: bool) -> Stri
                     | '\u{2066}'..='\u{2069}'
                     | '\u{061c}'
                     | '\u{feff}'
+                    // XML does not allow these two, so Windows would reject the toast.
+                    | '\u{fffe}'
+                    | '\u{ffff}'
             )
     };
     let mut chars = input

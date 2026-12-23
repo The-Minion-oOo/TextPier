@@ -2,6 +2,15 @@
 
 ## Next release
 
+- Block malformed web addresses that skipped the allowed site check.
+- Keep Windows Hello lock settings when the settings file is damaged.
+- Close Settings after the chosen time away, even if messages stay locked.
+- Count time asleep toward the 5 and 15 minute lock.
+- Hide every likely one-time code in a notification.
+- Clear a copied code when an update installs.
+- Mute long group names separately when they start the same way.
+- Fix update checks and pauses after the PC clock was wrong.
+
 ## v0.5.6 — 2026-12-18
 
 - Use Jiff to calculate quiet hours and mute expiry in the local time zone.

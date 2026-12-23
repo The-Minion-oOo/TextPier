@@ -573,6 +573,10 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             }
         })
         .build()?;
+    #[cfg(windows)]
+    crate::nav::block_unreadable(&window).inspect_err(|_| {
+        let _ = window.destroy();
+    })?;
     if local_window::center_on_main_monitor(app, &window).is_err() {
         let _ = window.center();
     }
@@ -583,6 +587,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     window.on_window_event(move |event| match event {
         WindowEvent::ThemeChanged(_) => window_frame::apply(&themed),
         WindowEvent::Focused(true) => refresh(themed.app_handle()),
+        WindowEvent::Destroyed => hello::settings_closed(themed.app_handle()),
         _ => {}
     });
     show(window)
