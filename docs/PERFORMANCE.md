@@ -15,12 +15,16 @@ fresh profile. Edge stays minimized for 60 seconds. Each workflow run keeps
 the middle TextPier result from three trials and the Edge result from that
 same trial. The v0.5.4 ARM64 row uses the median of two follow-up workflow
 runs. The v0.5.5 rows use medians from three workflow runs per
-architecture. The v0.5.6 rows also use three runs per architecture. I ran v0.5.5 on the same day for comparison. MB means 1,000,000 bytes.
+architecture. The v0.5.6 rows also use three runs per architecture. I ran v0.5.5 on the same day for comparison.
+The v0.5.7 rows use three runs per architecture, with v0.5.6 measured again on
+the same day. MB means 1,000,000 bytes.
 
 <!-- memory-table:start -->
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.5.7 | x64 | win25-vs2026 | 96.4 | 89.5 | 8 | 4.14 | 17 | 109.9 |
+| v0.5.7 | arm64 | win11-vs2026-arm64 | 85.2 | 83.5 | 8 | 3.69 | 14.48 | 94.9 |
 | v0.5.6 | x64 | win25-vs2026 | 97.3 | 97.4 | 8 | 4.12 | 16.9 | 111.6 |
 | v0.5.6 | arm64 | win11-vs2026-arm64 | 84.1 | 84.3 | 8 | 3.68 | 14.44 | 106.5 |
 | v0.5.5 | x64 | win25-vs2026 | 94 | 91 | 8 | 4.05 | 16.8 | 109.5 |

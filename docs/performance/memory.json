@@ -1,5 +1,84 @@
 [
   {
+    "version": "v0.5.7",
+    "measurements": [
+      {
+        "architecture": "x64",
+        "runnerImage": "win25-vs2026",
+        "source": "clean install, signed out",
+        "setupMB": 4.14,
+        "installedMB": 17,
+        "textpier": {
+          "engineVersion": "158.0.4370.61",
+          "open": {
+            "totalMB": 96.4,
+            "appMB": 3.3,
+            "childMB": 93.2,
+            "processes": 8
+          },
+          "background": {
+            "totalMB": 89.5,
+            "appMB": 3.1,
+            "childMB": 86.3,
+            "processes": 8
+          }
+        },
+        "edge": {
+          "engineVersion": "159.0.4402.55",
+          "open": {
+            "totalMB": 109.9,
+            "appMB": 40.8,
+            "childMB": 68.5,
+            "processes": 9
+          },
+          "background": {
+            "totalMB": 79.2,
+            "appMB": 29.8,
+            "childMB": 48,
+            "processes": 9
+          }
+        }
+      },
+      {
+        "architecture": "arm64",
+        "runnerImage": "win11-vs2026-arm64",
+        "source": "clean install, signed out",
+        "setupMB": 3.69,
+        "installedMB": 14.48,
+        "textpier": {
+          "engineVersion": "159.0.4402.55",
+          "open": {
+            "totalMB": 85.2,
+            "appMB": 3.5,
+            "childMB": 81.7,
+            "processes": 8
+          },
+          "background": {
+            "totalMB": 83.5,
+            "appMB": 3.5,
+            "childMB": 80,
+            "processes": 8
+          }
+        },
+        "edge": {
+          "engineVersion": "159.0.4402.55",
+          "open": {
+            "totalMB": 94.9,
+            "appMB": 31.5,
+            "childMB": 63.4,
+            "processes": 9
+          },
+          "background": {
+            "totalMB": 78.1,
+            "appMB": 29.4,
+            "childMB": 48.7,
+            "processes": 9
+          }
+        }
+      }
+    ]
+  },
+  {
     "version": "v0.5.6",
     "measurements": [
       {
