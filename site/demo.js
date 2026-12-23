@@ -654,3 +654,18 @@ for (const row of document.querySelectorAll('[data-demo]')) {
   for (const element of row.querySelectorAll('[data-demo-static]')) element.hidden = true;
   for (const element of row.querySelectorAll('[data-demo-live]')) element.hidden = false;
 }
+
+for (const button of document.querySelectorAll('[data-copy-command]')) {
+  const command = document.getElementById(button.dataset.copyCommand);
+  const status = button.nextElementSibling;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      status.textContent = 'Copied. Replace VERSION with the version you downloaded.';
+    } catch {
+      getSelection().selectAllChildren(command);
+      status.textContent = 'Press Ctrl+C to copy the selected command.';
+    }
+  });
+  button.hidden = false;
+}
