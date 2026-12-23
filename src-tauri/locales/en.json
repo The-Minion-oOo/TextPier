@@ -55,6 +55,7 @@
   "hello_away_fifteen": "After 15 minutes away",
   "hello_every_open": "Every time the window opens",
   "hello_previews": "Hides notification previews while enabled",
+  "previews_locked": "Off while the Windows Hello lock is on",
   "hello_unlock_to_change": "Unlock TextPier to change the lock",
   "hello_settings_hint": "Uses Windows Hello on this PC",
   "hello_unlock": "Unlock TextPier",

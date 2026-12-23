@@ -378,8 +378,9 @@
                   <label class="demo-setting">
                       <span data-label="previews">Show message previews</span>
                       <span class="demo-checkmark" aria-label="Off" role="img" data-demo-static></span>
-                      <input type="checkbox" data-demo-live data-setting data-show-previews checked hidden>
+                      <input type="checkbox" data-demo-live data-setting data-show-previews aria-describedby="demo-previews-locked" checked hidden>
                     </label>
+                  <p id="demo-previews-locked" data-label="previews_locked" data-previews-locked>Off while the Windows Hello lock is on</p>
                   <label class="demo-setting">
                       <span data-label="notification_sound">Notification sound</span>
                       <span class="demo-faux-select" data-demo-static aria-hidden="true">Windows default</span>
@@ -456,6 +457,10 @@
                         <option>Ctrl+Alt+T</option>
                       </select>
                     </label>
+                  <div class="demo-tip">
+                    <strong>Find in conversation</strong>
+                    <p data-label="find_hint">Press Ctrl+F to find text. Use Enter for the next match and Shift+Enter for the previous match, or use the arrows in the find bar.</p>
+                  </div>
                 </div>
                 <div class="demo-setting-card" role="group" aria-labelledby="demo-privacy">
                   <h4 id="demo-privacy" data-label="settings_privacy">Privacy and security</h4>

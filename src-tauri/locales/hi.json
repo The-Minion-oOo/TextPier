@@ -55,6 +55,7 @@
   "hello_away_fifteen": "15 मिनट दूर रहने के बाद",
   "hello_every_open": "हर बार विंडो खोलने पर",
   "hello_previews": "लॉक चालू होने पर सूचनाओं की झलक छिपती है",
+  "previews_locked": "Windows Hello लॉक चालू रहने पर बंद",
   "hello_unlock_to_change": "लॉक बदलने के लिए TextPier अनलॉक करें",
   "hello_settings_hint": "इस पीसी पर Windows Hello का उपयोग करता है",
   "hello_unlock": "TextPier अनलॉक करें",

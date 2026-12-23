@@ -2,6 +2,11 @@
 
 ## Next release
 
+- Make buttons and lists in Settings easier to see, and match the About window colors.
+- Explain why message previews are off while the Windows Hello lock is on.
+- Give the Ctrl+F tip its own place in Settings.
+- Keep long choices readable in a narrow Settings window.
+
 ## v0.5.7 — 2026-12-23
 
 - Block malformed web addresses that skipped the allowed site check.

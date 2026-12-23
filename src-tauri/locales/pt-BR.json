@@ -55,6 +55,7 @@
   "hello_away_fifteen": "Após 15 minutos de ausência",
   "hello_every_open": "Sempre que a janela for aberta",
   "hello_previews": "Oculta as prévias das notificações enquanto está ativo",
+  "previews_locked": "Desativado enquanto o bloqueio com o Windows Hello está ativo",
   "hello_unlock_to_change": "Desbloqueie o TextPier para alterar o bloqueio",
   "hello_settings_hint": "Usa o Windows Hello neste PC",
   "hello_unlock": "Desbloquear o TextPier",

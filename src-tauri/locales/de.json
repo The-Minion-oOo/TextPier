@@ -55,6 +55,7 @@
   "hello_away_fifteen": "Nach 15 Minuten Abwesenheit",
   "hello_every_open": "Bei jedem Öffnen des Fensters",
   "hello_previews": "Blendet Vorschauen in Benachrichtigungen aus",
+  "previews_locked": "Aus, solange die Windows Hello-Sperre aktiv ist",
   "hello_unlock_to_change": "Sperre erst nach dem Entsperren ändern",
   "hello_settings_hint": "Verwendet Windows Hello auf diesem PC",
   "hello_unlock": "TextPier entsperren",
