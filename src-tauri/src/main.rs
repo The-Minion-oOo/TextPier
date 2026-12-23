@@ -200,7 +200,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         tauri::async_runtime::spawn(async move {
             rfd::AsyncMessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)
-                .set_title(locale.text("settings_title"))
+                .set_title(locale::APP_NAME)
                 .set_description(locale.text(problem.message()))
                 .show()
                 .await;

@@ -93,8 +93,12 @@ pub fn find_codes(body: &str) -> Codes {
         if candidates.is_empty() {
             continue;
         }
+        // Text can touch a date or time that follows the code, as in 10:30am.
+        let ends_with_code = candidates
+            .last()
+            .is_some_and(|(range, _)| range.end == token.len());
         if before.ends_with(|ch: char| ch.is_ascii_alphanumeric())
-            || after.starts_with(|ch: char| ch.is_ascii_alphanumeric())
+            || (ends_with_code && after.starts_with(|ch: char| ch.is_ascii_alphanumeric()))
             || after.trim_start().starts_with(['%', '％'])
             || non_code_prefix.is_match(before)
         {
@@ -119,11 +123,18 @@ pub fn find_codes(body: &str) -> Codes {
             }
         }
     }
+    // Two years are more likely a period than a choice of codes.
+    if codes.0.len() > 1 && codes.0.iter().all(|code| is_year(code)) {
+        codes.0.clear();
+    }
     codes
 }
 
 // Return each likely code in a number with its position.
 fn codes_in(token: &str) -> Vec<(Range<usize>, String)> {
+    if ends_with_month_or_day_and_year(token) {
+        return Vec::new();
+    }
     if let Some(code) = code_digits(token) {
         return vec![(0..token.len(), code)];
     }
@@ -136,7 +147,7 @@ fn codes_in(token: &str) -> Vec<(Range<usize>, String)> {
         && let Some(code) = code_digits(number)
     {
         // A year can also come before a time.
-        return if is_year(&code) {
+        return if is_year(&code) || ends_with_month_or_day_and_year(number) {
             Vec::new()
         } else {
             vec![(0..number.len(), code)]
@@ -145,13 +156,20 @@ fn codes_in(token: &str) -> Vec<(Range<usize>, String)> {
     let mut start = 0;
     let mut codes = Vec::new();
     for part in before_date.unwrap_or(token).split(' ') {
-        if !(4..=8).contains(&part.len()) || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+        // Phone and card numbers use shorter groups.
+        if !(6..=8).contains(&part.len()) || !part.bytes().all(|byte| byte.is_ascii_digit()) {
             return Vec::new();
         }
         codes.push((start..start + part.len(), part.to_owned()));
         start += part.len() + 1;
     }
     codes
+}
+
+fn ends_with_month_or_day_and_year(number: &str) -> bool {
+    number
+        .rsplit_once([' ', '-'])
+        .is_some_and(|(start, year)| start.len() <= 2 && is_year(year))
 }
 
 fn is_year(digits: &str) -> bool {
@@ -240,6 +258,11 @@ mod tests {
                 "Your code: 482 915 10.12.2026",
                 "Your code: ••• ••• 10.12.2026",
             ),
+            ("Your OTP is 482915 10:30am", "Your OTP is •••••• 10:30am"),
+            (
+                "Your OTP is 482915 2026-12-10T14:30",
+                "Your OTP is •••••• 2026-12-10T14:30",
+            ),
         ] {
             let codes = find_codes(text);
             assert_eq!(codes.copyable(), Some("482915"), "{text}");
@@ -247,6 +270,24 @@ mod tests {
         }
         let expiry = "Your code 482915 expires Dec 5, 2026 14:30";
         assert_eq!(find_codes(expiry).copyable(), Some("482915"));
+    }
+
+    #[test]
+    fn phone_numbers_and_dates_leave_the_copy_button() {
+        for rest in [
+            ", if this was not you call us on 01632 960123",
+            ", for help message 98765 43210",
+            ", questions 1300 123456",
+            " is valid till Dec 05 2026 14:30",
+            " is valid till Dec 05 2026",
+        ] {
+            let text = format!("Your verification code 482915{rest}");
+            let codes = find_codes(&text);
+            assert_eq!(codes.copyable(), Some("482915"), "{text}");
+            assert_eq!(codes.mask(&text), text.replace("482915", "••••••"));
+        }
+        let years = "Please verify the 2024 and 2025 totals";
+        assert_eq!(find_codes(years).mask(years), years);
     }
 
     #[test]

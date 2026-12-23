@@ -169,7 +169,7 @@ impl Settings {
         let lock_saved = fields.contains_key("hello_lock");
         let previews_saved = fields.contains_key("show_message_previews");
         fields.retain(|key, value| parses_alone(key, value));
-        log::warn!("Reset {} unreadable settings.", saved - fields.len());
+        log::warn!("Unreadable settings reset: {}.", saved - fields.len());
         let lock_lost = lock_saved && !fields.contains_key("hello_lock");
         let previews_lost = previews_saved && !fields.contains_key("show_message_previews");
         let Ok(mut settings) = parse_fields(fields) else {
@@ -206,7 +206,7 @@ impl Settings {
     fn prune_mutes(&mut self, now: i64) -> bool {
         let previous = self.muted_senders.len();
         self.muted_senders
-            .retain(|tag, entry| mutes::valid_tag(tag) && entry.end().is_active(now));
+            .retain(|tag, entry| mutes::valid_tag(tag) && !entry.end().has_passed(now));
         self.muted_senders.len() != previous
     }
 }
@@ -224,8 +224,11 @@ impl SettingsStore {
         let path = directory.join("settings.json");
         let (mut settings, mut problem) = Settings::load(&path);
         // Copy the original first, so a failed save cannot lose it.
-        if problem.is_some() && fs::copy(&path, directory.join("settings.json.bad")).is_err() {
+        if problem == Some(LoadProblem::Recovered)
+            && fs::copy(&path, directory.join("settings.json.bad")).is_err()
+        {
             log::warn!("Could not keep a copy of the previous settings. Changes won't be saved.");
+            settings = Settings::protected();
             problem = Some(LoadProblem::Unreadable);
         }
         let can_save = problem != Some(LoadProblem::Unreadable);
@@ -348,7 +351,13 @@ impl SettingsStore {
         if settings.prune_mutes(now) {
             self.persist(&settings);
         }
-        settings.muted_senders.clone()
+        // Keep a mute that looks too long until the PC clock is right again.
+        settings
+            .muted_senders
+            .iter()
+            .filter(|(_, entry)| entry.end().is_active(now))
+            .map(|(tag, entry)| (tag.clone(), entry.clone()))
+            .collect()
     }
 
     pub fn unmute_sender(&self, tag: &str) {
@@ -797,6 +806,43 @@ mod tests {
         assert!(release.join().is_ok());
         assert_eq!(store.problem(), None);
         assert_eq!(store.hello_lock(), HelloMode::EveryOpen);
+        Ok(())
+    }
+
+    #[test]
+    fn a_failed_copy_uses_protected_settings_and_keeps_the_original() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let path = directory.path().join("settings.json");
+        let saved = r#"{"hello_lock":"off","text_size":"giant"}"#;
+        fs::write(&path, saved)?;
+        fs::create_dir(directory.path().join("settings.json.bad"))?;
+        let store = SettingsStore::open(directory.path().into());
+        assert_eq!(store.problem(), Some(LoadProblem::Unreadable));
+        assert_eq!(store.hello_lock(), HelloMode::Startup);
+        assert!(!store.show_message_previews());
+        store.set_hide_on_lock(false);
+        assert_eq!(fs::read_to_string(&path)?, saved);
+        Ok(())
+    }
+
+    #[test]
+    fn a_timed_mute_survives_a_clock_that_is_briefly_wrong() -> io::Result<()> {
+        use crate::mutes::End;
+        let directory = tempfile::tempdir()?;
+        let store = SettingsStore::open(directory.path().into());
+        let now = 1_800_000_000;
+        let tag = store
+            .sender_tag(Account::Main, "Example")
+            .expect("salt should be available");
+        let entry = MuteEntry::new(Account::Main, "Example", End::At(now + 28_800))
+            .ok_or_else(|| io::Error::other("Expected a mute entry."))?;
+        store.mute_sender(tag, entry, now);
+        assert!(!store.prune_mutes(1_000));
+        assert!(!store.is_conversation_muted(Account::Main, "Example", 1_000));
+        assert!(store.muted_conversations(1_000).is_empty());
+        assert!(store.is_conversation_muted(Account::Main, "Example", now));
+        assert_eq!(store.muted_conversations(now).len(), 1);
+        assert!(store.prune_mutes(now + 28_800));
         Ok(())
     }
 

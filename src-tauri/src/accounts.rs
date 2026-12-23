@@ -201,8 +201,12 @@ pub fn remove_second(app: &AppHandle) {
         let Ok(_change) = SECOND_CHANGE.try_lock() else {
             return;
         };
+        let Some(settings) = app.get_webview_window(crate::settings_window::WINDOW) else {
+            return;
+        };
         let locale = Locale::current();
         if rfd::MessageDialog::new()
+            .set_parent(&settings)
             .set_title(locale.text("remove_second"))
             .set_description(locale.text("remove_second_confirm"))
             .set_buttons(rfd::MessageButtons::OkCancel)
@@ -211,10 +215,7 @@ pub fn remove_second(app: &AppHandle) {
         {
             return;
         }
-        if !crate::hello::settings_access_allowed(&app) {
-            return;
-        }
-        if delete_second(&app).is_err() {
+        if !crate::hello::settings_access_allowed(&app) || delete_second(&app).is_err() {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)
                 .set_title(locale.text("remove_second"))

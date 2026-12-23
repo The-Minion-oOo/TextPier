@@ -55,6 +55,13 @@ pub enum End {
 }
 
 impl End {
+    pub fn has_passed(self, now: i64) -> bool {
+        match self {
+            Self::At(end) => end <= now || Timestamp::from_second(end).is_err(),
+            Self::Always => false,
+        }
+    }
+
     pub fn is_active(self, now: i64) -> bool {
         match self {
             Self::At(end) => {

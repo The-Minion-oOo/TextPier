@@ -66,8 +66,9 @@ the app.
   the key built into the app before running it.
 
 To remove the local profile and logs, quit TextPier from the tray and delete
-its local app data folder. Delete the settings file separately to clear your
-preferences and the last update check time. To revoke pairing, unpair the
+its local app data folder. Delete the settings file, and
+`settings.json.bad` if it exists, separately to clear your preferences and the
+last update check time. To revoke pairing, unpair the
 device from Google Messages.
 
 ## Google sign-in
