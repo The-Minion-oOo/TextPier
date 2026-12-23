@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: TextPier.TextPier
-PackageVersion: 0.5.7
+PackageVersion: 0.5.8
 PackageLocale: en-US
 Publisher: TextPier contributors
 PublisherUrl: https://github.com/The-Minion-oOo/TextPier
@@ -35,15 +35,11 @@ Tags:
   - windows-hello
   - web-client
 ReleaseNotes: |-
-  • Block malformed web addresses that skipped the allowed site check.
-  • Keep Windows Hello lock settings when the settings file is damaged.
-  • Close Settings after the chosen time away, even if messages stay locked.
-  • Count time asleep toward the 5 and 15 minute lock.
-  • Hide every likely one-time code in a notification.
-  • Clear a copied code when an update installs.
-  • Mute long group names separately when they start the same way.
-  • Fix update checks and pauses after the PC clock was wrong.
-ReleaseNotesUrl: https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.7
+  • Make buttons and lists in Settings easier to see, and match the About window colors.
+  • Explain why message previews are off while the Windows Hello lock is on.
+  • Give the Ctrl+F tip its own place in Settings.
+  • Keep long choices readable in a narrow Settings window.
+ReleaseNotesUrl: https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.8
 Documentations:
   - DocumentLabel: Install guide
     DocumentUrl: https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md
