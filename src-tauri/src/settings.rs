@@ -351,13 +351,8 @@ impl SettingsStore {
         if settings.prune_mutes(now) {
             self.persist(&settings);
         }
-        // Keep a mute that looks too long until the PC clock is right again.
-        settings
-            .muted_senders
-            .iter()
-            .filter(|(_, entry)| entry.end().is_active(now))
-            .map(|(tag, entry)| (tag.clone(), entry.clone()))
-            .collect()
+        // Include mutes saved with a wrong clock, so Settings can remove them.
+        settings.muted_senders.clone()
     }
 
     pub fn unmute_sender(&self, tag: &str) {
@@ -839,7 +834,7 @@ mod tests {
         store.mute_sender(tag, entry, now);
         assert!(!store.prune_mutes(1_000));
         assert!(!store.is_conversation_muted(Account::Main, "Example", 1_000));
-        assert!(store.muted_conversations(1_000).is_empty());
+        assert_eq!(store.muted_conversations(1_000).len(), 1);
         assert!(store.is_conversation_muted(Account::Main, "Example", now));
         assert_eq!(store.muted_conversations(now).len(), 1);
         assert!(store.prune_mutes(now + 28_800));
