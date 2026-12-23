@@ -80,6 +80,7 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   installers, portable ZIPs and Scoop. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/137).
 - **v0.5.0.** Settings, more mute choices, taskbar preview buttons, cache reload
   and an About shortcut to the log folder. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/151).
+- **v0.5.7.** Navigation, settings recovery, Windows Hello and one-time code fixes. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/231).
 - **v0.5.6.** Jiff for quiet hours and mute expiry, plus updates to Tauri, Serde and Tokio. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/225).
 - **v0.5.5.** Find in conversation and the TextPier logo in the update dialog. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/210).
 - **Later on Windows.** Authenticode signing and a winget package.
