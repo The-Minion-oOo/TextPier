@@ -49,15 +49,20 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.7](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.7)
+I published [TextPier v0.5.8](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.8)
 on 2026-12-23 (UTC). The public downloads match the draft and SHA256SUMS.txt.
 The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/51271920992).
-Both updater signatures match the setups, the embedded public key and v0.5.7.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/51294114534).
+Both updater signatures match the setups, the embedded public key and v0.5.8.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
 with WebView2.
 
-In a signed-out test build, a malformed address that opened in v0.5.6 stayed
+I checked the Settings and About pages in light and dark with sample data. I
+haven't installed v0.5.8 with my phone paired. The
+[v0.5.8 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/243)
+covers the update and the new Settings text.
+
+In a signed-out v0.5.7 test build, a malformed address that opened in v0.5.6 stayed
 blocked. A damaged setting showed the recovery message and kept the other
 settings.
 
