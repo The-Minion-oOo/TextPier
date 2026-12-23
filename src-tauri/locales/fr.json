@@ -55,6 +55,7 @@
   "hello_away_fifteen": "Après 15 minutes d’absence",
   "hello_every_open": "À chaque ouverture de la fenêtre",
   "hello_previews": "Masque les aperçus des notifications",
+  "previews_locked": "Désactivé tant que le verrouillage Windows Hello est actif",
   "hello_unlock_to_change": "Déverrouillez TextPier pour modifier le verrouillage",
   "hello_settings_hint": "Utilise Windows Hello sur ce PC",
   "hello_unlock": "Déverrouiller TextPier",

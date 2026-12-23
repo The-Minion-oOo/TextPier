@@ -997,31 +997,31 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .demo-frame .taskbar > .tb-app:not(.me) { display: grid; }
 
 .demo-settings {
-  --settings-bg: #f4f5f8;
-  --settings-text: #171b24;
+  --settings-bg: #f7f5f1;
+  --settings-text: #0f2a31;
   --settings-surface: #fff;
-  --settings-line: #e0e4ed;
-  --settings-muted: #4b5362;
-  --settings-accent: #205a9d;
+  --settings-line: #d8dddb;
+  --settings-muted: #55686e;
+  --settings-accent: #1a535f;
   max-width: 522px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .demo-settings {
-    --settings-bg: #171a20;
-    --settings-text: #eef0f4;
-    --settings-surface: #222730;
-    --settings-line: #3a414e;
-    --settings-muted: #b6becb;
-    --settings-accent: #9dcaff;
+    --settings-bg: #0c1214;
+    --settings-text: #eef2f2;
+    --settings-surface: #151e20;
+    --settings-line: #344347;
+    --settings-muted: #a5b4b7;
+    --settings-accent: #ffd096;
   }
 }
 :root[data-theme="dark"] .demo-settings {
-  --settings-bg: #171a20;
-  --settings-text: #eef0f4;
-  --settings-surface: #222730;
-  --settings-line: #3a414e;
-  --settings-muted: #b6becb;
-  --settings-accent: #9dcaff;
+  --settings-bg: #0c1214;
+  --settings-text: #eef2f2;
+  --settings-surface: #151e20;
+  --settings-line: #344347;
+  --settings-muted: #a5b4b7;
+  --settings-accent: #ffd096;
 }
 .demo-frame .demo-settings { box-shadow: none; }
 .demo-settings-content {
@@ -1050,7 +1050,8 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   gap: 12px;
   padding: 8px 15px;
 }
-.demo-setting-card > .demo-setting + *, .demo-muted-list li { border-top: 1px solid var(--settings-line); }
+.demo-setting-card > .demo-setting ~ :not(p), .demo-muted-list li { border-top: 1px solid var(--settings-line); }
+.demo-tip strong { display: block; padding: 11px 15px 3px; font-weight: 600; }
 .demo-setting span { min-width: 0; }
 .demo-setting input {
   appearance: auto;
@@ -1176,7 +1177,6 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .demo-readme .demo-toast-stage { min-height: 0; }
 .demo-readme [data-duration] { min-height: 33px; }
 .demo-readme .toast-button, .demo-readme .demo-settings :is(button, select) { min-height: 30px; }
-.demo-readme .demo-settings :is(button, select) { border-color: var(--settings-line); }
 .demo-readme .demo-settings-content { scrollbar-width: none; }
 .demo-readme .demo-muted-list ul { grid-template-rows: repeat(2, minmax(0, auto)); }
 .demo-readme .demo-account-stage {

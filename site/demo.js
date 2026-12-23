@@ -149,6 +149,7 @@ const demos = {
     function showHelloState() {
       previews.disabled = hello.value !== 'off';
       previews.checked = !previews.disabled && showPreviews;
+      find('previews-locked').hidden = !previews.disabled;
     }
 
     function showMutedState() {

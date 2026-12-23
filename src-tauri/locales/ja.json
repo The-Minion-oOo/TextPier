@@ -55,6 +55,7 @@
   "hello_away_fifteen": "15 分間離席した後",
   "hello_every_open": "ウィンドウを開くたび",
   "hello_previews": "有効な間は通知のプレビューを非表示",
+  "previews_locked": "Windows Hello のロックが有効な間はオフ",
   "hello_unlock_to_change": "ロックを変更するには TextPier のロックを解除してください",
   "hello_settings_hint": "この PC の Windows Hello を使用します",
   "hello_unlock": "TextPier のロックを解除",

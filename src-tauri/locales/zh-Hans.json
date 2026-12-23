@@ -55,6 +55,7 @@
   "hello_away_fifteen": "离开 15 分钟后",
   "hello_every_open": "每次打开窗口时",
   "hello_previews": "启用后隐藏通知预览",
+  "previews_locked": "Windows Hello 锁定启用时关闭",
   "hello_unlock_to_change": "请先解锁 TextPier，再更改锁定设置",
   "hello_settings_hint": "使用此电脑上的 Windows Hello",
   "hello_unlock": "解锁 TextPier",

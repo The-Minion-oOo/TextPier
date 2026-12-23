@@ -12,6 +12,9 @@ document.title = initial.strings.settings_title;
 for (const element of document.querySelectorAll("[data-label]")) {
   element.textContent = initial.strings[element.dataset.label];
 }
+// The menu label ends with an ellipsis. Here it is a heading.
+const findHeading = document.querySelector("#find-hint h3");
+findHeading.textContent = findHeading.textContent.replace(/…$/, "");
 
 function render(next) {
   if (!next) return;
@@ -26,6 +29,7 @@ function render(next) {
   }
 
   document.querySelector("[data-setting=previews]").disabled = !state.previews_available;
+  document.getElementById("previews-locked").hidden = state.previews_available;
   document.getElementById("mica-row").hidden = !state.mica_available;
   document.getElementById("find-hint").hidden = !state.find_available;
   document.querySelector("[data-setting=hello]").disabled = !state.hello_available;

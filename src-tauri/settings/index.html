@@ -12,7 +12,8 @@
     <h1 data-label="settings_title"></h1>
     <section aria-labelledby="notification-heading">
       <h2 id="notification-heading" data-label="settings_notifications"></h2>
-      <label><span data-label="previews"></span><input type="checkbox" data-setting="previews"></label>
+      <label><span data-label="previews"></span><input type="checkbox" data-setting="previews" aria-describedby="previews-locked"></label>
+      <p id="previews-locked" data-label="previews_locked" hidden></p>
       <label><span data-label="notification_sound"></span><select data-setting="sound"></select></label>
       <label><span data-label="quiet_hours"></span><select data-setting="quiet-hours"></select></label>
       <p id="paused" hidden></p>
@@ -31,7 +32,10 @@
       <label id="mica-row"><span data-label="mica_title_bar"></span><input type="checkbox" data-setting="mica"></label>
       <label><span data-label="hide_on_lock"></span><input type="checkbox" data-setting="hide-on-lock"></label>
       <label><span data-label="shortcut_menu"></span><select data-setting="shortcut"></select></label>
-      <p id="find-hint" data-label="find_hint" hidden></p>
+      <div id="find-hint" class="tip" hidden>
+        <h3 data-label="find_conversation"></h3>
+        <p data-label="find_hint"></p>
+      </div>
     </section>
     <section aria-labelledby="privacy-heading">
       <h2 id="privacy-heading" data-label="settings_privacy"></h2>
