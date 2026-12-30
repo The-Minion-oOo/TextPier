@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -167,6 +168,17 @@ function* settingsChoiceErrors(demo, english, contents) {
   }
 }
 
+// textpier.com caches these files for hours, so each link carries a hash of the
+// file and an update reaches visitors at once.
+function* siteVersionErrors() {
+  const site = readFileSync(path.join(root, 'site/index.html'), 'utf8');
+  for (const file of ['style.css', 'theme.js', 'demo.js']) {
+    const contents = readFileSync(path.join(root, 'site', file), 'utf8').replace(/\r\n/g, '\n');
+    const link = file + '?v=' + createHash('sha256').update(contents).digest('hex').slice(0, 8);
+    if (!site.includes('="' + link + '"')) yield 'site/index.html must link to ' + link + '.';
+  }
+}
+
 function* illustrationErrors() {
   const contents = (file) => readFileSync(path.join(root, file), 'utf8');
   const english = JSON.parse(contents('src-tauri/locales/en.json'));
@@ -243,7 +255,7 @@ function checkDocumentation() {
       }
     }
   }
-  for (const error of [...illustrationErrors(), ...memoryOutputErrors()]) {
+  for (const error of [...siteVersionErrors(), ...illustrationErrors(), ...memoryOutputErrors()]) {
     console.error(error);
     failures++;
   }
