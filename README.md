@@ -9,7 +9,8 @@
   <a href="PRIVACY.md">Privacy</a> ·
   <a href="CHANGELOG.md" title="What changed">Changelog</a> ·
   <a href="https://textpier.com">textpier.com</a> ·
-  <a href="docs/DEVELOPMENT.md">Development</a>
+  <a href="docs/DEVELOPMENT.md">Development</a> ·
+  <a href="docs/LOGO.md">Logo</a>
 </p>
 <p align="center">
   <a href="https://github.com/The-Minion-oOo/TextPier/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/The-Minion-oOo/TextPier/ci.yml?branch=main&amp;style=flat-square&amp;label=CI" alt="CI status"></a>
@@ -156,9 +157,9 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/update-dark.png">
-    <img src="docs/images/update-light.png" alt="TextPier update dialog with release notes next to About TextPier and its Open log folder link" width="720">
+    <img src="docs/images/update-light.png" alt="TextPier update dialog with release notes next to the About tab in Settings and its Open log folder button" width="720">
   </picture><br>
-  <sub>Read the changes before installing. About shows your version and update status.</sub>
+  <sub>Read the changes before installing. The About tab shows your version and update status.</sub>
 </p>
 
 ### Tray menu and shortcuts
@@ -172,9 +173,9 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Keep on top** | Keep the last-used window above other apps. Compact mode always stays on top. |
 | **Pause notifications** | Pause for an hour or until 08:00 tomorrow. Select the active pause to end it. |
 | **Second account** | Open or close the second window. Turning it off keeps the pairing. |
-| **Settings…** | Open preferences. Verify with Windows Hello first if an account window is locked. |
+| **Settings…** | See unread counts, quiet hours and mutes, and change preferences. Verify with Windows Hello first if an account window is locked. |
 | **Check for updates** | Check GitHub Releases now. |
-| **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. Open the local log folder from here. |
+| **About TextPier** | Open Settings on the About tab, with the installed version, last update result and copyable diagnostics. Open the local log folder from here. |
 | **Quit TextPier** | Exit the app. |
 
 In a Messages window, press <kbd>Ctrl</kbd>+<kbd>F</kbd> to open WebView2’s find

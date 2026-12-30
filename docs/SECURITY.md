@@ -52,7 +52,7 @@ clipboard reads. You can still paste with Ctrl+V. The app sends
 notifications through its Rust bridge.
 
 The page has no permissions for Tauri core commands, plugins, files, the shell
-or events. Rust handles external links, Windows notifications, the About window
+or events. Rust handles external links, Windows notifications, the Settings window
 and Start at login. Rust also checks for and installs updates through a native
 dialog. The webview has no updater permission.
 
@@ -86,36 +86,32 @@ The lock controls the TextPier window. The WebView2 profile stays on disk
 under the current Windows account's existing protections. The lock adds no
 encryption and does not protect against someone who can edit that account's files.
 
-## About window
-
-The `about` window loads bundled assets through its own local protocol. It has
-no Tauri capability or commands. Its content security policy allows local
-scripts and styles and local or data images. Rust injects one frozen object
-with the settings snapshot, version, update status and diagnostic fields.
-About and Settings keep their own WebView2 folders under the app's profile
-directory. For portable copies, that directory is the adjacent `data` folder.
-
-Rust cancels navigation after the initial local page loads. HTTPS links use
-the same rate-limited browser opener as Messages. The exact
-`textpier-about://copy-details` action copies the displayed diagnostics.
-`textpier-about://install` runs the existing update check and confirmation
-flow from **Check now** or **Install**. The clipboard details contain the app
-and Windows versions, edition, build, architecture and WebView2 version.
-They omit paths, Windows user names and account details. The fixed
-`textpier-about://open-logs` action opens the log folder resolved by Rust.
-
 ## Settings window
 
-The bundled Settings page serves its assets only to the local `settings`
-window. It shares About's content security policy and has no Tauri
-capability or commands. Rust sends saved preferences, including the titles, tags and end times of active
+The `settings` window loads bundled assets through its own local protocol and
+serves them only to that window. It has no Tauri capability or commands. Its
+content security policy allows local scripts and styles and local or data
+images. It keeps its own WebView2 folder under the app's profile directory.
+For portable copies, that directory is the adjacent `data` folder.
+
+Rust sends saved preferences, unread counts, version, update status and
+diagnostic fields, including the titles, tags and end times of active
 mutes. The snapshot omits message text and Google account identifiers.
 
-Settings changes use fixed custom-protocol URLs. Rust matches only known
-actions and values with no extra path components, query or fragment.
-Individual unmute actions carry a 16-character hexadecimal tag. Rust
-sends the updated state back to the window as JSON. HTTPS links use the
-same browser opener and rate limit as Messages.
+Rust cancels navigation after the initial local page loads. Settings changes
+use fixed custom-protocol URLs. Rust matches only known actions and values with
+no extra path components, query or fragment. Individual unmute actions carry a
+16-character hexadecimal tag. Rust sends the updated state back to the window
+as JSON. HTTPS links use the same rate-limited browser opener as Messages.
+
+The About tab is part of this window, so opening it from the tray asks for
+Windows Hello when an account window is locked. The exact
+`textpier-settings://copy-details` action copies the diagnostics, which contain
+the app and Windows versions, edition, build, architecture, WebView2 version and
+memory in use. They omit paths, Windows user names and account details. The fixed
+`textpier-settings://open-logs` action opens the log folder resolved by Rust.
+`textpier-settings://check-now` runs the existing update check and confirmation
+flow from **Check now** or **Install**.
 
 ## Clear cache and reload
 
@@ -178,7 +174,7 @@ top-level navigation and new windows. Google controls frames inside its page.
 New-window requests reuse the requesting window for allowed destinations. If a
 disallowed top-level page starts loading, TextPier sends the window to Messages.
 TextPier cancels top-level navigations to addresses it can't parse, including
-in the About and Settings windows.
+in the Settings window.
 
 When a top-level request comes from a Google sign-in page, TextPier returns
 to Messages for these HTTPS destinations on the default port:

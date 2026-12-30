@@ -2,6 +2,12 @@
 
 ## Next release
 
+- Redraw the TextPier logo and tray icon so they stay clear at small sizes.
+- Give Settings a new look with tabs, an overview and switches, in light and dark.
+- Open About as a tab in Settings. If TextPier is locked, About now asks for Windows Hello.
+- Pause or resume notifications from Settings.
+- See unread counts, muted conversations and today's quiet hours in one place.
+
 ## v0.5.8 — 2026-12-23
 
 - Make buttons and lists in Settings easier to see, and match the About window colors.

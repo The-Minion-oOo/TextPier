@@ -8,13 +8,14 @@ use tauri::{
 };
 
 use crate::{
-    MAIN_WINDOW, about,
+    MAIN_WINDOW,
     accounts::{self, Account},
     find, focus_account, focus_existing_window, hello,
     locale::{APP_NAME, Locale},
     notify, placement,
     quiet::{self, Pause, QuietUntil},
     settings::{QuietPreferences, SettingsStore},
+    settings_window::Page,
     shortcut::{self, HotkeyPreset},
     tray_theme::{self, TrayTheme},
     update, zoom,
@@ -203,9 +204,9 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             }
             COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
             SECOND_ACCOUNT => crate::hello::toggle_second_account(app),
-            SETTINGS => crate::hello::open_settings(app),
+            SETTINGS => hello::open_settings(app, Page::Overview),
             CHECK_UPDATES => update::check(app, update::CheckMode::Manual),
-            ABOUT => about::open(app),
+            ABOUT => hello::open_settings(app, Page::About),
             QUIT => app.exit(0),
             id => checks.quiet.select(app, id),
         })
@@ -420,6 +421,16 @@ pub fn set_unread(app: &AppHandle, account: Account, count: u32) {
     }
     crate::bridge::refresh_badges(app);
     refresh_tooltip(app);
+    if before != after {
+        crate::settings_window::refresh(app);
+    }
+}
+
+/// Unread counts for the main and second account.
+pub fn unread(app: &AppHandle) -> [u32; 2] {
+    app.try_state::<TrayUnread>()
+        .and_then(|state| state.0.lock().ok().map(|counts| counts.0))
+        .unwrap_or_default()
 }
 
 pub fn total_unread(app: &AppHandle) -> u32 {

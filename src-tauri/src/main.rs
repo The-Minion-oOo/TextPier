@@ -72,7 +72,6 @@ fn main() -> tauri::Result<()> {
         TargetKind::LogDir { file_name: None }
     };
     let mut builder = tauri::Builder::default()
-        .register_uri_scheme_protocol(about::PROTOCOL, about::serve)
         .register_uri_scheme_protocol(settings_window::PROTOCOL, settings_window::serve)
         .plugin(tauri_plugin_single_instance::init(
             |app, args, _| match jump_list::launch(args.into_iter().skip(1)) {
@@ -167,6 +166,7 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if !storage::is_portable(app.handle()) && autostart::quote_existing_entry().is_err() {
         log::warn!("Could not check the previous start at login entry.");
     }
+    storage::remove_old_about_profile(app.handle());
     shortcut::restore(app.handle());
     let window = create_messages_window(app.handle(), Account::Main)?;
     hello::start(&window);

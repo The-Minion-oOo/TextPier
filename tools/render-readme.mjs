@@ -29,21 +29,30 @@ if (!release || !previous) throw new Error('Add two release headings to render t
 const strings = JSON.parse(await readFile(path.join(root, 'src-tauri/locales/en.json'), 'utf8'));
 const values = { version: release.slice(1), current: previous.slice(1) };
 const notes = updateNotes(changelog, release).split('\n').map((line) => line.slice(2));
-const shortcut = 'Ctrl+Alt+Shift+M';
 
-const about = {
-  ...strings,
-  language: 'en',
-  app_name: 'TextPier',
+const settingsPage = {
+  lang: 'en',
+  strings,
+  page: 'about',
+  portable: false,
   version: values.current,
-  status: strings.about_update_available.replace('{version}', values.version),
-  update_action: strings.install,
-  shortcut_value: shortcut,
-  sound_value: strings.sound_windows_default,
-  quiet_value: strings.off,
-  login_value: strings.off,
-  mica_value: strings.about_on,
   release_url: 'https://github.com/The-Minion-oOo/TextPier/releases/tag/' + release,
+  choices: { sound: [], quiet_hours: [], text_size: [], shortcut: [], hello: [] },
+  state: {
+    automatic_updates: true,
+    muted: [],
+    paused_until: null,
+    quiet_range: null,
+    unread: [0, 0],
+    update_status: strings.about_update_available.replace('{version}', values.version),
+    update_action: strings.install,
+    details: [
+      [strings.about_app_version, values.current],
+      [strings.about_windows_edition, 'Professional'],
+      [strings.about_windows_version, '25H2'],
+      [strings.about_architecture, 'x64'],
+    ],
+  },
 };
 
 const previewOrigin = 'https://textpier.example';
@@ -54,10 +63,10 @@ const previewFiles = new Map([
   ['/site/icon.svg', 'site/icon.svg'],
   ['/site/demo.js', 'site/demo.js'],
   ['/site/theme.js', 'site/theme.js'],
-  ['/src-tauri/about/index.html', 'src-tauri/about/index.html'],
-  ['/src-tauri/about/about.css', 'src-tauri/about/about.css'],
-  ['/src-tauri/about/about.js', 'src-tauri/about/about.js'],
-  ['/src-tauri/about/icon.png', 'src-tauri/icons/128x128.png'],
+  ['/src-tauri/settings/index.html', 'src-tauri/settings/index.html'],
+  ['/src-tauri/settings/settings.css', 'src-tauri/settings/settings.css'],
+  ['/src-tauri/settings/settings.js', 'src-tauri/settings/settings.js'],
+  ['/src-tauri/settings/icon.png', 'src-tauri/icons/128x128.png'],
 ]);
 
 const browser = await firefox.launch();
@@ -67,14 +76,14 @@ try {
     deviceScaleFactor: 2,
     reducedMotion: 'reduce',
   });
-  // Serve local files and give the About window example data without using an app profile.
+  // Serve local files and give the Settings page example data without using an app profile.
   await context.route(/^https?:\/\//, async (route) => {
     const url = new URL(route.request().url());
     const file = url.origin === previewOrigin && previewFiles.get(url.pathname);
     if (!file) return route.abort();
     const filename = path.join(root, file);
-    if (file !== 'src-tauri/about/index.html') return route.fulfill({ path: filename });
-    const script = '<script>window.textPierAbout = ' + JSON.stringify(about).replaceAll('<', '\\u003c') + ';</script>';
+    if (file !== 'src-tauri/settings/index.html') return route.fulfill({ path: filename });
+    const script = '<script>window.textPierSettings = ' + JSON.stringify(settingsPage).replaceAll('<', '\\u003c') + ';</script>';
     const html = await readFile(filename, 'utf8');
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('<script ', script + '<script ') });
   });
@@ -126,16 +135,20 @@ try {
 
   const aboutPage = preview.frameLocator('#update iframe');
   const hasAboutWidth = await aboutPage.locator('body').evaluate(() => innerWidth === 420);
-  if (!hasAboutWidth || await aboutPage.locator('.update p').textContent() !== about.status) {
-    throw new Error('The bundled About page did not render its example data.');
+  if (!hasAboutWidth || await aboutPage.locator('#update-status').textContent() !== settingsPage.state.update_status) {
+    throw new Error('The About tab did not render its example data.');
   }
 
   async function resizeWindow(selector) {
     const frame = preview.frameLocator(selector);
-    const height = await frame.locator('main').evaluate(async (content) => {
+    const height = await frame.locator('body').evaluate(async (body) => {
       await document.fonts.ready;
+      // Let the page take its natural height instead of scrolling inside the frame.
+      document.documentElement.style.height = body.style.height = 'auto';
+      // Keep the title bar shading. The corner shading makes the PNG too large.
+      body.style.background = 'linear-gradient(var(--caption), transparent 90px), var(--page)';
       await Promise.all([...document.images].map((img) => img.decode()));
-      return Math.ceil(content.getBoundingClientRect().height);
+      return Math.ceil(body.getBoundingClientRect().height);
     });
     await preview.locator(selector).evaluate((iframe, height) => { iframe.height = height; }, height);
   }

@@ -30,6 +30,22 @@ pub const PROTOCOL: &str = "textpier-settings-ui";
 const PAGE: &str = "textpier-settings-ui://localhost/";
 const WINDOWS_PAGE: &str = "http://textpier-settings-ui.localhost/";
 
+/// The tab to show when the window opens.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Page {
+    Overview,
+    About,
+}
+
+impl Page {
+    fn id(self) -> &'static str {
+        match self {
+            Self::Overview => "overview",
+            Self::About => "about",
+        }
+    }
+}
+
 const QUIET_CHOICES: [(&str, Option<quiet::Hours>); 5] = [
     ("off", None),
     ("22-07", Some((22, 7))),
@@ -67,6 +83,7 @@ fn asset(label: &str, method: &Method, path: &str) -> Option<(&'static str, &'st
             "text/javascript; charset=utf-8",
             include_bytes!("../settings/settings.js"),
         )),
+        "/icon.png" => Some(("image/png", include_bytes!("../icons/128x128.png"))),
         _ => None,
     }
 }
@@ -100,6 +117,11 @@ enum Action {
     RemoveSecond,
     ClearCache(Account),
     CheckUpdate,
+    PauseHour,
+    Resume,
+    OpenMessages,
+    CopyDetails,
+    OpenLogs,
 }
 
 fn choice<T: Copy>(choices: &[(&str, T)], value: &str) -> Option<T> {
@@ -116,6 +138,11 @@ fn parse_action(url: &Url) -> Option<Action> {
         "textpier-settings://unmute-all" => return Some(UnmuteAll),
         "textpier-settings://remove-second" => return Some(RemoveSecond),
         "textpier-settings://check-now" => return Some(CheckUpdate),
+        "textpier-settings://pause-hour" => return Some(PauseHour),
+        "textpier-settings://resume" => return Some(Resume),
+        "textpier-settings://open-messages" => return Some(OpenMessages),
+        "textpier-settings://copy-details" => return Some(CopyDetails),
+        "textpier-settings://open-logs" => return Some(OpenLogs),
         "textpier-settings://clear-cache/main" => return Some(ClearCache(Account::Main)),
         "textpier-settings://clear-cache/second" => return Some(ClearCache(Account::Second)),
         _ => {}
@@ -212,6 +239,11 @@ struct State {
     start_at_login: Option<bool>,
     muted: Vec<MutedConversation>,
     paused_until: Option<String>,
+    quiet_range: Option<quiet::Hours>,
+    unread: [u32; 2],
+    update_status: String,
+    update_action: &'static str,
+    details: about::Details,
 }
 
 fn state(app: &AppHandle, locale: Locale) -> Option<State> {
@@ -231,6 +263,11 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
                 )],
             )
         });
+    let (update_status, update_action) = about::update_status(
+        locale,
+        &app.package_info().version,
+        settings.last_release_version().as_deref(),
+    );
     Some(State {
         preferences: Preferences::read(&settings, shortcut::active(app)),
         previews_available: !settings.hello_lock().enabled(),
@@ -248,6 +285,11 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
         start_at_login: autostart::is_enabled(app).ok(),
         muted,
         paused_until,
+        quiet_range: settings.quiet_preferences().quiet_hours,
+        unread: tray::unread(app),
+        update_status,
+        update_action,
+        details: about::details(app, locale),
     })
 }
 
@@ -338,11 +380,29 @@ fn choices(locale: Locale) -> Choices {
 
 const LABELS: &[&str] = &[
     "settings_title",
+    "tab_overview",
+    "tab_about",
     "settings_notifications",
     "settings_window",
     "settings_privacy",
     "settings_accounts",
-    "settings_startup_updates",
+    "open",
+    "unread_none",
+    "unread_one",
+    "unread_messages",
+    "count_unread",
+    "count_unread_main",
+    "count_unread_second",
+    "count_muted",
+    "quiet_today",
+    "quiet_now",
+    "quiet_from",
+    "quiet_until",
+    "quiet_off",
+    "pause_hour",
+    "pause_hint",
+    "resume_notifications",
+    "show_all",
     "previews",
     "previews_locked",
     "notification_sound",
@@ -364,11 +424,21 @@ const LABELS: &[&str] = &[
     "remove_second",
     "start_at_login",
     "automatic_updates",
-    "about_check_now",
     "portable_login_warning",
     "settings_troubleshooting",
     "clear_cache_reload",
     "clear_second_cache_reload",
+    "about_details",
+    "about_copy_details",
+    "about_copied",
+    "about_open_logs",
+    "about_website",
+    "release_notes",
+    "about_changelog",
+    "about_privacy",
+    "about_report_problem",
+    "about_license",
+    "about_disclaimer",
 ];
 
 pub fn refresh(app: &AppHandle) {
@@ -438,12 +508,7 @@ fn apply(app: &AppHandle, action: Action) {
         Action::Mica(enabled) => {
             if window_frame::supports_mica() {
                 settings.set_mica_title_bar(enabled);
-                for label in [
-                    Account::Main.label(),
-                    Account::Second.label(),
-                    about::WINDOW,
-                    WINDOW,
-                ] {
+                for label in [Account::Main.label(), Account::Second.label(), WINDOW] {
                     if let Some(window) = app.get_webview_window(label) {
                         window_frame::apply(&window);
                     }
@@ -461,6 +526,27 @@ fn apply(app: &AppHandle, action: Action) {
         Action::RemoveSecond if accounts::has_second_profile(app) => accounts::remove_second(app),
         Action::RemoveSecond => {}
         Action::CheckUpdate => update::check(app, update::CheckMode::Manual),
+        Action::PauseHour => {
+            if let Some(end) = quiet::pause_end(&quiet::local_now(), quiet::Pause::Hour) {
+                settings.pause(quiet::Pause::Hour, end);
+                tray::pause_changed(app);
+            }
+        }
+        Action::Resume => {
+            settings.resume();
+            tray::pause_changed(app);
+        }
+        Action::OpenMessages => crate::focus_account(app, accounts::active(app)),
+        #[cfg(windows)]
+        Action::CopyDetails => {
+            if let Some(window) = app.get_webview_window(WINDOW) {
+                let details = about::details(app, Locale::current());
+                crate::code_clipboard::copy_details(&window, &about::plain_details(&details));
+            }
+        }
+        #[cfg(not(windows))]
+        Action::CopyDetails => {}
+        Action::OpenLogs => about::open_logs(app),
         #[cfg(windows)]
         Action::ClearCache(account) => crate::cache::confirm(app, account),
         #[cfg(not(windows))]
@@ -516,7 +602,7 @@ pub fn close(app: &AppHandle) {
     }
 }
 
-pub fn open(app: &AppHandle) {
+pub fn open(app: &AppHandle, page: Page) {
     let app = app.clone();
     // WebView2 creation must run outside the tray's native event handler.
     tauri::async_runtime::spawn_blocking(move || {
@@ -525,9 +611,9 @@ pub fn open(app: &AppHandle) {
             return;
         };
         let shown = if let Some(window) = app.get_webview_window(WINDOW) {
-            show(window)
+            show(window, page)
         } else {
-            build(&app)
+            build(&app, page)
         };
         if shown.is_err() {
             log::warn!("Could not open Settings.");
@@ -535,14 +621,18 @@ pub fn open(app: &AppHandle) {
     });
 }
 
-fn build(app: &AppHandle) -> tauri::Result<()> {
+fn build(app: &AppHandle, page: Page) -> tauri::Result<()> {
     let locale = Locale::current();
+    let version = app.package_info().version.to_string();
     let initial = serde_json::json!({
         "lang": locale.tag(),
         "strings": LABELS.iter().map(|&key| (key, locale.text(key))).collect::<std::collections::BTreeMap<_, _>>(),
         "choices": choices(locale),
         "state": state(app, locale),
         "portable": crate::storage::is_portable(app),
+        "page": page.id(),
+        "release_url": format!("{}/tag/v{version}", update::RELEASES),
+        "version": version,
     });
     let script = format!(
         "Object.defineProperty(window, 'textPierSettings', {{ value: Object.freeze({initial}) }});"
@@ -550,12 +640,12 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     let started = AtomicBool::new(false);
     let handle = app.clone();
     let popup_handle = app.clone();
-    let page = Url::parse(PAGE).map_err(std::io::Error::other)?;
+    let address = Url::parse(PAGE).map_err(std::io::Error::other)?;
     let profile = crate::storage::local_window_profile(app, WINDOW)?;
-    let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::CustomProtocol(page))
+    let window = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::CustomProtocol(address))
         .title(locale.text("settings_title"))
         .data_directory(profile)
-        .inner_size(520.0, 640.0)
+        .inner_size(900.0, 620.0)
         .min_inner_size(420.0, 400.0)
         .skip_taskbar(true)
         .visible(false)
@@ -586,20 +676,20 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
     if local_window::center_on_main_monitor(app, &window).is_err() {
         let _ = window.center();
     }
-    window_frame::apply(&window);
+    window_frame::apply_tinted(&window);
     #[cfg(windows)]
     local_window::close_with_escape(&window);
     let themed = window.clone();
     window.on_window_event(move |event| match event {
-        WindowEvent::ThemeChanged(_) => window_frame::apply(&themed),
+        WindowEvent::ThemeChanged(_) => window_frame::apply_tinted(&themed),
         WindowEvent::Focused(true) => refresh(themed.app_handle()),
         WindowEvent::Destroyed => hello::settings_closed(themed.app_handle()),
         _ => {}
     });
-    show(window)
+    show(window, page)
 }
 
-fn show(window: WebviewWindow) -> tauri::Result<()> {
+fn show(window: WebviewWindow, page: Page) -> tauri::Result<()> {
     window.clone().run_on_main_thread(move || {
         let app = window.app_handle();
         refresh(app);
@@ -607,6 +697,8 @@ fn show(window: WebviewWindow) -> tauri::Result<()> {
             let _ = window.close();
             return;
         }
+        // A new window reads its first tab from the initial data instead.
+        let _ = window.eval(format!("window.textPierSettingsOpen?.('{}')", page.id()));
         if window.show().and_then(|()| window.set_focus()).is_err() {
             log::warn!("Could not show Settings.");
         }
@@ -645,6 +737,11 @@ mod tests {
             ("unmute/0123456789ABCDEF", Unmute("0123456789abcdef".into())),
             ("remove-second", RemoveSecond),
             ("check-now", CheckUpdate),
+            ("pause-hour", PauseHour),
+            ("resume", Resume),
+            ("open-messages", OpenMessages),
+            ("copy-details", CopyDetails),
+            ("open-logs", OpenLogs),
             ("clear-cache/main", ClearCache(Account::Main)),
             ("clear-cache/second", ClearCache(Account::Second)),
         ] {
@@ -675,6 +772,15 @@ mod tests {
             "textpier-settings://unmute/a%620123456789abcd",
             "textpier-settings://remove-second/",
             "textpier-settings://check-now?url=https://example.com",
+            "textpier-settings://pause-hour/",
+            "textpier-settings://resume?",
+            "textpier-settings://open-messages#second",
+            "textpier-settings://copy-details?text=value",
+            "textpier-settings://copy-details/",
+            "textpier-settings://open-logs?path=other",
+            "textpier-settings://open-logs#other",
+            "textpier-settings://open-logs.example",
+            "textpier-settings://user@open-logs",
             "textpier-settings://clear-cache/main?",
             "textpier-settings://clear-cache/second/trail",
             "textpier-settings://clear-cache/main#fragment",
@@ -748,11 +854,17 @@ mod tests {
 
     #[test]
     fn settings_assets_are_get_only_and_exclusive_to_settings() {
-        for path in ["/", "/index.html", "/settings.css", "/settings.js"] {
+        for path in [
+            "/",
+            "/index.html",
+            "/settings.css",
+            "/settings.js",
+            "/icon.png",
+        ] {
             assert!(asset(WINDOW, &Method::GET, path).is_some());
             assert!(asset(WINDOW, &Method::POST, path).is_none());
             assert!(asset(crate::MAIN_WINDOW, &Method::GET, path).is_none());
-            assert!(asset(about::WINDOW, &Method::GET, path).is_none());
+            assert!(asset(Account::Second.label(), &Method::GET, path).is_none());
         }
         assert!(asset(WINDOW, &Method::GET, "/unknown").is_none());
     }

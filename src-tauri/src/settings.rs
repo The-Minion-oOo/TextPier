@@ -538,6 +538,14 @@ impl SettingsStore {
         }
     }
 
+    pub fn resume(&self) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.quiet.paused_until = None;
+            settings.quiet.pause_kind = None;
+            self.persist(&settings);
+        }
+    }
+
     pub fn pause(&self, kind: Pause, end: i64) {
         if let Ok(mut settings) = self.current.lock() {
             settings.quiet.paused_until = Some(end);
@@ -936,6 +944,17 @@ mod tests {
         assert_eq!(store.quiet_preferences().paused_until, Some(11_600));
         store.toggle_active_pause(11_600, 15_200);
         assert_eq!(store.quiet_preferences().paused_until, Some(15_200));
+        let schedule = store.quiet_preferences().quiet_hours;
+        for _ in 0..2 {
+            store.resume();
+            assert_eq!(
+                store.quiet_preferences(),
+                QuietPreferences {
+                    quiet_hours: schedule,
+                    ..QuietPreferences::default()
+                }
+            );
+        }
         Ok(())
     }
 

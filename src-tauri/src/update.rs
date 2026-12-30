@@ -176,6 +176,8 @@ fn record_release_version(app: &AppHandle, version: String) {
     if let Some(settings) = app.try_state::<SettingsStore>() {
         settings.record_release_version(version);
     }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || crate::settings_window::refresh(&handle));
 }
 
 async fn offer_install(app: &AppHandle, update: Update) {

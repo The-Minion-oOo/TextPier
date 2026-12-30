@@ -75,10 +75,13 @@ Rust sends Windows toasts using the name and icon registered by the installer.
 Windows reports clicks on visible banners to TextPier. Clicks in Notification
 Center do not reach the app.
 
-The About window loads bundled HTML, CSS and JavaScript through a separate
-local protocol. Rust supplies a read-only snapshot of diagnostics, preferences
-and the last successful update check when the window opens. The About page
-has no command access. Rust handles its two native actions and external links.
+Settings is one window with tabs, including Overview and About. It loads
+bundled HTML, CSS and JavaScript through its own local protocol. Rust supplies
+the preferences, unread counts, last successful update check and diagnostics,
+and sends them again when they change or the window gets focus. The page has no
+command access. It asks for changes through fixed links that Rust checks.
+**Settings…** and **About TextPier** in the tray menu open the same window on
+different tabs, so both use the Windows Hello gate.
 
 The main window listens for lock events from its Windows session. With
 **Hide when Windows locks** on, a lock event hides both account windows. They stay hidden
