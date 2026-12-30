@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use semver::Version;
 use tauri::AppHandle;
 
@@ -20,20 +22,25 @@ pub fn open_logs(app: &AppHandle) {
     });
 }
 
+// These stay the same while TextPier runs. Settings asks for the details often.
+static SYSTEM: LazyLock<[String; 4]> = LazyLock::new(|| {
+    let unknown = Locale::current().text("about_unavailable");
+    let (edition, display, build) = windows_details(unknown);
+    let webview = tauri::webview_version()
+        .map_or_else(|_| unknown.into(), |value| clean_text(&value, 48, false));
+    [edition, display, build, webview]
+});
+
 pub fn details(app: &AppHandle, locale: Locale) -> Details {
     let unknown = locale.text("about_unavailable");
-    let (edition, display, build) = windows_details(unknown);
+    let [edition, display, build, webview] = SYSTEM.clone();
     [
         ("about_app_version", app.package_info().version.to_string()),
         ("about_windows_edition", edition),
         ("about_windows_version", display),
         ("about_windows_build", build),
         ("about_architecture", architecture().into()),
-        (
-            "about_webview_version",
-            tauri::webview_version()
-                .map_or_else(|_| unknown.into(), |value| clean_text(&value, 48, false)),
-        ),
+        ("about_webview_version", webview),
         (
             "about_memory",
             crate::memory::private_working_set()

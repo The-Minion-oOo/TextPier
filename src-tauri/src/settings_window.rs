@@ -609,7 +609,17 @@ pub fn close(app: &AppHandle) {
     }
 }
 
+// The last tab asked for, so a second choice wins while the window is still opening.
+static REQUESTED: Mutex<Page> = Mutex::new(Page::Overview);
+
+fn requested_page() -> Page {
+    REQUESTED.lock().map_or(Page::Overview, |page| *page)
+}
+
 pub fn open(app: &AppHandle, page: Page) {
+    if let Ok(mut requested) = REQUESTED.lock() {
+        *requested = page;
+    }
     let app = app.clone();
     // WebView2 creation must run outside the tray's native event handler.
     tauri::async_runtime::spawn_blocking(move || {
@@ -618,9 +628,9 @@ pub fn open(app: &AppHandle, page: Page) {
             return;
         };
         let shown = if let Some(window) = app.get_webview_window(WINDOW) {
-            show(window, page)
+            show(window)
         } else {
-            build(&app, page)
+            build(&app)
         };
         if shown.is_err() {
             log::warn!("Could not open Settings.");
@@ -628,7 +638,7 @@ pub fn open(app: &AppHandle, page: Page) {
     });
 }
 
-fn build(app: &AppHandle, page: Page) -> tauri::Result<()> {
+fn build(app: &AppHandle) -> tauri::Result<()> {
     let locale = Locale::current();
     let version = app.package_info().version.to_string();
     let initial = serde_json::json!({
@@ -637,7 +647,7 @@ fn build(app: &AppHandle, page: Page) -> tauri::Result<()> {
         "choices": choices(locale),
         "state": state(app, locale),
         "portable": crate::storage::is_portable(app),
-        "page": page.id(),
+        "page": requested_page().id(),
         "release_url": format!("{}/tag/v{version}", update::RELEASES),
         "version": version,
     });
@@ -693,10 +703,10 @@ fn build(app: &AppHandle, page: Page) -> tauri::Result<()> {
         WindowEvent::Destroyed => hello::settings_closed(themed.app_handle()),
         _ => {}
     });
-    show(window, page)
+    show(window)
 }
 
-fn show(window: WebviewWindow, page: Page) -> tauri::Result<()> {
+fn show(window: WebviewWindow) -> tauri::Result<()> {
     window.clone().run_on_main_thread(move || {
         let app = window.app_handle();
         refresh(app);
@@ -705,7 +715,10 @@ fn show(window: WebviewWindow, page: Page) -> tauri::Result<()> {
             return;
         }
         // A new window reads its first tab from the initial data instead.
-        let _ = window.eval(format!("window.textPierSettingsOpen?.('{}')", page.id()));
+        let _ = window.eval(format!(
+            "window.textPierSettingsOpen?.('{}')",
+            requested_page().id()
+        ));
         if window.show().and_then(|()| window.set_focus()).is_err() {
             log::warn!("Could not show Settings.");
         }
