@@ -155,6 +155,11 @@ mod gate {
             verified && !self.session_locked
         }
 
+        pub fn lock(&mut self) {
+            self.locked |= self.mode.enabled();
+            self.attempt = None;
+        }
+
         pub fn session_changed(&mut self, locked: bool) {
             self.session_locked = locked;
             if locked {
@@ -283,6 +288,24 @@ mod gate {
         }
 
         #[test]
+        fn locking_now_asks_again_and_ignores_the_open_prompt() {
+            for (_, _, mode) in Mode::CHOICES {
+                let mut gate = Gate::new(mode, NOW);
+                if let Open::Verify(attempt) = gate.open(NOW, true, Duration::ZERO) {
+                    assert!(gate.complete(attempt, true, NOW));
+                }
+                assert!(!gate.locked);
+                gate.lock();
+                assert_eq!(gate.locked, mode.enabled());
+                if let Open::Verify(attempt) = gate.open(NOW, true, Duration::ZERO) {
+                    gate.lock();
+                    assert!(!gate.complete(attempt, true, NOW));
+                    assert!(gate.locked);
+                }
+            }
+        }
+
+        #[test]
         fn choosing_off_after_unlock_leaves_future_opens_ungated() {
             let now = NOW;
             let mut gate = Gate::new(Mode::Off, now);
@@ -299,8 +322,8 @@ mod gate {
 
 #[cfg(windows)]
 pub use native::{
-    allows_window_mode, check_find, check_open, is_locked, observe_hidden, open_settings, option,
-    reset_second, select, session_changed, settings_access_allowed, settings_closed, start,
+    allows_window_mode, check_find, check_open, is_locked, lock_now, observe_hidden, open_settings,
+    option, reset_second, select, session_changed, settings_access_allowed, settings_closed, start,
     toggle_second_account,
 };
 
@@ -325,6 +348,9 @@ pub fn check_find(_: &WebviewWindow) {}
 pub fn open_settings(app: &AppHandle, page: Page) {
     crate::settings_window::open(app, page);
 }
+
+#[cfg(not(windows))]
+pub fn lock_now(_: &AppHandle) {}
 
 #[cfg(not(windows))]
 pub fn toggle_second_account(app: &AppHandle) {
@@ -464,6 +490,20 @@ mod native {
             };
             self.verifying = None;
             close_main || close_second
+        }
+
+        // Return whether the lock is on.
+        fn lock_all(&mut self) -> bool {
+            if !self.mode().enabled() {
+                return false;
+            }
+            for gate in &mut self.gates {
+                gate.lock();
+            }
+            self.settings_allowed_at = None;
+            self.waiting_for_availability = None;
+            self.verifying = None;
+            true
         }
 
         fn has_locked_window(&self, second_exists: bool) -> bool {
@@ -769,6 +809,25 @@ mod native {
         }
         if locked {
             crate::settings_window::close(app);
+        }
+    }
+
+    pub fn lock_now(app: &AppHandle) {
+        let Some(state) = app.try_state::<Mutex<Runtime>>() else {
+            return;
+        };
+        if !state.lock().is_ok_and(|mut runtime| runtime.lock_all()) {
+            return;
+        }
+        crate::settings_window::close(app);
+        for window in Account::ALL
+            .into_iter()
+            .filter_map(|account| account.window(app))
+        {
+            if window.hide().is_err() {
+                log::warn!("Could not hide a locked window.");
+            }
+            observe_hidden(&window);
         }
     }
 

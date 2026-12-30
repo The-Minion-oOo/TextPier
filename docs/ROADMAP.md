@@ -63,6 +63,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 45 | Release the longer code detection and About memory reading | [#178](https://github.com/The-Minion-oOo/TextPier/issues/178) | Done |
 | 46 | Release the JSON parser security fixes and dependency updates | [#195](https://github.com/The-Minion-oOo/TextPier/issues/195) | Done |
 | 47 | Find text in the open conversation | [#205](https://github.com/The-Minion-oOo/TextPier/issues/205) | Done |
+| 48 | Dropped files, Lock now, a lost pairing notice and taskbar flashing | [#249](https://github.com/The-Minion-oOo/TextPier/issues/249) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
@@ -80,6 +81,7 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   installers, portable ZIPs and Scoop. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/137).
 - **v0.5.0.** Settings, more mute choices, taskbar preview buttons, cache reload
   and an About shortcut to the log folder. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/151).
+- **v0.5.9.** Dropped files, Lock now, a lost pairing notice and taskbar flashing. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/251).
 - **v0.5.8.** Clearer Settings controls that match About. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/238).
 - **v0.5.7.** Navigation, settings recovery, Windows Hello and one-time code fixes. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/231).
 - **v0.5.6.** Jiff for quiet hours and mute expiry, plus updates to Tauri, Serde and Tokio. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/225).

@@ -46,6 +46,10 @@ pub struct Settings {
     second_window: WindowPreferences,
     pub text_size: zoom::Preset,
     pub notification_sound: Sound,
+    pub flash_taskbar: bool,
+    paired: bool,
+    second_paired: bool,
+    portable_warning_shown: bool,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     muted_senders: BTreeMap<String, MuteEntry>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -72,6 +76,10 @@ impl Default for Settings {
             second_window: WindowPreferences::default(),
             text_size: zoom::Preset::default(),
             notification_sound: Sound::default(),
+            flash_taskbar: false,
+            paired: false,
+            second_paired: false,
+            portable_warning_shown: false,
             muted_senders: BTreeMap::new(),
             mute_salt: None,
             quiet: QuietPreferences::default(),
@@ -425,6 +433,51 @@ impl SettingsStore {
         }
     }
 
+    pub fn flash_taskbar(&self) -> bool {
+        self.current
+            .lock()
+            .is_ok_and(|settings| settings.flash_taskbar)
+    }
+
+    pub fn set_flash_taskbar(&self, enabled: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            settings.flash_taskbar = enabled;
+            self.persist(&settings);
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    pub fn is_paired(&self, account: Account) -> bool {
+        self.current.lock().is_ok_and(|settings| match account {
+            Account::Main => settings.paired,
+            Account::Second => settings.second_paired,
+        })
+    }
+
+    pub fn set_paired(&self, account: Account, paired: bool) {
+        if let Ok(mut settings) = self.current.lock() {
+            let saved = match account {
+                Account::Main => &mut settings.paired,
+                Account::Second => &mut settings.second_paired,
+            };
+            if std::mem::replace(saved, paired) != paired {
+                self.persist(&settings);
+            }
+        }
+    }
+
+    pub fn take_portable_warning(&self) -> bool {
+        let Ok(mut settings) = self.current.lock() else {
+            return false;
+        };
+        if settings.portable_warning_shown {
+            return false;
+        }
+        settings.portable_warning_shown = true;
+        self.persist(&settings);
+        true
+    }
+
     pub fn set_hotkey(&self, hotkey: Option<HotkeyPreset>) {
         if let Ok(mut settings) = self.current.lock() {
             settings.hotkey = hotkey;
@@ -611,6 +664,21 @@ impl SettingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remembers_each_pairing_and_shows_the_portable_warning_once() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        assert!(!store.flash_taskbar());
+        assert!(!store.is_paired(Account::Main));
+        assert!(store.take_portable_warning());
+        store.set_paired(Account::Second, true);
+        let reopened = SettingsStore::open(dir.path().into());
+        assert!(!reopened.is_paired(Account::Main));
+        assert!(reopened.is_paired(Account::Second));
+        assert!(!reopened.take_portable_warning());
+        Ok(())
+    }
 
     #[test]
     fn preserves_each_window_preferences_between_launches() -> io::Result<()> {

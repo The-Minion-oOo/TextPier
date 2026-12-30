@@ -127,6 +127,29 @@ pub fn is_messages_origin(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str() == Some(MESSAGES_HOST) && url.port().is_none()
 }
 
+// Tell a paired window from one that shows the pairing page. Other pages give no answer.
+#[cfg(any(windows, test))]
+pub fn shows_paired(url: &Url) -> Option<bool> {
+    if !is_messages_origin(url) {
+        return None;
+    }
+    let mut parts = url.path().split('/').skip(1);
+    if parts.next() != Some("web") {
+        return None;
+    }
+    let mut page = parts.next()?;
+    if page == "u" {
+        // Google adds a number here for each signed-in account.
+        page = parts.nth(1)?;
+    }
+    match page {
+        "conversations" => Some(true),
+        // A paired window may pass through the authentication page while it reconnects.
+        "welcome" => Some(false),
+        _ => None,
+    }
+}
+
 pub fn is_google_sign_in(url: &Url) -> bool {
     url.scheme() == "https"
         && url.port().is_none()
@@ -440,6 +463,32 @@ mod tests {
             "http://accounts.google.co.in/",
         ] {
             assert!(!is_post_sign_in_page(&Url::parse(address)?), "{address}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn tells_a_paired_window_from_the_pairing_page() -> Result<(), Box<dyn std::error::Error>> {
+        for (address, paired) in [
+            ("https://messages.google.com/web/conversations", Some(true)),
+            (
+                "https://messages.google.com/web/conversations/12?x=1",
+                Some(true),
+            ),
+            (
+                "https://messages.google.com/web/u/1/conversations",
+                Some(true),
+            ),
+            ("https://messages.google.com/web/welcome", Some(false)),
+            ("https://messages.google.com/web/authentication", None),
+            ("https://messages.google.com/web/u/0/welcome", Some(false)),
+            ("https://messages.google.com/web", None),
+            ("https://messages.google.com/web/u", None),
+            ("https://messages.google.com/welcome", None),
+            ("https://accounts.google.com/web/welcome", None),
+            ("http://messages.google.com/web/welcome", None),
+        ] {
+            assert_eq!(shows_paired(&Url::parse(address)?), paired, "{address}");
         }
         Ok(())
     }

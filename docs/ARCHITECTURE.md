@@ -67,6 +67,7 @@ flowchart LR
 | `mutes` | Keep saved sender mutes and expire them at their UTC timestamps |
 | `notify` | Skip toasts during quiet time, send native toasts and restore the window on a banner click |
 | `unread_fallback` | Wait for a page toast before sending a generic notification for a rising unread count |
+| `pairing` | Compare the window address with the pairing page and send one notification when a pairing is lost |
 | `shortcut` | Register the saved shortcut and share the tray's window toggle |
 | `placement` | Restore window geometry and match the Windows theme before showing the window |
 | `hello` | Keep an account window hidden until Windows verifies an opening that requires the lock |
@@ -122,7 +123,11 @@ unread badge and tray tooltip keep updating during quiet time.
 
 The saved **Notification sound** setting applies to page and generic toasts.
 **Silent** sends the same toast with audio muted. Quiet hours still suppress
-the toast itself.
+the toast itself. With **Flash the taskbar button** on, an accepted toast also
+flashes the button of an open window.
+
+A lost pairing notification waits for quiet time to end. Opening the pairing
+page in a focused window counts as noticing it.
 
 Rust handles the global shortcut, autostart, window state and dialogs.
 Settings reads start-at-login status from Windows. A startup launch passes `--minimized` so WebView2 loads with the

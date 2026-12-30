@@ -1,16 +1,16 @@
 {
-  "version": "0.5.8",
+  "version": "0.5.9",
   "description": "An unofficial Windows app for Google Messages for Web.",
   "homepage": "https://github.com/The-Minion-oOo/TextPier",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.8/TextPier_0.5.8_x64_portable.zip",
-      "hash": "99ff019053892c3f052001ce6b46d5c7d733aa67f164f8aeb16df03aacf7aef3"
+      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.9/TextPier_0.5.9_x64_portable.zip",
+      "hash": "4ca33ab9642475cb19ac08872742a083c42bece4cafe22778dae77b2f46ddaf6"
     },
     "arm64": {
-      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.8/TextPier_0.5.8_arm64_portable.zip",
-      "hash": "ad8c56f6468e6374f23bbbe3ce5ecaa5303c175bbf8bf43fc8e3fdf3df6a0ca2"
+      "url": "https://github.com/The-Minion-oOo/TextPier/releases/download/v0.5.9/TextPier_0.5.9_arm64_portable.zip",
+      "hash": "f9c3b8f52b9279ba81a4df0907e86ee429f4c414e7cdfe64488bae3209197831"
     }
   },
   "bin": "textpier.exe",
