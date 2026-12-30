@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.5.9 — 2026-12-29
+
 - Let Messages take files dropped on the window.
 - Add Lock now to the tray menu while the Windows Hello lock is on.
 - Show a notification when a paired phone is no longer paired.
