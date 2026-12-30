@@ -827,6 +827,8 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 }
 @media (min-width: 861px) {
   .demo-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .demo-row:is([data-demo="settings"], [data-demo="accounts"]) { grid-column: 1 / -1; }
+  .demo-row[data-demo="accounts"] { grid-template: auto / repeat(2, minmax(0, 1fr)); gap: 24px; }
 }
 .demo-copy h3 { font-size: clamp(1.3rem, 2.2vw, 1.8rem); line-height: 1.17; }
 .demo-copy p { margin: 10px 0 0; }
@@ -1012,13 +1014,13 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .demo-frame .taskbar > .tb-app:not(.me) { display: grid; }
 
 /* The Settings demo follows src-tauri/settings/settings.css. */
-.demo-settings { max-width: 522px; }
+.demo-settings { max-width: 900px; }
 .demo-frame .demo-settings { box-shadow: none; }
 .demo-settings form { min-height: 0; }
 .demo-settings fieldset {
   display: flex;
   flex-direction: column;
-  height: 460px;
+  height: 580px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -1032,7 +1034,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
   color: var(--text);
   font: 14px / 1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
-.demo-settings-panels { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px 20px; }
+.demo-settings-panels { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px 24px; }
 .demo-settings :is(p, dl, dd, ul) { margin: 0; padding: 0; }
 .demo-settings ul { list-style: none; }
 .demo-settings h4 { margin: 0; font-size: 14px; font-weight: 600; }
@@ -1074,8 +1076,8 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .demo-settings :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .demo-settings fieldset:enabled :disabled { opacity: 0.55; cursor: default; }
 
-.demo-tabs { flex: none; display: flex; flex-wrap: wrap; padding: 8px 8px 0; }
-.demo-settings .demo-tabs button { min-height: 34px; padding: 5px 8px; border-color: transparent; background: none; color: var(--muted); font-size: 13px; }
+.demo-tabs { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px 0; }
+.demo-settings .demo-tabs button { min-height: 36px; padding: 6px 11px; border-color: transparent; background: none; color: var(--muted); }
 .demo-settings .demo-tabs button:hover { color: var(--text); }
 .demo-settings .demo-tabs [aria-selected="true"] { background: var(--track); color: var(--text); font-weight: 600; }
 
@@ -1107,6 +1109,14 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 .demo-figures dt, .demo-details dt { color: var(--muted); font-size: 13px; }
 .demo-figures dd { font: 600 19px / 1.25 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
 
+.demo-columns { display: grid; grid-template-columns: minmax(0, 1fr) 262px; gap: 26px; }
+.demo-columns.even { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.demo-side { padding: 8px 0 0 24px; border-left: 1px solid var(--border); }
+.demo-side .demo-mutes li { border-width: 0 0 1px; border-bottom: 1px solid var(--border); }
+.demo-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.demo-settings .demo-links { margin-bottom: 12px; }
+.demo-settings a { color: var(--btn-bg); }
+
 .demo-day { position: relative; margin: 6px 0 10px; }
 .demo-day-track { position: relative; height: 10px; overflow: hidden; border-radius: 5px; background: var(--track); }
 .demo-day-track i { position: absolute; inset-block: 0; background: var(--accent); }
@@ -1120,7 +1130,16 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 
 .demo-settings .demo-details { margin: 6px 0 12px; }
 .demo-details div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
-.demo-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.demo-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+@media (max-width: 860px) {
+  .demo-settings { max-width: 522px; }
+  .demo-settings fieldset { height: 460px; }
+  .demo-settings-panels { padding: 14px 16px 20px; }
+  .demo-tabs { gap: 0; padding: 8px 8px 0; }
+  .demo-settings .demo-tabs button { min-height: 34px; padding: 5px 8px; font-size: 13px; }
+  .demo-columns, .demo-columns.even { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .demo-side { padding: 16px 0 0; border: 0; }
+}
 @media (forced-colors: active) {
   .demo-settings input { appearance: auto; width: 18px; height: 18px; }
   .demo-settings .demo-tabs [aria-selected="true"] { border-color: Highlight; }
@@ -1190,7 +1209,7 @@ h1 .grad { background: linear-gradient(90deg, var(--head-b), var(--head-a) 50%, 
 
 /* This view keeps the original illustration dimensions for README captures. */
 .demo-rows:has(.demo-readme) { grid-template-columns: minmax(0, 1fr); }
-.demo-row:has(.demo-readme) { align-items: start; justify-items: center; }
+.demo-row:has(.demo-readme) { grid-template: auto 1fr / minmax(0, 1fr); align-items: start; justify-items: center; }
 .demo-row:has(.demo-readme) .demo-copy { grid-area: 1 / 1; }
 .demo-readme {
   width: 720px;

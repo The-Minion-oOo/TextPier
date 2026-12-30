@@ -251,6 +251,206 @@
 
       <a class="skip-link" href="#features">Skip the examples</a>
       <div class="demo-rows">
+        <article class="demo-row" data-demo="settings" aria-labelledby="demo-settings-title">
+          <div class="demo-copy">
+            <h3 id="demo-settings-title" class="hero-settings-target" tabindex="-1">Everything in one Settings window</h3>
+            <p>See unread counts and quiet hours at a glance, then change notifications, mutes, the window and the lock.</p>
+            <p class="demo-hint" data-demo-live hidden>Switch tabs, or choose a Windows Hello lock and watch message previews turn off.</p>
+            <div class="demo-tools">
+              <button type="button" class="demo-reset" aria-label="Reset settings demo" data-reset hidden>Reset</button>
+            </div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
+          <div class="demo-frame" aria-describedby="demo-caption">
+            <div class="window demo-settings">
+              <div class="win-bar">
+                <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> <span data-label="settings_title">Settings</span></span>
+                <span class="win-ctrls" aria-hidden="true">
+                  <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
+                  <span><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg></span>
+                  <span><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></span>
+                </span>
+              </div>
+              <form data-form>
+                <fieldset data-controls disabled>
+                  <div class="demo-tabs" role="tablist" aria-label="Settings">
+                    <button type="button" role="tab" id="demo-tab-overview" aria-controls="demo-overview" aria-selected="true" data-label="tab_overview">Overview</button>
+                    <button type="button" role="tab" id="demo-tab-notifications" aria-controls="demo-notifications" aria-selected="false" tabindex="-1" data-label="settings_notifications">Notifications</button>
+                    <button type="button" role="tab" id="demo-tab-window" aria-controls="demo-window" aria-selected="false" tabindex="-1" data-label="settings_window">Window</button>
+                    <button type="button" role="tab" id="demo-tab-privacy" aria-controls="demo-privacy" aria-selected="false" tabindex="-1" data-label="about_privacy">Privacy</button>
+                    <button type="button" role="tab" id="demo-tab-accounts" aria-controls="demo-accounts" aria-selected="false" tabindex="-1" data-label="settings_accounts">Accounts</button>
+                    <button type="button" role="tab" id="demo-tab-about" aria-controls="demo-about" aria-selected="false" tabindex="-1" data-label="tab_about">About</button>
+                  </div>
+                  <div class="demo-settings-panels" data-panels>
+                  <div role="tabpanel" id="demo-overview" aria-labelledby="demo-tab-overview">
+                    <div class="demo-lead">
+                      <div>
+                        <h4 class="demo-title" data-unread>3 unread messages</h4>
+                        <p data-quiet-status>Quiet hours start at 22:00</p>
+                      </div>
+                      <button type="button" data-tell="In the app, this opens your conversations." data-label="open">Open TextPier</button>
+                    </div>
+                    <dl class="demo-figures">
+                      <div><dt data-unread-main>unread, main account</dt><dd>2</dd></div>
+                      <div data-second-cell><dt data-label="count_unread_second">unread, second account</dt><dd>1</dd></div>
+                      <div><dt data-label="count_muted">muted</dt><dd data-muted-count>2</dd></div>
+                      <div data-demo-live hidden><dt data-label="about_up_to_date">Up to date</dt><dd data-version></dd></div>
+                    </dl>
+                    <div class="demo-columns">
+                      <div>
+                        <label class="demo-setting heading"><span data-label="quiet_today">Quiet hours today</span>
+                          <select data-setting="quiet-hours">
+                            <option value="" data-label="off">Off</option>
+                            <option value="22-7" selected>22:00–07:00</option>
+                            <option value="23-7">23:00–07:00</option>
+                            <option value="21-8">21:00–08:00</option>
+                            <option value="0-8">00:00–08:00</option>
+                          </select>
+                        </label>
+                        <div class="demo-day" aria-hidden="true">
+                          <div class="demo-day-track" data-day-track><i></i><i></i></div>
+                          <i class="demo-day-now"></i>
+                          <div class="demo-day-labels" data-day-labels><span data-label="quiet_now">Now</span></div>
+                        </div>
+                        <label class="demo-setting"><span data-label="previews">Show message previews</span><input type="checkbox" data-setting="previews" aria-describedby="demo-overview-locked" checked></label>
+                        <p class="demo-note" id="demo-overview-locked" data-previews-locked data-label="previews_locked" hidden>Off while the Windows Hello lock is on</p>
+                        <label class="demo-setting"><span data-label="hello_title">Lock with Windows Hello</span>
+                          <select data-setting="hello">
+                            <option value="off" data-label="off" selected>Off</option>
+                            <option data-label="hello_startup">When TextPier starts</option>
+                            <option data-label="hello_away_five">After 5 minutes away</option>
+                            <option data-label="hello_away_fifteen">After 15 minutes away</option>
+                            <option data-label="hello_every_open">Every time the window opens</option>
+                          </select>
+                        </label>
+                        <label class="demo-setting"><span data-label="second_account">Second account</span><input type="checkbox" data-setting="second-account" checked></label>
+                        <label class="demo-setting"><span data-label="start_at_login">Start at login</span><input type="checkbox" data-setting="start-at-login" checked></label>
+                      </div>
+                      <div class="demo-side">
+                        <h4 data-label="muted_conversations">Muted conversations</h4>
+                        <ul class="demo-mutes" data-mutes>
+                          <li data-muted-sender="maya"><span>Maya<small>Muted until Oct 17 19:00</small></span><button type="button" aria-label="Unmute Maya" data-remove-mute data-label="unmute">Unmute</button></li>
+                          <li data-muted-sender="club"><span>Book club (2)<small data-label="mute_always">Always</small></span><button type="button" aria-label="Unmute Book club (2)" data-remove-mute data-label="unmute">Unmute</button></li>
+                          <li data-no-muted tabindex="-1" hidden><span data-label="muted_none">No muted conversations</span></li>
+                        </ul>
+                        <h4 class="demo-heading" data-label="settings_notifications">Notifications</h4>
+                        <p data-label="pause_hint">The unread badge stays up to date during a pause.</p>
+                        <button type="button" class="demo-primary" data-pause data-label="pause_hour">Pause notifications for 1 hour</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div role="tabpanel" id="demo-notifications" aria-labelledby="demo-tab-notifications" hidden>
+                    <h4 class="demo-title" data-label="settings_notifications">Notifications</h4>
+                    <label class="demo-setting"><span data-label="previews">Show message previews</span><input type="checkbox" data-setting="previews" aria-describedby="demo-previews-locked" checked></label>
+                    <p class="demo-note" id="demo-previews-locked" data-previews-locked data-label="previews_locked" hidden>Off while the Windows Hello lock is on</p>
+                    <label class="demo-setting"><span data-label="notification_sound">Notification sound</span>
+                      <select data-setting="sound">
+                        <option data-label="sound_windows_default">Windows default</option>
+                        <option data-label="sound_message">Message</option>
+                        <option data-label="sound_silent">Silent</option>
+                      </select>
+                    </label>
+                    <label class="demo-setting"><span data-label="flash_taskbar">Flash the taskbar button</span><input type="checkbox" data-setting="flash-taskbar" aria-describedby="demo-flash-hint"></label>
+                    <p class="demo-note" id="demo-flash-hint" data-label="flash_taskbar_hint">For new messages while TextPier is open in the background</p>
+                    <label class="demo-setting"><span data-label="quiet_hours">Quiet hours</span><select data-setting="quiet-hours"></select></label>
+                    <div class="demo-setting"><p data-label="pause_hint">The unread badge stays up to date during a pause.</p><button type="button" data-pause data-label="pause_hour">Pause notifications for 1 hour</button></div>
+                    <div class="demo-setting heading"><span data-label="muted_conversations">Muted conversations</span><button type="button" data-unmute-all data-label="unmute_all">Unmute all</button></div>
+                    <ul class="demo-mutes" data-mutes></ul>
+                  </div>
+                  <div role="tabpanel" id="demo-window" aria-labelledby="demo-tab-window" hidden>
+                    <h4 class="demo-title" data-label="settings_window">Window</h4>
+                    <label class="demo-setting"><span data-label="text_size">Text size</span>
+                      <select data-setting="text-size">
+                        <option>90%</option>
+                        <option selected>100%</option>
+                        <option>110%</option>
+                        <option>125%</option>
+                        <option>150%</option>
+                      </select>
+                    </label>
+                    <label class="demo-setting"><span data-label="mica_title_bar">Mica title bar</span><input type="checkbox" data-setting="mica" checked></label>
+                    <label class="demo-setting"><span data-label="hide_on_lock">Hide when Windows locks</span><input type="checkbox" data-setting="hide-on-lock" checked></label>
+                    <label class="demo-setting"><span data-label="shortcut_menu">Show or hide shortcut</span>
+                      <select data-setting="shortcut">
+                        <option data-label="off">Off</option>
+                        <option selected>Ctrl+Alt+Shift+M</option>
+                        <option>Ctrl+Alt+M</option>
+                        <option>Ctrl+Shift+Space</option>
+                        <option>Alt+Shift+M</option>
+                        <option>Ctrl+Alt+T</option>
+                      </select>
+                    </label>
+                    <label class="demo-setting"><span data-label="start_at_login">Start at login</span><input type="checkbox" data-setting="start-at-login" checked></label>
+                    <h4 class="demo-heading">Find in conversation</h4>
+                    <p data-label="find_hint">Press Ctrl+F to find text. Use Enter for the next match and Shift+Enter for the previous match, or use the arrows in the find bar.</p>
+                  </div>
+                  <div role="tabpanel" id="demo-privacy" aria-labelledby="demo-tab-privacy" hidden>
+                    <h4 class="demo-title" data-label="settings_privacy">Privacy and security</h4>
+                    <label class="demo-setting"><span data-label="hello_title">Lock with Windows Hello</span><select data-setting="hello" aria-describedby="demo-hello-hint demo-hello-previews"></select></label>
+                    <p class="demo-note" id="demo-hello-hint" data-label="hello_settings_hint">Uses Windows Hello on this PC</p>
+                    <p class="demo-note" id="demo-hello-previews" data-label="hello_previews">Hides notification previews while enabled</p>
+                  </div>
+                  <div role="tabpanel" id="demo-accounts" aria-labelledby="demo-tab-accounts" hidden>
+                    <h4 class="demo-title" data-label="settings_accounts">Accounts</h4>
+                    <label class="demo-setting"><span data-label="second_account">Second account</span><input type="checkbox" data-setting="second-account" checked></label>
+                    <div class="demo-setting"><button type="button" data-tell="In the app, this asks before removing the data." data-label="remove_second">Remove second account data…</button></div>
+                  </div>
+                  <div role="tabpanel" id="demo-about" aria-labelledby="demo-tab-about" hidden>
+                    <div class="demo-lead demo-identity">
+                      <img src="icon-512.png" alt="" width="44" height="44">
+                      <div>
+                        <h4 class="demo-title">TextPier</h4>
+                        <p data-version></p>
+                      </div>
+                    </div>
+                    <div class="demo-setting"><span data-label="about_up_to_date">Up to date</span><button type="button" data-tell="In the app, this checks GitHub for a new version." data-label="about_check_now">Check now</button></div>
+                    <label class="demo-setting"><span data-label="automatic_updates">Check for updates automatically</span><input type="checkbox" data-setting="automatic-updates" checked></label>
+                    <div class="demo-columns even">
+                      <div>
+                        <h4 class="demo-heading" data-label="about_details">Details</h4>
+                        <dl class="demo-details">
+                          <div><dt data-label="about_windows_version">Windows version</dt><dd>25H2</dd></div>
+                          <div><dt data-label="about_architecture">Architecture</dt><dd>x64</dd></div>
+                          <div><dt data-label="about_memory">Memory in use</dt><dd>268 MB</dd></div>
+                        </dl>
+                        <div class="demo-buttons">
+                          <button type="button" data-tell="Copied in the demo. Your clipboard did not change." data-label="about_copy_details">Copy details</button>
+                          <button type="button" data-tell="In the app, this opens the log folder." data-label="about_open_logs">Open log folder</button>
+                        </div>
+                      </div>
+                      <div>
+                        <h4 class="demo-heading" data-label="settings_troubleshooting">Troubleshooting</h4>
+                        <div class="demo-buttons">
+                          <button type="button" data-tell="In the app, this asks before clearing the cache." data-label="clear_cache_reload">Clear cache and reload…</button>
+                        </div>
+                        <p class="demo-links">
+                          <a href="https://github.com/The-Minion-oOo/TextPier/releases" data-label="release_notes">Release notes</a>
+                          <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md" data-label="about_changelog">Changelog</a>
+                          <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/PRIVACY.md" data-label="about_privacy">Privacy</a>
+                          <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose" data-label="about_report_problem">Report a problem</a>
+                        </p>
+                        <p data-label="about_license">MIT License</p>
+                        <p data-label="about_disclaimer">Not affiliated with or endorsed by Google.</p>
+                      </div>
+                    </div>
+                  </div>
+                  </div>
+                </fieldset>
+              </form>
+              <template data-words>
+                <span data-label="unread_messages">{count} unread messages</span>
+                <span data-label="count_unread">unread</span>
+                <span data-label="count_unread_main">unread, main account</span>
+                <span data-label="quiet_off">Quiet hours are off</span>
+                <span data-label="quiet_from">Quiet hours start at {time}</span>
+                <span data-label="paused_until">Paused until {time}</span>
+                <span data-label="pause_hour">Pause notifications for 1 hour</span>
+                <span data-label="resume_notifications">Resume notifications</span>
+              </template>
+            </div>
+          </div>
+        </article>
+
         <article class="demo-row" data-demo="toast" aria-labelledby="demo-toast-title">
           <div class="demo-copy">
             <h3 id="demo-toast-title">Mute a conversation</h3>
@@ -371,184 +571,6 @@
                 </span>
                 <time class="tb-clock" datetime="2026-10-17T16:12"><span>4:12 PM</span><span>10/17/2026</span></time>
               </span>
-            </div>
-          </div>
-        </article>
-
-        <article class="demo-row" data-demo="settings" aria-labelledby="demo-settings-title">
-          <div class="demo-copy">
-            <h3 id="demo-settings-title" class="hero-settings-target" tabindex="-1">Change your settings</h3>
-            <p>See unread counts and quiet hours at a glance, then change notifications, mutes, the window and the lock.</p>
-            <p class="demo-hint" data-demo-live hidden>Switch tabs, or choose a Windows Hello lock and watch message previews turn off.</p>
-            <div class="demo-tools">
-              <button type="button" class="demo-reset" aria-label="Reset settings demo" data-reset hidden>Reset</button>
-            </div>
-            <p class="demo-status" role="status" data-status></p>
-          </div>
-          <div class="demo-frame" aria-describedby="demo-caption">
-            <div class="window demo-settings">
-              <div class="win-bar">
-                <span class="win-title"><img src="icon.svg" alt="" width="14" height="14"> <span data-label="settings_title">Settings</span></span>
-                <span class="win-ctrls" aria-hidden="true">
-                  <span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span>
-                  <span><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/></svg></span>
-                  <span><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></span>
-                </span>
-              </div>
-              <form data-form>
-                <fieldset data-controls disabled>
-                  <div class="demo-tabs" role="tablist" aria-label="Settings">
-                    <button type="button" role="tab" id="demo-tab-overview" aria-controls="demo-overview" aria-selected="true" data-label="tab_overview">Overview</button>
-                    <button type="button" role="tab" id="demo-tab-notifications" aria-controls="demo-notifications" aria-selected="false" tabindex="-1" data-label="settings_notifications">Notifications</button>
-                    <button type="button" role="tab" id="demo-tab-window" aria-controls="demo-window" aria-selected="false" tabindex="-1" data-label="settings_window">Window</button>
-                    <button type="button" role="tab" id="demo-tab-privacy" aria-controls="demo-privacy" aria-selected="false" tabindex="-1" data-label="about_privacy">Privacy</button>
-                    <button type="button" role="tab" id="demo-tab-accounts" aria-controls="demo-accounts" aria-selected="false" tabindex="-1" data-label="settings_accounts">Accounts</button>
-                    <button type="button" role="tab" id="demo-tab-about" aria-controls="demo-about" aria-selected="false" tabindex="-1" data-label="tab_about">About</button>
-                  </div>
-                  <div class="demo-settings-panels" data-panels>
-                  <div role="tabpanel" id="demo-overview" aria-labelledby="demo-tab-overview">
-                    <div class="demo-lead">
-                      <div>
-                        <h4 class="demo-title" data-unread>3 unread messages</h4>
-                        <p data-quiet-status>Quiet hours start at 22:00</p>
-                      </div>
-                      <button type="button" data-tell="In the app, this opens your conversations." data-label="open">Open TextPier</button>
-                    </div>
-                    <dl class="demo-figures">
-                      <div><dt data-unread-main>unread, main account</dt><dd>2</dd></div>
-                      <div data-second-cell><dt data-label="count_unread_second">unread, second account</dt><dd>1</dd></div>
-                      <div><dt data-label="count_muted">muted</dt><dd data-muted-count>2</dd></div>
-                      <div data-demo-live hidden><dt data-label="about_up_to_date">Up to date</dt><dd data-version></dd></div>
-                    </dl>
-                    <label class="demo-setting heading"><span data-label="quiet_today">Quiet hours today</span>
-                      <select data-setting="quiet-hours">
-                        <option value="" data-label="off">Off</option>
-                        <option value="22-7" selected>22:00–07:00</option>
-                        <option value="23-7">23:00–07:00</option>
-                        <option value="21-8">21:00–08:00</option>
-                        <option value="0-8">00:00–08:00</option>
-                      </select>
-                    </label>
-                    <div class="demo-day" aria-hidden="true">
-                      <div class="demo-day-track" data-day-track><i></i><i></i></div>
-                      <i class="demo-day-now"></i>
-                      <div class="demo-day-labels" data-day-labels><span data-label="quiet_now">Now</span></div>
-                    </div>
-                    <label class="demo-setting"><span data-label="previews">Show message previews</span><input type="checkbox" data-setting="previews" aria-describedby="demo-overview-locked" checked></label>
-                    <p class="demo-note" id="demo-overview-locked" data-previews-locked data-label="previews_locked" hidden>Off while the Windows Hello lock is on</p>
-                    <label class="demo-setting"><span data-label="hello_title">Lock with Windows Hello</span>
-                      <select data-setting="hello">
-                        <option value="off" data-label="off" selected>Off</option>
-                        <option data-label="hello_startup">When TextPier starts</option>
-                        <option data-label="hello_away_five">After 5 minutes away</option>
-                        <option data-label="hello_away_fifteen">After 15 minutes away</option>
-                        <option data-label="hello_every_open">Every time the window opens</option>
-                      </select>
-                    </label>
-                    <label class="demo-setting"><span data-label="second_account">Second account</span><input type="checkbox" data-setting="second-account" checked></label>
-                    <label class="demo-setting"><span data-label="start_at_login">Start at login</span><input type="checkbox" data-setting="start-at-login" checked></label>
-                    <div class="demo-setting heading"><span data-label="muted_conversations">Muted conversations</span></div>
-                    <ul class="demo-mutes" data-mutes>
-                      <li data-muted-sender="maya"><span>Maya<small>Muted until Oct 17 19:00</small></span><button type="button" aria-label="Unmute Maya" data-remove-mute data-label="unmute">Unmute</button></li>
-                      <li data-muted-sender="club"><span>Book club (2)<small data-label="mute_always">Always</small></span><button type="button" aria-label="Unmute Book club (2)" data-remove-mute data-label="unmute">Unmute</button></li>
-                      <li data-no-muted tabindex="-1" hidden><span data-label="muted_none">No muted conversations</span></li>
-                    </ul>
-                    <h4 class="demo-heading" data-label="settings_notifications">Notifications</h4>
-                    <p data-label="pause_hint">The unread badge stays up to date during a pause.</p>
-                    <button type="button" class="demo-primary" data-pause data-label="pause_hour">Pause notifications for 1 hour</button>
-                  </div>
-                  <div role="tabpanel" id="demo-notifications" aria-labelledby="demo-tab-notifications" hidden>
-                    <h4 class="demo-title" data-label="settings_notifications">Notifications</h4>
-                    <label class="demo-setting"><span data-label="previews">Show message previews</span><input type="checkbox" data-setting="previews" aria-describedby="demo-previews-locked" checked></label>
-                    <p class="demo-note" id="demo-previews-locked" data-previews-locked data-label="previews_locked" hidden>Off while the Windows Hello lock is on</p>
-                    <label class="demo-setting"><span data-label="notification_sound">Notification sound</span>
-                      <select data-setting="sound">
-                        <option data-label="sound_windows_default">Windows default</option>
-                        <option data-label="sound_message">Message</option>
-                        <option data-label="sound_silent">Silent</option>
-                      </select>
-                    </label>
-                    <label class="demo-setting"><span data-label="flash_taskbar">Flash the taskbar button</span><input type="checkbox" data-setting="flash-taskbar" aria-describedby="demo-flash-hint"></label>
-                    <p class="demo-note" id="demo-flash-hint" data-label="flash_taskbar_hint">For new messages while TextPier is open in the background</p>
-                    <label class="demo-setting"><span data-label="quiet_hours">Quiet hours</span><select data-setting="quiet-hours"></select></label>
-                    <div class="demo-setting"><p data-label="pause_hint">The unread badge stays up to date during a pause.</p><button type="button" data-pause data-label="pause_hour">Pause notifications for 1 hour</button></div>
-                    <div class="demo-setting heading"><span data-label="muted_conversations">Muted conversations</span><button type="button" data-unmute-all data-label="unmute_all">Unmute all</button></div>
-                    <ul class="demo-mutes" data-mutes></ul>
-                  </div>
-                  <div role="tabpanel" id="demo-window" aria-labelledby="demo-tab-window" hidden>
-                    <h4 class="demo-title" data-label="settings_window">Window</h4>
-                    <label class="demo-setting"><span data-label="text_size">Text size</span>
-                      <select data-setting="text-size">
-                        <option>90%</option>
-                        <option selected>100%</option>
-                        <option>110%</option>
-                        <option>125%</option>
-                        <option>150%</option>
-                      </select>
-                    </label>
-                    <label class="demo-setting"><span data-label="mica_title_bar">Mica title bar</span><input type="checkbox" data-setting="mica" checked></label>
-                    <label class="demo-setting"><span data-label="hide_on_lock">Hide when Windows locks</span><input type="checkbox" data-setting="hide-on-lock" checked></label>
-                    <label class="demo-setting"><span data-label="shortcut_menu">Show or hide shortcut</span>
-                      <select data-setting="shortcut">
-                        <option data-label="off">Off</option>
-                        <option selected>Ctrl+Alt+Shift+M</option>
-                        <option>Ctrl+Alt+M</option>
-                        <option>Ctrl+Shift+Space</option>
-                        <option>Alt+Shift+M</option>
-                        <option>Ctrl+Alt+T</option>
-                      </select>
-                    </label>
-                    <label class="demo-setting"><span data-label="start_at_login">Start at login</span><input type="checkbox" data-setting="start-at-login" checked></label>
-                    <h4 class="demo-heading">Find in conversation</h4>
-                    <p data-label="find_hint">Press Ctrl+F to find text. Use Enter for the next match and Shift+Enter for the previous match, or use the arrows in the find bar.</p>
-                  </div>
-                  <div role="tabpanel" id="demo-privacy" aria-labelledby="demo-tab-privacy" hidden>
-                    <h4 class="demo-title" data-label="settings_privacy">Privacy and security</h4>
-                    <label class="demo-setting"><span data-label="hello_title">Lock with Windows Hello</span><select data-setting="hello" aria-describedby="demo-hello-hint demo-hello-previews"></select></label>
-                    <p class="demo-note" id="demo-hello-hint" data-label="hello_settings_hint">Uses Windows Hello on this PC</p>
-                    <p class="demo-note" id="demo-hello-previews" data-label="hello_previews">Hides notification previews while enabled</p>
-                  </div>
-                  <div role="tabpanel" id="demo-accounts" aria-labelledby="demo-tab-accounts" hidden>
-                    <h4 class="demo-title" data-label="settings_accounts">Accounts</h4>
-                    <label class="demo-setting"><span data-label="second_account">Second account</span><input type="checkbox" data-setting="second-account" checked></label>
-                    <div class="demo-setting"><button type="button" data-tell="In the app, this asks before removing the data." data-label="remove_second">Remove second account data…</button></div>
-                  </div>
-                  <div role="tabpanel" id="demo-about" aria-labelledby="demo-tab-about" hidden>
-                    <div class="demo-lead demo-identity">
-                      <img src="icon-512.png" alt="" width="44" height="44">
-                      <div>
-                        <h4 class="demo-title">TextPier</h4>
-                        <p data-version></p>
-                      </div>
-                    </div>
-                    <div class="demo-setting"><span data-label="about_up_to_date">Up to date</span><button type="button" data-tell="In the app, this checks GitHub for a new version." data-label="about_check_now">Check now</button></div>
-                    <label class="demo-setting"><span data-label="automatic_updates">Check for updates automatically</span><input type="checkbox" data-setting="automatic-updates" checked></label>
-                    <h4 class="demo-heading" data-label="about_details">Details</h4>
-                    <dl class="demo-details">
-                      <div><dt data-label="about_windows_version">Windows version</dt><dd>25H2</dd></div>
-                      <div><dt data-label="about_architecture">Architecture</dt><dd>x64</dd></div>
-                      <div><dt data-label="about_memory">Memory in use</dt><dd>268 MB</dd></div>
-                    </dl>
-                    <div class="demo-buttons">
-                      <button type="button" data-tell="Copied in the demo. Your clipboard did not change." data-label="about_copy_details">Copy details</button>
-                      <button type="button" data-tell="In the app, this opens the log folder." data-label="about_open_logs">Open log folder</button>
-                    </div>
-                    <p data-label="about_license">MIT License</p>
-                    <p data-label="about_disclaimer">Not affiliated with or endorsed by Google.</p>
-                  </div>
-                  </div>
-                </fieldset>
-              </form>
-              <template data-words>
-                <span data-label="unread_messages">{count} unread messages</span>
-                <span data-label="count_unread">unread</span>
-                <span data-label="count_unread_main">unread, main account</span>
-                <span data-label="quiet_off">Quiet hours are off</span>
-                <span data-label="quiet_from">Quiet hours start at {time}</span>
-                <span data-label="paused_until">Paused until {time}</span>
-                <span data-label="pause_hour">Pause notifications for 1 hour</span>
-                <span data-label="resume_notifications">Resume notifications</span>
-              </template>
             </div>
           </div>
         </article>
