@@ -15,7 +15,9 @@ the app.
   local paths. Choose **Open log folder** in **About TextPier** to find them.
 - A portable copy keeps its settings, WebView2 profiles and logs in the
   `data` folder beside `textpier.exe`. Quit TextPier and delete that
-  folder to remove its local data.
+  folder to remove its local data. Keep the copy inside your own user folder.
+  In a shared folder or on a removable drive, other people may be able to
+  open the saved pairing.
 - **Second account** uses a separate WebView2 profile under
   `%LOCALAPPDATA%\io.github.theminionooo.textpier\profiles\second`.
   Turning off the second account keeps that profile. Choose
@@ -26,6 +28,9 @@ the app.
   and omits their contents from its logs. Windows may show previews on the
   lock screen or retain them in Notification Center. TextPier clears its
   notifications when the unread count drops to zero.
+- TextPier compares the window's address with the Messages pairing page to
+  notice a lost pairing. It saves only whether each account was paired, and
+  keeps no address.
 - Find in conversation searches stay in the WebView2 window. TextPier saves
   no search terms.
 - **Hide when Windows locks** hides the window and leaves notifications on.

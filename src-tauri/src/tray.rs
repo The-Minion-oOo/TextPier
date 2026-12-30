@@ -33,6 +33,7 @@ const QUIT: &str = "quit";
 const PAUSE_HOUR: &str = "pause-hour";
 const PAUSE_TOMORROW: &str = "pause-tomorrow";
 const SETTINGS: &str = "settings";
+const LOCK_NOW: &str = "lock-now";
 
 struct MenuChecks {
     second_account: CheckMenuItem<tauri::Wry>,
@@ -163,6 +164,25 @@ impl QuietMenu {
     }
 }
 
+// Offer the command only while the Windows Hello lock is on.
+fn refresh_lock(app: &AppHandle, menu: &Menu<tauri::Wry>, lock: &MenuItem<tauri::Wry>) {
+    let enabled = app
+        .try_state::<SettingsStore>()
+        .is_some_and(|settings| settings.hello_lock().enabled());
+    let shown = menu.get(LOCK_NOW).is_some();
+    let result = match (enabled, shown) {
+        (true, false) => menu.items().and_then(|items| {
+            let after = items.iter().position(|item| item.id() == SECOND_ACCOUNT);
+            menu.insert(lock, after.map_or(items.len(), |index| index + 1))
+        }),
+        (false, true) => menu.remove(lock),
+        _ => Ok(()),
+    };
+    if result.is_err() {
+        log::warn!("Could not update the lock command.");
+    }
+}
+
 pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let app = window.app_handle();
     let theme = TrayTheme::current();
@@ -172,6 +192,14 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
     let quiet_check = checks.quiet.clone();
     let window_check = checks.window.clone();
     let second_check = checks.second_account.clone();
+    let lock = MenuItem::with_id(
+        app,
+        LOCK_NOW,
+        Locale::current().text("lock_now"),
+        true,
+        None::<&str>,
+    )?;
+    let lock_menu = menu.clone();
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
@@ -203,6 +231,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
             }
             COMPACT | KEEP_ON_TOP => checks.window.select(app, event.id().as_ref()),
             SECOND_ACCOUNT => crate::hello::toggle_second_account(app),
+            LOCK_NOW => hello::lock_now(app),
             SETTINGS => crate::hello::open_settings(app),
             CHECK_UPDATES => update::check(app, update::CheckMode::Manual),
             ABOUT => about::open(app),
@@ -225,6 +254,7 @@ pub fn install(window: &WebviewWindow) -> tauri::Result<()> {
                     MouseButton::Right => {
                         tray_theme::refresh(app, TRAY_ID);
                         window_check.refresh(app);
+                        refresh_lock(app, &lock_menu, &lock);
                         quiet_check.refresh(app);
                         refresh_tooltip(app);
                         let _ = second_check.set_checked(accounts::second_enabled(app));

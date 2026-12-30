@@ -49,7 +49,10 @@ if you verified the download and want to install it.
 
 When a release includes portable downloads, choose the ZIP for your PC's
 architecture and verify it against the release's `SHA256SUMS.txt`. Extract
-it to a writable folder. If another copy of TextPier is running, quit it
+it to a folder inside your own user folder, such as `Documents`. In a shared
+folder or on a removable drive, other people may be able to open your saved
+pairing or replace the app. TextPier warns once if it runs from another
+place. If another copy of TextPier is running, quit it
 from the tray. Open `textpier.exe` next to `portable.txt`. Install the
 [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
 if Windows does not already have it.

@@ -86,6 +86,7 @@ pub fn serve(
 enum Action {
     Previews(bool),
     Sound(Sound),
+    FlashTaskbar(bool),
     QuietHours(Option<quiet::Hours>),
     TextSize(zoom::Preset),
     Mica(bool),
@@ -131,6 +132,7 @@ fn parse_action(url: &Url) -> Option<Action> {
     match key {
         "previews" => toggle.map(Previews),
         "sound" => choice(&SOUND_CHOICES, value).map(Sound),
+        "flash-taskbar" => toggle.map(FlashTaskbar),
         "quiet-hours" => choice(&QUIET_CHOICES, value).map(QuietHours),
         "text-size" => zoom::Preset::ALL
             .into_iter()
@@ -155,6 +157,7 @@ fn parse_action(url: &Url) -> Option<Action> {
 struct Preferences {
     previews: bool,
     sound: &'static str,
+    flash_taskbar: bool,
     quiet_hours: Option<&'static str>,
     text_size: String,
     mica: bool,
@@ -176,6 +179,7 @@ impl Preferences {
                 .into_iter()
                 .find(|(_, preset)| *preset == sound)
                 .map_or("windows-default", |(key, _)| key),
+            flash_taskbar: settings.flash_taskbar(),
             quiet_hours: QUIET_CHOICES
                 .into_iter()
                 .find(|(_, preset)| *preset == quiet)
@@ -346,6 +350,8 @@ const LABELS: &[&str] = &[
     "previews",
     "previews_locked",
     "notification_sound",
+    "flash_taskbar",
+    "flash_taskbar_hint",
     "quiet_hours",
     "unmute_all",
     "unmute",
@@ -415,6 +421,7 @@ fn apply(app: &AppHandle, action: Action) {
             }
         }
         Action::Sound(sound) => settings.set_notification_sound(sound),
+        Action::FlashTaskbar(enabled) => settings.set_flash_taskbar(enabled),
         Action::QuietHours(hours) => {
             settings.set_quiet_hours(hours);
             tray::refresh_tooltip(app);
@@ -623,6 +630,7 @@ mod tests {
         for (path, expected) in [
             ("set/previews/on", Previews(true)),
             ("set/previews/off", Previews(false)),
+            ("set/flash-taskbar/on", FlashTaskbar(true)),
             (
                 "set/sound/windows-default",
                 Sound(crate::notify::Sound::WindowsDefault),
@@ -714,6 +722,7 @@ mod tests {
         let store = SettingsStore::open(dir.path().into());
         store.set_message_previews(false);
         store.set_notification_sound(Sound::Message);
+        store.set_flash_taskbar(true);
         store.set_quiet_hours(Some((21, 8)));
         store.set_text_size(zoom::Preset::Percent125);
         store.set_mica_title_bar(false);
@@ -729,6 +738,7 @@ mod tests {
             serde_json::json!({
                 "previews": false,
                 "sound": "message",
+                "flash_taskbar": true,
                 "quiet_hours": "21-08",
                 "text_size": "125",
                 "mica": false,

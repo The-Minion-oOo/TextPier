@@ -22,6 +22,8 @@ mod mutes;
 mod nav;
 mod notify;
 mod one_time_code;
+#[cfg(any(windows, test))]
+mod pairing;
 mod placement;
 mod quiet;
 mod settings;
@@ -160,6 +162,8 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
         unread_fallback::UnreadFallback::default(),
         unread_fallback::UnreadFallback::default(),
     ]));
+    #[cfg(windows)]
+    app.manage(pairing::Watches::default());
     app.manage(Mutex::new(bridge::NotificationBucket::default()));
     app.manage(Mutex::new(nav::ExternalLinks::default()));
     app.manage(update::CheckState::default());
@@ -195,13 +199,23 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     if let Launch::Task(task) = launch {
         task.run(app.handle());
     }
-    if let Some(problem) = settings_problem {
+    let warning = settings_problem
+        .map(settings::LoadProblem::message)
+        .or_else(|| {
+            let shared = launch == Launch::Normal
+                && storage::is_portable_outside_home(app.handle())
+                && app
+                    .try_state::<settings::SettingsStore>()
+                    .is_some_and(|settings| settings.take_portable_warning());
+            shared.then_some("portable_shared_folder")
+        });
+    if let Some(warning) = warning {
         let locale = locale::Locale::current();
         tauri::async_runtime::spawn(async move {
             rfd::AsyncMessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)
                 .set_title(locale::APP_NAME)
-                .set_description(locale.text(problem.message()))
+                .set_description(locale.text(warning))
                 .show()
                 .await;
         });
@@ -214,7 +228,10 @@ fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 
 fn prepare_messages_window(window: &tauri::WebviewWindow) -> std::io::Result<()> {
     #[cfg(windows)]
-    nav::block_unreadable(window)?;
+    {
+        nav::block_unreadable(window)?;
+        pairing::install(window);
+    }
     find::install(window);
     zoom::apply_saved(window);
     window_frame::apply(window);
@@ -246,6 +263,8 @@ fn create_messages_window(
     .visible(false)
     .theme(None)
     .zoom_hotkeys_enabled(true)
+    // Let the page take files dropped on it. The navigation check covers the rest.
+    .disable_drag_drop_handler()
     .data_directory(profile)
     .initialization_script(include_str!("../inject/bridge.js"))
     .on_navigation(move |url| {

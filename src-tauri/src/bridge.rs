@@ -5,7 +5,7 @@ use std::{
 };
 
 use jiff::Timestamp;
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Manager, State, UserAttentionType, WebviewWindow};
 
 use crate::{
     accounts::Account,
@@ -127,8 +127,11 @@ pub fn notify(
         return;
     }
 
-    if !muted && !show_page_toast(app, &settings, account, tag, &sender, &body) {
-        return;
+    if !muted {
+        if !show_page_toast(app, &settings, account, tag, &sender, &body) {
+            return;
+        }
+        flash_taskbar(&window, &settings);
     }
     // A muted or accepted notification accounts for its unread rise.
     #[cfg(windows)]
@@ -155,6 +158,17 @@ fn show_page_toast(
         codes,
         show_previews && !sender.is_empty(),
     )
+}
+
+// Windows stops the flashing when the window comes to the front.
+pub(crate) fn flash_taskbar(window: &WebviewWindow, settings: &SettingsStore) {
+    if settings.flash_taskbar()
+        && window
+            .request_user_attention(Some(UserAttentionType::Informational))
+            .is_err()
+    {
+        log::warn!("Could not flash the taskbar button.");
+    }
 }
 
 pub(crate) fn allows_notification(window: &WebviewWindow, settings: &SettingsStore) -> bool {

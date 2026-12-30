@@ -243,6 +243,7 @@ fn delete_second(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     }
     if let Some(settings) = app.try_state::<SettingsStore>() {
         settings.clear_second_mutes();
+        settings.set_paired(Account::Second, false);
     }
 
     #[cfg(windows)]

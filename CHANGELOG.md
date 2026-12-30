@@ -2,6 +2,12 @@
 
 ## Next release
 
+- Let Messages take files dropped on the window.
+- Add Lock now to the tray menu while the Windows Hello lock is on.
+- Show a notification when a paired phone is no longer paired.
+- Add a setting to flash the taskbar button for new messages.
+- Warn once when a portable copy runs outside your user folder.
+
 ## v0.5.8 — 2026-12-23
 
 - Make buttons and lists in Settings easier to see, and match the About window colors.
