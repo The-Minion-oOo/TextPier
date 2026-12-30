@@ -64,9 +64,9 @@ See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-25
 | **Start at login** | ✓ | ✓ | – |
 | **Portable version** | ✓ | – | – |
 | **macOS and Linux** | – | ✓ | ✓ |
-| **Memory, phone paired** | **369 MB** | 767 MB in Edge | Not measured |
+| **Memory, phone paired** | **122 MB** | 630 MB in Edge | Not measured |
 
-<sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions. Windows 11 can add a copy button to some browser notifications.</sub>
+<sub>The memory row uses <a href="docs/PERFORMANCE.md">one v0.6.0 session on my PC</a>, excluding Edge's extensions. Windows 11 can add a copy button to some browser notifications.</sub>
 
 See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge/progressive-web-apps/ux) and [Chrome web app features](https://support.google.com/chrome/answer/9658361).
 
@@ -226,7 +226,7 @@ Windows may retain notification previews in Notification Center.
 
 <!-- memory-summary:start -->
 
-On the same x64 Windows runner, v0.6.0 used 96.4 MB and the Edge app used 100.2 MB for signed-out Messages. On my PC with my phone paired, v0.5.0 used 369 MB while the Edge app used 767 MB without its extensions. See the [memory measurements](docs/PERFORMANCE.md).
+On the same x64 Windows runner, v0.6.0 used 96.4 MB and the Edge app used 100.2 MB for signed-out Messages. On my PC with my phone paired, v0.6.0 used 122 MB while the Edge app used 630 MB without its extensions. See the [memory measurements](docs/PERFORMANCE.md).
 
 <!-- memory-summary:end -->
 

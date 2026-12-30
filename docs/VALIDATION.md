@@ -61,8 +61,8 @@ In a signed-out build of the new Settings, the taskbar flash, pause and resume
 saved, and About opened its tab from the tray. Every tab fits in all nine
 languages with sample data.
 
-I haven't installed v0.6.0 with my phone paired or checked About behind
-Windows Hello. The
+I installed v0.6.0 over v0.5.9 on my PC and my settings stayed. I haven't
+checked About behind Windows Hello. The
 [v0.6.0 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/262)
 lists these checks.
 

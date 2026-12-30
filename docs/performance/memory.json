@@ -75,6 +75,33 @@
             "processes": 9
           }
         }
+      },
+      {
+        "architecture": "x64",
+        "windowsVersion": "Windows 11",
+        "source": "my PC, phone paired",
+        "textpierRangeMB": [119, 207],
+        "sameSession": {
+          "textpier": {
+            "totalMB": 122,
+            "processes": 8
+          },
+          "edge": {
+            "withoutExtensionsMB": 630,
+            "withExtensionsMB": 724,
+            "processes": 15,
+            "includesSharedBackgroundProcesses": true
+          }
+        },
+        "textpier": {
+          "engineVersion": "159.0.4402.78",
+          "open": {
+            "totalMB": 121.6,
+            "appMB": 3.3,
+            "childMB": 117.6,
+            "processes": 8
+          }
+        }
       }
     ]
   },
@@ -152,6 +179,20 @@
             "appMB": 27.9,
             "childMB": 37.3,
             "processes": 9
+          }
+        }
+      },
+      {
+        "architecture": "x64",
+        "windowsVersion": "Windows 11",
+        "source": "my PC, phone paired",
+        "textpier": {
+          "engineVersion": "159.0.4402.78",
+          "open": {
+            "totalMB": 124.3,
+            "appMB": 7.3,
+            "childMB": 117.1,
+            "processes": 8
           }
         }
       }
