@@ -49,13 +49,22 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.9](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.9)
+I published [TextPier v0.6.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.6.0)
 on 2026-12-30 (UTC). GitHub locks its files and tag against changes. The public downloads match the draft and SHA256SUMS.txt.
 The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/52683210473).
-Both updater signatures match the setups, the embedded public key and v0.5.9.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/52829737245).
+Both updater signatures match the setups, the embedded public key and v0.6.0.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
 with WebView2.
+
+In a signed-out build of the new Settings, the taskbar flash, pause and resume
+saved, and About opened its tab from the tray. Every tab fits in all nine
+languages with sample data.
+
+I haven't installed v0.6.0 with my phone paired or checked About behind
+Windows Hello. The
+[v0.6.0 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/262)
+lists these checks.
 
 In a signed-out v0.5.9 test build, a dropped file reached a page that accepts
 it, and a drop the page ignored left the window on Messages. The pairing check
