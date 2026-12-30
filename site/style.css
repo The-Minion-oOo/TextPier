@@ -1330,7 +1330,6 @@ pre code { padding: 0; background: none; font-size: 0.78rem; }
 }
 .steps a { color: var(--text); }
 .after { color: var(--muted); margin: 16px 0 0; font-size: 0.94rem; }
-.after + .after { margin-top: 4px; }
 .after a { color: var(--text); }
 
 /* Final call */
