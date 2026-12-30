@@ -134,72 +134,145 @@ const demos = {
   },
 
   settings(find, announce, row) {
-    const hello = find('hello');
-    const previews = find('show-previews');
-    const senders = [...row.querySelectorAll('[data-muted-sender]')];
-    const unmuteAll = find('unmute-all');
-    const empty = find('no-muted');
-    const settings = [...row.querySelectorAll('[data-setting]')];
-    const initial = settings.map((control) => control.type === 'checkbox'
-      ? control.checked
-      : control.selectedIndex);
-    const initialHello = hello.selectedIndex;
-    let showPreviews = previews.checked;
+    const all = (selector) => [...row.querySelectorAll(selector)];
+    const setting = (name) => all('[data-setting="' + name + '"]');
+    const form = find('form');
+    const panels = find('panels');
+    const tabs = all('[role="tab"]');
+    const words = Object.fromEntries([...find('words').content.children].map((word) =>
+      [word.dataset.label, word.textContent]));
+    // Take the version from the download link so releases don't need to change the demo.
+    const version = document.querySelector('a[href*="/releases/download/"]').href.match(/\/v([\d.]+)\//)[1];
+    for (const element of all('[data-version]')) element.textContent = version;
 
-    function showHelloState() {
-      previews.disabled = hello.value !== 'off';
-      previews.checked = !previews.disabled && showPreviews;
-      find('previews-locked').hidden = !previews.disabled;
+    // A few settings appear on two tabs. Write their choices once in the page.
+    for (const name of ['quiet-hours', 'hello']) {
+      const [first, second] = setting(name);
+      second.append(...[...first.options].map((option) => option.cloneNode(true)));
+    }
+    const [overviewMutes, allMutes] = all('[data-mutes]');
+    allMutes.append(...[...overviewMutes.children].map((item) => item.cloneNode(true)));
+
+    let paused = false;
+    let showPreviews = true;
+
+    function openTab(tab, focus) {
+      for (const other of tabs) {
+        const selected = other === tab;
+        other.setAttribute('aria-selected', String(selected));
+        other.tabIndex = selected ? 0 : -1;
+        document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+      }
+      panels.scrollTop = 0;
+      if (focus) tab.focus();
     }
 
-    function showMutedState() {
-      const next = senders.find((sender) => !sender.hidden);
-      empty.hidden = Boolean(next);
-      unmuteAll.disabled = !next;
-      (next?.querySelector('button') ?? empty).focus();
+    function renderDay() {
+      const range = setting('quiet-hours')[0].value;
+      const [start, end] = range.split('-').map(Number);
+      const spans = !range ? [] : start < end ? [[start, end]] : [[0, end], [start, 24]];
+      const clock = (hour) => String(hour).padStart(2, '0') + ':00';
+      const percent = (hours) => (hours / 24) * 100 + '%';
+      find('quiet-status').textContent = paused ? words.paused_until.replace('{time}', 'Oct 17 17:12')
+        : range ? words.quiet_from.replace('{time}', clock(start)) : words.quiet_off;
+      find('day-track').replaceChildren(...spans.map(([from, to]) => {
+        const span = document.createElement('i');
+        span.style.left = percent(from);
+        span.style.width = percent(to - from);
+        return span;
+      }));
+      const labels = find('day-labels');
+      labels.replaceChildren(labels.firstElementChild, ...(range ? [start, end] : []).filter(Boolean).map((hour) => {
+        const label = document.createElement('span');
+        label.textContent = clock(hour);
+        label.style.left = 'clamp(18px, ' + percent(hour) + ', 100% - 18px)';
+        return label;
+      }));
     }
 
-    for (const control of settings) {
-      control.addEventListener('change', () => {
-        const label = control.labels[0].querySelector('[data-label]').textContent;
-        if (control.type === 'checkbox') {
-          showPreviews = control === previews ? previews.checked : showPreviews;
-          announce(label + (control.checked ? ' on.' : ' off.'));
-        } else {
-          announce(label + ' set to ' + control.selectedOptions[0].textContent + '.');
-        }
+    function render() {
+      const locked = setting('hello')[0].value !== 'off';
+      for (const previews of setting('previews')) {
+        previews.disabled = locked;
+        previews.checked = !locked && showPreviews;
+      }
+      for (const note of all('[data-previews-locked]')) note.hidden = !locked;
+
+      const second = setting('second-account')[0].checked;
+      find('unread').textContent = words.unread_messages.replace('{count}', second ? 3 : 2);
+      find('unread-main').textContent = second ? words.count_unread_main : words.count_unread;
+      find('second-cell').hidden = !second;
+      for (const button of all('[data-pause]')) {
+        button.textContent = paused ? words.resume_notifications : words.pause_hour;
+      }
+
+      const muted = overviewMutes.querySelectorAll('[data-muted-sender]:not([hidden])').length;
+      find('muted-count').textContent = muted;
+      find('unmute-all').disabled = muted === 0;
+      for (const empty of all('[data-no-muted]')) empty.hidden = muted > 0;
+      renderDay();
+    }
+
+    function unmute(items, list) {
+      for (const item of items) item.hidden = true;
+      render();
+      (list.querySelector('[data-muted-sender]:not([hidden]) button') ?? list.querySelector('[data-no-muted]')).focus();
+    }
+
+    for (const [index, tab] of tabs.entries()) {
+      tab.addEventListener('click', () => openTab(tab));
+      tab.addEventListener('keydown', (event) => {
+        const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: -1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        openTab(tabs.at(next % tabs.length), true);
       });
     }
-    hello.addEventListener('change', () => {
-      showHelloState();
-      announce(previews.disabled ? 'Windows Hello hides message previews.' : 'Windows Hello lock off.');
+    form.addEventListener('change', ({ target }) => {
+      const { setting: name } = target.dataset;
+      const checkbox = target.type === 'checkbox';
+      for (const control of setting(name)) {
+        if (checkbox) control.checked = target.checked;
+        else control.selectedIndex = target.selectedIndex;
+      }
+      if (name === 'previews') showPreviews = target.checked;
+      render();
+      const label = target.labels[0].querySelector('[data-label]').textContent;
+      if (checkbox) announce(label + (target.checked ? ' on.' : ' off.'));
+      else if (name === 'hello' && target.value !== 'off') announce('Windows Hello hides message previews.');
+      else announce(label + ' set to ' + target.selectedOptions[0].textContent + '.');
     });
-    showHelloState();
-    for (const sender of senders) {
-      sender.querySelector('button').addEventListener('click', () => {
-        sender.hidden = true;
-        showMutedState();
+    for (const button of all('[data-remove-mute]')) {
+      button.addEventListener('click', () => {
+        const { mutedSender } = button.parentElement.dataset;
+        unmute(all('[data-muted-sender="' + mutedSender + '"]'), button.closest('[data-mutes]'));
         announce('Conversation unmuted.');
       });
     }
-    unmuteAll.addEventListener('click', () => {
-      for (const sender of senders) sender.hidden = true;
-      showMutedState();
+    find('unmute-all').addEventListener('click', () => {
+      unmute(all('[data-muted-sender]'), allMutes);
       announce('All conversations unmuted.');
     });
+    for (const button of all('[data-pause]')) {
+      button.addEventListener('click', () => {
+        paused = !paused;
+        render();
+        announce(paused ? 'Notifications paused.' : 'Notifications resumed.');
+      });
+    }
+    for (const button of all('[data-tell]')) {
+      button.addEventListener('click', () => announce(button.dataset.tell));
+    }
+    find('controls').disabled = false;
+    render();
 
     return () => {
-      settings.forEach((control, index) => {
-        if (control.type === 'checkbox') control.checked = initial[index];
-        else control.selectedIndex = initial[index];
-      });
-      showPreviews = previews.checked;
-      hello.selectedIndex = initialHello;
-      showHelloState();
-      for (const sender of senders) sender.hidden = false;
-      empty.hidden = true;
-      unmuteAll.disabled = false;
-      settings[0].focus();
+      form.reset();
+      paused = false;
+      showPreviews = true;
+      for (const item of all('[data-muted-sender]')) item.hidden = false;
+      render();
+      openTab(tabs[0], true);
     };
   },
 
@@ -369,8 +442,6 @@ function wireDesktop(desktop) {
     desktop.toggleAttribute('data-menu-expanded', state.expandedMenu);
     tray.setAttribute('aria-expanded', String(!menu.hidden));
     find('hero-card').hidden = state.card === null;
-    find('hero-about-title').hidden = state.card !== 'about';
-    find('hero-about-copy').hidden = state.card !== 'about';
     find('hero-update-title').hidden = state.card !== 'updates';
     find('hero-update-copy').hidden = state.card !== 'updates';
     find('hero-example-status').hidden = state.card !== 'updates';
@@ -468,12 +539,14 @@ function wireDesktop(desktop) {
         }
         message = state.second === 'open' ? 'Second account open.' : 'Second account off.';
         break;
-      case 'settings': {
+      case 'settings':
+      case 'about': {
+        document.getElementById(key === 'about' ? 'demo-tab-about' : 'demo-tab-overview').click();
         const heading = document.getElementById('demo-settings-title');
         render();
         focus(heading);
         heading.scrollIntoView({ block: 'start' });
-        announce('Settings demo.');
+        announce(key === 'about' ? 'About tab in the Settings demo.' : 'Settings demo.');
         return;
       }
       case 'find':
@@ -482,9 +555,8 @@ function wireDesktop(desktop) {
         message = find('hero-find-copy').textContent;
         break;
       case 'updates':
-      case 'about':
         state.card = key;
-        message = key === 'about' ? 'About TextPier.' : 'TextPier update example.';
+        message = 'TextPier update example.';
         break;
       case 'quit':
         state.mode = 'quit';
