@@ -49,15 +49,25 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.5.8](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.8)
-on 2026-12-23 (UTC). The public downloads match the draft and SHA256SUMS.txt.
+I published [TextPier v0.5.9](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.9)
+on 2026-12-30 (UTC). GitHub locks its files and tag against changes. The public downloads match the draft and SHA256SUMS.txt.
 The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/51294114534).
-Both updater signatures match the setups, the embedded public key and v0.5.8.
+[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/52683210473).
+Both updater signatures match the setups, the embedded public key and v0.5.9.
 The Windows on Arm runner installed the ARM64 setup and launched TextPier
 with WebView2.
 
-I checked the Settings and About pages in light and dark with sample data. I
+In a signed-out v0.5.9 test build, a dropped file reached a page that accepts
+it, and a drop the page ignored left the window on Messages. The pairing check
+followed simulated Messages addresses. Lock now appeared in the tray only with
+the Windows Hello lock on.
+
+I haven't installed v0.5.9 with my phone paired, dropped a photo into a real
+conversation, opened a window after Lock now or seen the taskbar flash. The
+[v0.5.9 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/252)
+lists these checks.
+
+I checked the v0.5.8 Settings and About pages in light and dark with sample data. I
 haven't installed v0.5.8 with my phone paired. The
 [v0.5.8 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/243)
 covers the update and the new Settings text.

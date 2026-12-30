@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: TextPier.TextPier
-PackageVersion: 0.5.8
+PackageVersion: 0.5.9
 PackageLocale: en-US
 Publisher: TextPier contributors
 PublisherUrl: https://github.com/The-Minion-oOo/TextPier
@@ -35,11 +35,12 @@ Tags:
   - windows-hello
   - web-client
 ReleaseNotes: |-
-  • Make buttons and lists in Settings easier to see, and match the About window colors.
-  • Explain why message previews are off while the Windows Hello lock is on.
-  • Give the Ctrl+F tip its own place in Settings.
-  • Keep long choices readable in a narrow Settings window.
-ReleaseNotesUrl: https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.8
+  • Let Messages take files dropped on the window.
+  • Add Lock now to the tray menu while the Windows Hello lock is on.
+  • Show a notification when a paired phone is no longer paired.
+  • Add a setting to flash the taskbar button for new messages.
+  • Warn once when a portable copy runs outside your user folder.
+ReleaseNotesUrl: https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.5.9
 Documentations:
   - DocumentLabel: Install guide
     DocumentUrl: https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md
