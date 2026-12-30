@@ -119,19 +119,19 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 ### Settings
 
+- **Overview:** see unread counts, today's quiet hours and muted conversations, or pause notifications for an hour.
 - **Notifications:** choose previews, sound, taskbar flashing, quiet hours and which conversations to unmute.
-- **Window:** change text size, the Mica title bar, lock-screen behavior and the show or hide shortcut.
-- **Privacy and security:** choose when the Windows Hello lock engages.
+- **Window:** change text size, the Mica title bar, lock-screen behavior, the show or hide shortcut and start at login.
+- **Privacy:** choose when the Windows Hello lock engages.
 - **Accounts:** turn the second account on or off, or remove its pairing and browsing data.
-- **Startup and updates:** start at login, set automatic update checks or check for updates now.
-- **Troubleshooting:** clear cached content and reload an account while keeping its pairing.
+- **About:** check for updates, copy diagnostic details, open the log folder, or clear cached content and reload an account while keeping its pairing.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-    <img src="docs/images/settings-light.png" alt="TextPier Settings with overnight quiet hours and two muted conversations above the Window section" width="720">
+    <img src="docs/images/settings-light.png" alt="TextPier Settings overview with two unread messages, overnight quiet hours and two muted conversations" width="720">
   </picture><br>
-  <sub>Change quiet hours, muted conversations, account preferences and other settings from the tray.</sub>
+  <sub>Open Settings from the tray to see what's quiet, what's muted and what's waiting.</sub>
 </p>
 
 ### Privacy and security

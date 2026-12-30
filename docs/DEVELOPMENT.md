@@ -73,8 +73,8 @@ verified for GitHub Pages on the maintainer's account.
 
 The renderer captures the website's desktop illustration at a 1200 px
 viewport. It uses the [feature panels](../tools/readme-preview.html) for the
-720 px section images and renders the About tab of the bundled Settings
-page with example data. It captures both themes at double resolution and uses Oxipng
+720 px section images and renders the Overview and About tabs of the bundled
+Settings page with example data. It captures both themes at double resolution and uses Oxipng
 for lossless compression when an image exceeds its size limit. All messages
 in the illustrations are made up.
 

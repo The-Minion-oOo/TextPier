@@ -8,14 +8,16 @@
   <script src="settings.js" defer></script>
 </head>
 <body>
-  <div class="tabs" role="tablist" aria-orientation="horizontal">
-    <button type="button" role="tab" id="tab-overview" aria-controls="overview" data-label="tab_overview"></button>
-    <button type="button" role="tab" id="tab-notifications" aria-controls="notifications" data-label="settings_notifications"></button>
-    <button type="button" role="tab" id="tab-window" aria-controls="window" data-label="settings_window"></button>
-    <button type="button" role="tab" id="tab-privacy" aria-controls="privacy" data-label="about_privacy"></button>
-    <button type="button" role="tab" id="tab-accounts" aria-controls="accounts" data-label="settings_accounts"></button>
-    <button type="button" role="tab" id="tab-about" aria-controls="about" data-label="tab_about"></button>
-  </div>
+  <header>
+    <div class="tabs" role="tablist" aria-orientation="horizontal">
+      <button type="button" role="tab" id="tab-overview" aria-controls="overview" data-label="tab_overview"></button>
+      <button type="button" role="tab" id="tab-notifications" aria-controls="notifications" data-label="settings_notifications"></button>
+      <button type="button" role="tab" id="tab-window" aria-controls="window" data-label="settings_window"></button>
+      <button type="button" role="tab" id="tab-privacy" aria-controls="privacy" data-label="about_privacy"></button>
+      <button type="button" role="tab" id="tab-accounts" aria-controls="accounts" data-label="settings_accounts"></button>
+      <button type="button" role="tab" id="tab-about" aria-controls="about" data-label="tab_about"></button>
+    </div>
+  </header>
   <main>
     <section role="tabpanel" id="overview" aria-labelledby="tab-overview" hidden>
       <header class="lead">

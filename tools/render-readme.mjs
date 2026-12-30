@@ -55,6 +55,32 @@ const settingsPage = {
   },
 };
 
+const overviewPage = {
+  ...settingsPage,
+  page: 'overview',
+  choices: {
+    ...settingsPage.choices,
+    quiet_hours: [['22-07', '22:00–07:00']],
+    hello: [['hello-away-five', strings.hello_away_five]],
+  },
+  state: {
+    ...settingsPage.state,
+    previews_available: false,
+    quiet_hours: '22-07',
+    quiet_range: [22, 7],
+    hello: 'hello-away-five',
+    hello_available: true,
+    hello_hint: strings.hello_settings_hint,
+    start_at_login: true,
+    unread: [2, 0],
+    muted: [
+      { tag: 'maya', title: 'Maya', ends: strings.muted_until.replace('{time}', 'Oct 17 19:00') },
+      { tag: 'club', title: 'Book club', ends: strings.mute_always },
+    ],
+    update_status: strings.about_up_to_date,
+  },
+};
+
 const previewOrigin = 'https://textpier.example';
 const previewFiles = new Map([
   ['/tools/readme-preview.html', 'tools/readme-preview.html'],
@@ -83,7 +109,8 @@ try {
     if (!file) return route.abort();
     const filename = path.join(root, file);
     if (file !== 'src-tauri/settings/index.html') return route.fulfill({ path: filename });
-    const script = '<script>window.textPierSettings = ' + JSON.stringify(settingsPage).replaceAll('<', '\\u003c') + ';</script>';
+    const page = url.searchParams.get('page') === 'overview' ? overviewPage : settingsPage;
+    const script = '<script>window.textPierSettings = ' + JSON.stringify(page).replaceAll('<', '\\u003c') + ';</script>';
     const html = await readFile(filename, 'utf8');
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html.replace('<script ', script + '<script ') });
   });
@@ -109,6 +136,8 @@ try {
   });
 
   const preview = await context.newPage();
+  // The quiet hours bar marks the current time. Match the clock in the other pictures.
+  await preview.clock.setFixedTime(new Date(2026, 9, 17, 16, 12));
   await preview.goto(previewOrigin + '/tools/readme-preview.html');
   await preview.evaluate(({ art, strings, values, notes }) => {
     for (const template of document.querySelectorAll('[data-site-art]')) {
@@ -168,6 +197,7 @@ try {
     await site.emulateMedia({ colorScheme: theme });
     await preview.emulateMedia({ colorScheme: theme });
     await resizeWindow('#update iframe');
+    await resizeWindow('#settings iframe');
     const aligned = await hero.evaluate((element) => {
       const rect = (selector) => element.querySelector(selector).getBoundingClientRect();
       const app = rect('.window');
@@ -181,11 +211,11 @@ try {
     if (!aligned) throw new Error('The website hero window does not align with the tray menu and toast.');
     const heroWidth = await hero.evaluate((element) => Math.round(element.getBoundingClientRect().width * devicePixelRatio));
     await capture(hero, 'hero-' + theme, heroWidth, 250_000);
-    for (const panel of ['taskbar', 'toast', 'settings', 'accounts']) {
+    for (const panel of ['taskbar', 'toast', 'accounts']) {
       const frame = site.locator('[data-demo="' + panel + '"] .demo-frame');
       await capture(frame, panel + '-' + theme, 1440, 150_000);
     }
-    for (const panel of ['update', 'tray']) {
+    for (const panel of ['update', 'settings', 'tray']) {
       await capture(preview.locator('#' + panel), panel + '-' + theme, 1440, 150_000);
     }
   }
