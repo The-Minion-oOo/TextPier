@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, WebviewWindow};
 
+#[cfg(not(windows))]
+use crate::settings_window::Page;
+
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mode {
@@ -342,8 +345,8 @@ pub fn check_open(window: &WebviewWindow) {
 pub fn check_find(_: &WebviewWindow) {}
 
 #[cfg(not(windows))]
-pub fn open_settings(app: &AppHandle) {
-    crate::settings_window::open(app);
+pub fn open_settings(app: &AppHandle, page: Page) {
+    crate::settings_window::open(app, page);
 }
 
 #[cfg(not(windows))]
@@ -399,13 +402,14 @@ mod native {
     };
     use crate::{
         accounts::Account, code_clipboard, locale::Locale, notify, settings::SettingsStore,
+        settings_window::Page,
     };
 
     #[derive(Clone, Copy)]
     enum Destination {
         Messages(Account),
         Find(Account),
-        Settings,
+        Settings(Page),
         ToggleSecond,
     }
 
@@ -523,7 +527,7 @@ mod native {
                 Destination::Messages(_) | Destination::Find(_) => {
                     gate.complete(attempt, verified, uptime())
                 }
-                Destination::Settings => {
+                Destination::Settings(_) => {
                     // The Settings check leaves each account's next open protected.
                     let allowed = gate.finish_attempt(attempt, verified);
                     self.allow_settings(allowed, uptime());
@@ -639,7 +643,7 @@ mod native {
                     check_find(&window);
                 }
             }
-            Some(Destination::Settings) => open_settings(app),
+            Some(Destination::Settings(page)) => open_settings(app, page),
             Some(Destination::ToggleSecond) => toggle_second_account(app),
             None => {}
         }
@@ -856,8 +860,8 @@ mod native {
             .map_or(true, |runtime| runtime.gates[account.index()].locked)
     }
 
-    pub fn open_settings(app: &AppHandle) {
-        authorize_local_action(app, Destination::Settings);
+    pub fn open_settings(app: &AppHandle, page: Page) {
+        authorize_local_action(app, Destination::Settings(page));
     }
 
     pub fn toggle_second_account(app: &AppHandle) {
@@ -907,7 +911,7 @@ mod native {
                 .filter(|_| runtime.gates[Account::Second.index()].locked)
                 .map(|window| (Account::Second, window))
         };
-        if matches!(destination, Destination::Settings) {
+        if matches!(destination, Destination::Settings(_)) {
             runtime.allow_settings(owner.is_none(), uptime());
         }
         drop(runtime);
@@ -1023,7 +1027,9 @@ mod native {
                 crate::show_messages_window(window);
                 crate::find::open(window);
             }
-            Destination::Settings => crate::settings_window::open(window.app_handle()),
+            Destination::Settings(page) => {
+                crate::settings_window::open(window.app_handle(), page);
+            }
             Destination::ToggleSecond => {
                 let app = window.app_handle();
                 crate::accounts::set_second(app, !crate::accounts::second_enabled(app), true);
@@ -1111,7 +1117,7 @@ mod native {
 
         #[test]
         fn successful_settings_verification_leaves_messages_gated() {
-            use super::{Account, Destination, Duration, Mode, Open, Runtime, uptime};
+            use super::{Account, Destination, Duration, Mode, Open, Page, Runtime, uptime};
 
             let now = uptime();
             let mut runtime = Runtime::new(Mode::EveryOpen, now);
@@ -1121,7 +1127,12 @@ mod native {
                 panic!("The hidden account should ask for verification.");
             };
             runtime.verifying = Some((Account::Main, attempt));
-            assert!(runtime.finish(Account::Main, attempt, true, Destination::Settings));
+            assert!(runtime.finish(
+                Account::Main,
+                attempt,
+                true,
+                Destination::Settings(Page::About)
+            ));
             assert!(runtime.settings_allowed_at.is_some());
             assert!(runtime.gates[Account::Main.index()].locked);
         }

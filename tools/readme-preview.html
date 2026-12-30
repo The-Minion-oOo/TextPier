@@ -24,6 +24,7 @@
 
   #update { grid-template-columns: minmax(0, 1fr) auto; gap: 18px; }
   #update .window { width: 422px; zoom: 0.8; }
+  #settings .window { width: 820px; zoom: 0.8; }
   .dialog {
     width: 100%;
     font-size: 13px;
@@ -103,8 +104,15 @@
     <div class="dialog-buttons"><span data-text="later"></span><span data-text="install"></span><span data-text="release_notes"></span></div>
   </div>
   <div class="window">
-    <div class="win-bar" data-window-title="about"></div>
-    <iframe title="About TextPier" src="../src-tauri/about/index.html" scrolling="no"></iframe>
+    <div class="win-bar" data-window-title="settings_title"></div>
+    <iframe title="Settings" src="../src-tauri/settings/index.html" scrolling="no"></iframe>
+  </div>
+</div>
+
+<div id="settings" class="desktop picture">
+  <div class="window">
+    <div class="win-bar" data-window-title="settings_title"></div>
+    <iframe title="Settings overview" src="../src-tauri/settings/index.html?page=overview" scrolling="no"></iframe>
   </div>
 </div>
 

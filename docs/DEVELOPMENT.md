@@ -29,8 +29,22 @@ cargo tauri build --config src-tauri/tauri.unsigned.conf.json
 This build produces the MSI and setup executable without signing them for the
 updater. The [release workflow](RELEASING.md) signs the release artifacts.
 
-Regenerate icons from the [source SVG](../assets/icon.svg) with
-`cargo tauri icon assets/icon.svg`.
+## Logo and icons
+
+The [logo page](LOGO.md) explains the design. The [large](../assets/icon.svg)
+and [small](../assets/icon-small.svg) drawings share one `icon.ico`. Rebuild
+them from the repository root, then delete the `android` and `ios` folders
+that Tauri adds to `src-tauri/icons/`.
+
+```powershell
+$png = Join-Path $env:TEMP 'textpier-icons'
+cargo tauri icon assets/icon.svg
+cargo tauri icon assets/icon.svg --png 48,64,256 --output $png/full
+cargo tauri icon assets/icon-small.svg --png 16,20,24,32 --output $png/small
+node tools/build-icon.mjs $png/full $png/small
+Copy-Item assets/icon-small.svg site/icon.svg
+Copy-Item src-tauri/icons/icon.png site/icon-512.png
+```
 
 Regenerate the [light](../assets/tray-light.svg) and [dark](../assets/tray-dark.svg)
 taskbar variants from the repository root. TextPier loads the 32 px PNGs and
@@ -59,8 +73,8 @@ verified for GitHub Pages on the maintainer's account.
 
 The renderer captures the website's desktop illustration at a 1200 px
 viewport. It uses the [feature panels](../tools/readme-preview.html) for the
-720 px section images and renders the bundled Settings and About pages with
-example data. It captures both themes at double resolution and uses Oxipng
+720 px section images and renders the Overview and About tabs of the bundled
+Settings page with example data. It captures both themes at double resolution and uses Oxipng
 for lossless compression when an image exceeds its size limit. All messages
 in the illustrations are made up.
 

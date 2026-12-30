@@ -76,6 +76,19 @@ pub fn local_window_profile(app: &AppHandle, window: &str) -> tauri::Result<Path
     Ok(profile_dir(app)?.join(local_window_folder(window)))
 }
 
+/// Deletes the browser profile of the separate About window in v0.5.9 and earlier.
+pub fn remove_old_about_profile(app: &AppHandle) {
+    let Ok(folder) = local_window_profile(app, "about") else {
+        return;
+    };
+    tauri::async_runtime::spawn_blocking(move || match fs::remove_dir_all(folder) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            log::warn!("Could not delete the previous About window's profile.");
+        }
+        _ => {}
+    });
+}
+
 fn local_window_folder(window: &str) -> String {
     format!("{window}-webview")
 }
@@ -131,12 +144,14 @@ mod tests {
             Some(install.join("data").as_path())
         );
         let data = install.join("data");
-        for (label, folder) in [
-            (crate::about::WINDOW, "about-webview"),
-            (crate::settings_window::WINDOW, "settings-webview"),
-        ] {
-            assert_eq!(data.join(local_window_folder(label)), data.join(folder));
-        }
+        assert_eq!(
+            data.join(local_window_folder(crate::settings_window::WINDOW)),
+            data.join("settings-webview")
+        );
+        assert_eq!(
+            data.join(local_window_folder("about")),
+            data.join("about-webview")
+        );
         assert_eq!(
             Storage::detect(&exe)?.portable_log_dir(),
             Some(install.join("data").join("logs"))
