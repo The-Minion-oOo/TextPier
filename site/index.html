@@ -10,9 +10,9 @@
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://textpier.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script src="theme.js"></script>
-  <script src="demo.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=674f3faa">
+  <script src="theme.js?v=02e0facf"></script>
+  <script src="demo.js?v=111f3db5" defer></script>
   <meta property="og:title" content="TextPier: an unofficial Google Messages app for Windows">
   <meta property="og:description" content="Get your Android texts as Windows notifications, with an unread badge, a tray icon and a Windows Hello lock. Free and open source.">
   <meta property="og:url" content="https://textpier.com/">
@@ -221,8 +221,7 @@
 
     <section id="compare" class="block" aria-labelledby="compare-title" tabindex="-1">
       <p class="eyebrow">Compared with a browser</p>
-      <h2 id="compare-title">Why not just<br><span class="grad">a browser tab?</span></h2>
-      <p class="lede left">A tab or an installed web app shows the same messages. TextPier adds the Windows parts around them and keeps running in the tray when you close the window.</p>
+      <h2 id="compare-title">Why not just <br><span class="grad">a browser tab?</span></h2>
       <div class="compare">
         <table>
           <thead>
@@ -234,32 +233,27 @@
             <tr><th scope="row">One shortcut to show or hide it</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
             <tr><th scope="row">Mute timer in notifications</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
             <tr><th scope="row">Its own quiet hours</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
-            <tr><th scope="row">Windows Hello to open it</th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span> <small>Windows 11</small></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
+            <tr><th scope="row">Windows Hello to open it <small>(Windows 11)</small></th><td class="ours"><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">–</span><span class="sr-only">No</span></td></tr>
             <tr><th scope="row">Second account</th><td class="ours">Built in</td><td>Extra profile</td><td>Extra profile</td></tr>
-            <tr><th scope="row">Memory with a phone paired</th><td class="ours">369 MB</td><td>767 MB in Edge</td><td>Not measured</td></tr>
+            <tr><th scope="row">Memory with a phone paired<span aria-hidden="true">*</span></th><td class="ours">369 MB</td><td>767 MB in Edge</td><td>Not measured</td></tr>
             <tr><th scope="row">macOS and Linux</th><td class="ours"><span aria-hidden="true">–</span><span class="sr-only">No</span></td><td><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td><td><span aria-hidden="true">✓</span><span class="sr-only">Yes</span></td></tr>
           </tbody>
         </table>
       </div>
-      <p class="after">Memory is from <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions.</p>
+      <p class="after">All three show the same messages. TextPier adds the Windows features and stays in the tray when you close its window.</p>
+      <p class="after"><span aria-hidden="true">*</span> Memory is from <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/PERFORMANCE.md">one v0.5.0 session on my PC</a>, excluding Edge's extensions.</p>
     </section>
 
     <section id="try" class="block" aria-labelledby="try-title">
       <p class="eyebrow">Try it</p>
-      <h2 id="try-title">Control messages<br><span class="grad">from your desktop.</span></h2>
-      <p class="demo-caption" id="demo-caption">These illustrations use made-up messages and settings.</p>
+      <h2 id="try-title">Control messages <br><span class="grad">from your desktop.</span></h2>
 
       <a class="skip-link" href="#features">Skip the examples</a>
       <div class="demo-rows">
         <article class="demo-row" data-demo="settings" aria-labelledby="demo-settings-title">
           <div class="demo-copy">
             <h3 id="demo-settings-title" class="hero-settings-target" tabindex="-1">Everything in one Settings window</h3>
-            <p>See unread counts and quiet hours at a glance, then change notifications, mutes, the window and the lock.</p>
-            <p class="demo-hint" data-demo-live hidden>Switch tabs, or choose a Windows Hello lock and watch message previews turn off.</p>
-            <div class="demo-tools">
-              <button type="button" class="demo-reset" aria-label="Reset settings demo" data-reset hidden>Reset</button>
-            </div>
-            <p class="demo-status" role="status" data-status></p>
+            <p>See unread counts, quiet hours and mutes at a glance.</p>
           </div>
           <div class="demo-frame" aria-describedby="demo-caption">
             <div class="window demo-settings">
@@ -449,17 +443,19 @@
               </template>
             </div>
           </div>
+          <div class="demo-foot">
+            <p class="demo-hint" data-demo-live hidden>Switch tabs, or choose a Windows Hello lock and watch message previews turn off.</p>
+            <div class="demo-tools">
+              <button type="button" class="demo-reset" aria-label="Reset settings demo" data-reset hidden>Reset</button>
+            </div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
         </article>
 
         <article class="demo-row" data-demo="toast" aria-labelledby="demo-toast-title">
           <div class="demo-copy">
             <h3 id="demo-toast-title">Mute a conversation</h3>
-            <p>Choose how long to quiet a conversation or copy a security code from its notification.</p>
-            <p class="demo-hint" data-demo-live hidden>Choose a duration, then select Mute.</p>
-            <div class="demo-tools">
-              <button type="button" class="demo-reset" aria-label="Reset notification demo" data-reset hidden>Reset</button>
-            </div>
-            <p class="demo-status" role="status" data-status></p>
+            <p>Quiet a chat or copy a security code from its notification.</p>
           </div>
           <div class="demo-frame" aria-describedby="demo-caption">
             <div class="demo-toast-stage demo-stack">
@@ -502,18 +498,19 @@
               </div>
             </div>
           </div>
+          <div class="demo-foot">
+            <p class="demo-hint" data-demo-live hidden>Choose a duration, then select Mute.</p>
+            <div class="demo-tools">
+              <button type="button" class="demo-reset" aria-label="Reset notification demo" data-reset hidden>Reset</button>
+            </div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
         </article>
 
         <article class="demo-row" data-demo="taskbar" aria-labelledby="demo-taskbar-title">
           <div class="demo-copy">
             <h3 id="demo-taskbar-title">Use the taskbar preview</h3>
-            <p>Pause notifications or switch window sizes from the preview, and find more actions in the taskbar menu.</p>
-            <p class="demo-hint" data-demo-live hidden>Select the TextPier icon, then try the preview buttons.</p>
-            <div class="demo-tools">
-              <button type="button" class="demo-extra" aria-controls="demo-jump" aria-expanded="false" data-jump-toggle data-demo-live hidden>Show right-click menu</button>
-              <button type="button" class="demo-reset" aria-label="Reset taskbar demo" data-reset hidden>Reset</button>
-            </div>
-            <p class="demo-status" role="status" data-status></p>
+            <p>Pause notifications or resize the window from the taskbar.</p>
           </div>
           <div class="demo-frame" aria-describedby="demo-caption">
             <div class="demo-taskbar-stage">
@@ -573,18 +570,20 @@
               </span>
             </div>
           </div>
+          <div class="demo-foot">
+            <p class="demo-hint" data-demo-live hidden>Select the TextPier icon, then try the preview buttons.</p>
+            <div class="demo-tools">
+              <button type="button" class="demo-extra" aria-controls="demo-jump" aria-expanded="false" data-jump-toggle data-demo-live hidden>Show right-click menu</button>
+              <button type="button" class="demo-reset" aria-label="Reset taskbar demo" data-reset hidden>Reset</button>
+            </div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
         </article>
 
         <article class="demo-row" data-demo="accounts" aria-labelledby="demo-accounts-title">
           <div class="demo-copy">
             <h3 id="demo-accounts-title">Switch accounts and lock both</h3>
-            <p>Keep two accounts in separate windows and use Windows Hello to lock TextPier on Windows 11.</p>
-            <p class="demo-hint" data-demo-live hidden>Select a window or try Lock.</p>
-            <div class="demo-tools">
-              <button type="button" class="demo-extra" data-demo-live data-lock hidden>Lock</button>
-              <button type="button" class="demo-reset" aria-label="Reset accounts demo" data-reset hidden>Reset</button>
-            </div>
-            <p class="demo-status" role="status" data-status></p>
+            <p>Keep each account in its own window. Windows Hello locks both on Windows 11.</p>
           </div>
           <div class="demo-frame" aria-describedby="demo-caption">
             <div class="demo-account-stage demo-stack">
@@ -632,19 +631,28 @@
               </div>
             </div>
           </div>
+          <div class="demo-foot">
+            <p class="demo-hint" data-demo-live hidden>Select a window or try Lock.</p>
+            <div class="demo-tools">
+              <button type="button" class="demo-extra" data-demo-live data-lock hidden>Lock</button>
+              <button type="button" class="demo-reset" aria-label="Reset accounts demo" data-reset hidden>Reset</button>
+            </div>
+            <p class="demo-status" role="status" data-status></p>
+          </div>
         </article>
       </div>
+      <p class="after" id="demo-caption">These illustrations use made-up messages and settings.</p>
     </section>
 
     <section id="features" class="block" aria-labelledby="features-title" tabindex="-1">
       <p class="eyebrow">Everything it does</p>
-      <h2 id="features-title">Small app.<br><span class="grad">Desktop habits.</span></h2>
+      <h2 id="features-title">Small app. <br><span class="grad">Desktop habits.</span></h2>
 
       <div class="bento">
         <article class="card">
           <h3>Its own window</h3>
           <p>Messages for Web opens in a TextPier window that remembers its size, position and your pairing between launches.</p>
-          <div class="chips"><span>Saved pairing</span><span>Window position</span><span>Follows Windows theme</span></div>
+          <div class="chips"><span>Saved pairing</span><span>Follows Windows theme</span></div>
         </article>
         <article class="card">
           <h3>Unread badge</h3>
@@ -662,12 +670,13 @@
           <div class="keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>F</kbd></div>
         </article>
         <article class="card">
-          <h3>Windows Hello lock</h3>
-          <p>On Windows 11, lock TextPier with your face, fingerprint or PIN when it starts, after 5 or 15 minutes away, or every time the window opens. Choose Lock now from the tray to lock it yourself.</p>
+          <h3>No bundled browser</h3>
+          <p>TextPier uses the WebView2 runtime that Windows already has, so the download stays small and updates to the engine come from Microsoft.</p>
+          <div class="chips"><span>Rust</span><span>Tauri 2</span><span>WebView2</span></div>
         </article>
         <article class="card">
-          <h3>Second account</h3>
-          <p>Open another Google Messages account in its own window with a separate pairing.</p>
+          <h3>Windows Hello lock</h3>
+          <p>On Windows 11, lock TextPier with your face, fingerprint or PIN when it starts, after time away or every time it opens. Or choose Lock now from the tray.</p>
         </article>
         <article class="card">
           <h3>Quiet hours and mutes</h3>
@@ -678,6 +687,14 @@
           <p>Turn off message previews to show only that something arrived, without the sender or text.</p>
         </article>
         <article class="card">
+          <h3>About TextPier</h3>
+          <p>See the version, memory in use and update status in Settings. Copy the details when you report a problem.</p>
+        </article>
+        <article class="card">
+          <h3>Second account</h3>
+          <p>Open another Google Messages account in its own window with a separate pairing.</p>
+        </article>
+        <article class="card">
           <h3>Start at login</h3>
           <p>Launch TextPier quietly in the tray when you sign in to Windows.</p>
         </article>
@@ -685,21 +702,12 @@
           <h3>Links open in your browser</h3>
           <p>Messages and Google sign-in stay in TextPier. Other HTTPS links open in your default browser.</p>
         </article>
-        <article class="card">
-          <h3>About TextPier</h3>
-          <p>Open the About tab in Settings for the version, memory in use and update status. Copy details or open the log folder when reporting a problem.</p>
-        </article>
-        <article class="card">
-          <h3>No bundled browser</h3>
-          <p>TextPier uses the WebView2 runtime that Windows already has, so the download stays small and updates to the engine come from Microsoft.</p>
-          <div class="chips"><span>Rust</span><span>Tauri 2</span><span>WebView2</span></div>
-        </article>
       </div>
     </section>
 
     <section id="privacy" class="block" aria-labelledby="privacy-title">
       <p class="eyebrow">Privacy</p>
-      <h2 id="privacy-title">Nothing to collect.<br><span class="grad">Nowhere to send it.</span></h2>
+      <h2 id="privacy-title">Nothing to collect. <br><span class="grad">Nowhere to send it.</span></h2>
 
       <div class="stats">
         <div><b>0</b><span>analytics</span></div>
@@ -732,7 +740,7 @@
 
     <section id="install" class="block" aria-labelledby="install-title">
       <p class="eyebrow">Install</p>
-      <h2 id="install-title">Three steps.<br><span class="grad">About a minute.</span></h2>
+      <h2 id="install-title">Three steps. <br><span class="grad">About a minute.</span></h2>
       <ol class="steps">
         <li class="card">
           <h3>Download</h3>
@@ -760,14 +768,16 @@
 
   <footer>
     <div class="foot-inner">
-      <a class="brand" href="/"><img src="icon.svg" alt="" width="20" height="20"> TextPier</a>
-      <nav aria-label="Project">
-        <a href="https://github.com/The-Minion-oOo/TextPier">Source</a>
-        <a href="https://github.com/The-Minion-oOo/TextPier/releases">Releases</a>
-        <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md">Changelog</a>
-        <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/ROADMAP.md">Roadmap</a>
-        <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose">Report an issue</a>
-      </nav>
+      <div class="foot-top">
+        <a class="brand" href="/"><img src="icon.svg" alt="" width="20" height="20"> TextPier</a>
+        <nav aria-label="Project">
+          <a href="https://github.com/The-Minion-oOo/TextPier">Source</a>
+          <a href="https://github.com/The-Minion-oOo/TextPier/releases">Releases</a>
+          <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/ROADMAP.md">Roadmap</a>
+          <a href="https://github.com/The-Minion-oOo/TextPier/issues/new/choose">Report an issue</a>
+        </nav>
+      </div>
       <p>TextPier is not affiliated with, endorsed by or sponsored by Google LLC. Google and Google Messages are trademarks of Google LLC. The window and desktop above are illustrations with made-up messages. Available under the <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/LICENSE">MIT license</a>.</p>
     </div>
   </footer>

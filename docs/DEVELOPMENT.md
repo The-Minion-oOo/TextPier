@@ -65,8 +65,14 @@ storage. Without a saved choice, the page follows the system theme. The
 reaches `main`. To preview it, run `python -m http.server 8765` from `site/`
 and open `http://127.0.0.1:8765/`.
 
-The download button points to the latest GitHub release, so a release doesn't
-need a site change. Cloudflare hosts the DNS for `textpier.com`. The domain is
+Browsers and Cloudflare keep `style.css`, `theme.js` and `demo.js` for hours,
+so their links in `index.html` end in a version such as `?v=674f3faa`. It
+comes from the file's contents. After you edit one, `node tools/check-docs.mjs`
+prints the new link to use.
+
+The download buttons link to one version's setup on GitHub, so
+[update them after each release](RELEASING.md#update-the-website-download).
+Cloudflare hosts the DNS for `textpier.com`. The domain is
 verified for GitHub Pages on the maintainer's account.
 
 ## README illustrations
