@@ -16,13 +16,15 @@ the middle TextPier result from three trials and the Edge result from that
 same trial. The v0.5.4 ARM64 row uses the median of two follow-up workflow
 runs. The v0.5.5 rows use medians from three workflow runs per
 architecture. The v0.5.6 rows also use three runs per architecture. I ran v0.5.5 on the same day for comparison.
-The v0.5.7, v0.5.8 and v0.5.9 rows use three runs per architecture, each with the
+The v0.5.7 to v0.6.0 rows use three runs per architecture, each with the
 previous release measured again on the same day. MB means 1,000,000 bytes.
 
 <!-- memory-table:start -->
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.6.0 | x64 | win25-vs2026 | 96.4 | 92 | 8 | 4.22 | 17.04 | 100.2 |
+| v0.6.0 | arm64 | win11-vs2026-arm64 | 88.4 | 82.4 | 8 | 3.81 | 14.6 | 129.1 |
 | v0.5.9 | x64 | win25-vs2026 | 95.9 | 89.8 | 8 | 4.15 | 16.96 | 119.8 |
 | v0.5.9 | arm64 | win11-vs2026-arm64 | 96.1 | 81.9 | 8 | 3.74 | 14.52 | 73.8 |
 | v0.5.8 | x64 | win25-vs2026 | 94.8 | 88.2 | 8 | 4.14 | 17 | 107.8 |
