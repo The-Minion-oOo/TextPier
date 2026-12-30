@@ -52,6 +52,8 @@ previous release measured again on the same day. MB means 1,000,000 bytes.
 
 ### My PC, phone paired
 
+- v0.6.0 (x64) used 119 to 207 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 122 MB (8 processes). The Edge app used 630 MB excluding extension processes and 724 MB including them (15 processes total). Both Edge figures include its shared background processes.
+- v0.5.9 (x64) used 124.3 MB in TextPier.
 - v0.5.4 (x64) used 106.9 MB in TextPier.
 - v0.5.3 (x64) used 225.9 MB in TextPier.
 - v0.5.1 (x64) used 187.9 MB in TextPier.
@@ -65,6 +67,11 @@ The [data file](performance/memory.json) includes engine versions, installed
 size, and separate app and child process readings. The runners are virtual
 machines. The paired readings come from one x64 PC. Real use depends on
 conversations, photos, how long TextPier has run and the WebView2 version.
+Minimizing the window can lower it too. On my PC, v0.6.0 used about 205 MB
+when left open, and about 120 MB after I minimized and reopened it. For the
+v0.6.0 comparison, I did the same with both apps. The v0.5.9 reading also
+followed a minimized window. Across the v0.6.0 readings, the Edge app used 630
+to 654 MB without its extensions and 724 to 1396 MB with them.
 Repeated ARM64 runner measurements of the same builds varied by more than
 20%, so a single ARM64 difference between releases needs more measurements
 to confirm.

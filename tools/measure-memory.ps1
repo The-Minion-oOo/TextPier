@@ -12,6 +12,8 @@ $ErrorActionPreference = 'Stop'
 $messagesUrl = 'https://messages.google.com/web'
 # Chromium's app ID for the public Messages manifest ID, /web/.
 $messagesAppId = 'hpfldicfbfomlpcikngkocigghgafkph'
+# Newer Edge versions can name the installed app's window after its site instead.
+$messagesAppPattern = [regex]::Escape($messagesAppId) + '|^messages\.google\.com-'
 
 Add-Type -TypeDefinition @'
 using System;
@@ -136,7 +138,7 @@ function Get-EdgeRoot {
     $roots = @(Get-Process -Name msedge -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session)
     $matching = foreach ($root in $roots) {
         foreach ($appId in [MemoryWindows]::VisibleAppIds($root.Id)) {
-            if ($appId -notmatch [regex]::Escape($messagesAppId)) {
+            if ($appId -notmatch $messagesAppPattern) {
                 return @{ reason = 'other Edge windows are open' }
             }
             $root.Id
