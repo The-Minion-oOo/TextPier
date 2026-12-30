@@ -417,6 +417,12 @@
                       </select>
                     </label>
                   <label class="demo-setting">
+                      <span data-label="flash_taskbar">Flash the taskbar button</span>
+                      <span class="demo-checkmark" aria-label="Off" role="img" data-demo-static></span>
+                      <input type="checkbox" data-demo-live data-setting aria-describedby="demo-flash-hint" hidden>
+                    </label>
+                  <p id="demo-flash-hint" data-label="flash_taskbar_hint">For new messages while TextPier is open in the background</p>
+                  <label class="demo-setting">
                       <span data-label="quiet_hours">Quiet hours</span>
                       <span class="demo-faux-select" data-demo-static aria-hidden="true">22:00–07:00</span>
                       <select data-demo-live data-setting="quiet-hours" hidden>
@@ -597,7 +603,7 @@
         </article>
         <article class="card">
           <h3>Windows Hello lock</h3>
-          <p>On Windows 11, lock TextPier with your face, fingerprint or PIN when it starts, after 5 or 15 minutes away, or every time the window opens.</p>
+          <p>On Windows 11, lock TextPier with your face, fingerprint or PIN when it starts, after 5 or 15 minutes away, or every time the window opens. Choose Lock now from the tray to lock it yourself.</p>
         </article>
         <article class="card">
           <h3>Second account</h3>

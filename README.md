@@ -81,6 +81,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Use a resizable compact window that stays above other apps, or keep the full-size window on top.
 - TextPier menus and dialogs follow your Windows display language. English, Spanish, French, German, Brazilian Portuguese, Italian, Japanese, Simplified Chinese and Hindi are available.
 - Keep your window position and size between launches and follow the Windows theme.
+- Drop files on the window, as in a browser. Google Messages decides which ones it accepts.
 - Use the Mica title bar on Windows 11 22H2 or later.
 - Choose a text size in Settings and keep it between launches.
 - Use the taskbar menu to open TextPier, switch compact mode, pause notifications, check for updates or quit.
@@ -104,6 +105,8 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Turn off **Show message previews** to hide the sender and message text from new notifications.
 - Set **Quiet hours** in Settings for a daily schedule or use **Pause notifications** from the tray. Unread counts still update.
 - Choose the default Windows sound, the message sound or silence.
+- Turn on **Flash the taskbar button** to notice messages while the window is open behind other apps.
+- Get a notification when TextPier goes back to the pairing page, so texts don't stop without a sign.
 
 <p align="center">
   <picture>
@@ -115,7 +118,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 
 ### Settings
 
-- **Notifications:** choose previews, sound, quiet hours and which conversations to unmute.
+- **Notifications:** choose previews, sound, taskbar flashing, quiet hours and which conversations to unmute.
 - **Window:** change text size, the Mica title bar, lock-screen behavior and the show or hide shortcut.
 - **Privacy and security:** choose when the Windows Hello lock engages.
 - **Accounts:** turn the second account on or off, or remove its pairing and browsing data.
@@ -136,7 +139,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 - Sign in on Google's own page inside TextPier.
 - Open **Second account** from the tray to pair a different phone or sign in with another Google account.
 - Hide TextPier automatically when Windows locks.
-- Require Windows Hello at launch and when opening a new account window on Windows 11. Choose when it locks again in Settings. Notification previews stay off while the lock is on.
+- Require Windows Hello at launch and when opening a new account window on Windows 11. Choose when it locks again in Settings, or select **Lock now** from the tray. Notification previews stay off while the lock is on.
 - Open other HTTPS links in the default browser.
 
 <p align="center">
@@ -172,6 +175,7 @@ See the [Edge web app features](https://learn.microsoft.com/en-us/microsoft-edge
 | **Keep on top** | Keep the last-used window above other apps. Compact mode always stays on top. |
 | **Pause notifications** | Pause for an hour or until 08:00 tomorrow. Select the active pause to end it. |
 | **Second account** | Open or close the second window. Turning it off keeps the pairing. |
+| **Lock now** | Hide and lock every account window and close Settings. The item appears while the Windows Hello lock is on. |
 | **Settings…** | Open preferences. Verify with Windows Hello first if an account window is locked. |
 | **Check for updates** | Check GitHub Releases now. |
 | **About TextPier** | Show the installed version, last update result, settings and copyable diagnostics. Open the local log folder from here. |

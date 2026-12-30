@@ -39,6 +39,25 @@ pub fn is_portable(app: &AppHandle) -> bool {
         .is_some_and(|storage| storage.portable_root().is_some())
 }
 
+// Folders outside the user's own can give other accounts access to the saved pairing.
+pub fn is_portable_outside_home(app: &AppHandle) -> bool {
+    let Some(storage) = app.try_state::<Storage>() else {
+        return false;
+    };
+    storage
+        .portable_root()
+        .and_then(Path::parent)
+        .zip(app.path().home_dir().ok())
+        .is_some_and(|(folder, home)| is_outside(folder, &home))
+}
+
+fn is_outside(folder: &Path, home: &Path) -> bool {
+    match (fs::canonicalize(folder), fs::canonicalize(home)) {
+        (Ok(folder), Ok(home)) => !folder.starts_with(home),
+        _ => false,
+    }
+}
+
 pub fn settings_dir(app: &AppHandle) -> tauri::Result<PathBuf> {
     resolve(app, || app.path().app_config_dir())
 }
@@ -78,6 +97,21 @@ fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_folders_outside_the_user_folder() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let home = directory.path().join("sample");
+        let inside = home.join("Apps").join("TextPier");
+        let sibling = directory.path().join("sample-2");
+        fs::create_dir_all(&inside)?;
+        fs::create_dir(&sibling)?;
+        assert!(!is_outside(&inside, &home));
+        assert!(is_outside(&sibling, &home));
+        assert!(is_outside(&home.join("..").join("sample-2"), &home));
+        assert!(!is_outside(&home.join("missing"), &home));
+        Ok(())
+    }
 
     #[test]
     fn uses_the_marker_beside_the_executable_and_a_relative_data_folder() -> io::Result<()> {

@@ -121,6 +121,9 @@ fn send_due(app: &AppHandle, account: Account) {
         && bridge::take_notification_slot(app, now)
     {
         notify::show_unread(app, account, increase);
+        if let Some(settings) = app.try_state::<SettingsStore>() {
+            bridge::flash_taskbar(&window, &settings);
+        }
     }
 }
 

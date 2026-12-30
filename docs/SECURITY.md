@@ -66,6 +66,8 @@ or whenever the window is hidden. The time away includes time asleep. Canceling 
 hidden. Settings and the tray's Second account toggle require verification
 when an account window is locked. Compact window and Keep on top apply to
 visible, unlocked windows.
+**Lock now** in the tray menu hides every account window, closes Settings and
+requires verification for the next opening in any enabled mode.
 Settings closes when an account window locks or Windows locks. In the 5 and
 15 minute modes, it also closes after that time away when the account window
 was already locked. Verify each locked account window before changing the lock
@@ -85,6 +87,20 @@ file at all, it does the same and leaves the file unchanged for that session.
 The lock controls the TextPier window. The WebView2 profile stays on disk
 under the current Windows account's existing protections. The lock adds no
 encryption and does not protect against someone who can edit that account's files.
+
+A portable copy takes its permissions from the folder that holds it. Outside
+your user folder, other Windows accounts may be able to read the profile or
+replace `textpier.exe`. TextPier warns once when it finds itself there.
+
+## Dropped files and lost pairing
+
+WebView2 passes files dropped on a Messages window to the page. TextPier reads
+neither the files nor their names. If the page ignores a drop and the webview
+tries to open the file, the navigation check cancels it.
+
+TextPier compares the window's address with the Messages pairing page. After
+the address stays there for 20 seconds, it shows one notification for an
+account that was paired before. It reads no page content and logs no address.
 
 ## About window
 
