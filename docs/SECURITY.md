@@ -83,6 +83,9 @@ If the settings file is damaged, TextPier keeps the settings it can read and
 saves the original as `settings.json.bad`. If the lock setting is unreadable,
 TextPier locks at launch and turns previews off. If it can't open the
 file at all, it does the same and leaves the file unchanged for that session.
+Restart TextPier after restoring access. If a later write fails, Settings
+shows a warning until **Retry** or another change saves all current settings.
+Quitting before then can bring back the previous choices.
 
 The lock controls the TextPier window. The WebView2 profile stays on disk
 under the current Windows account's existing protections. The lock adds no

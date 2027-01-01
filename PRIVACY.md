@@ -45,6 +45,8 @@ the app.
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`. If that file is
   damaged, TextPier keeps the original beside it as `settings.json.bad` until
   you delete it or another damaged file replaces it.
+  If a save fails, Settings shows a warning. Your changes still apply until
+  you quit. Choose **Retry** before quitting to keep them for the next start.
 - Muting a conversation saves a sender tag, the sender title with up to
   64 characters, the account slot and the end time or **Always** in local
   settings. TextPier saves the title without control characters and omits

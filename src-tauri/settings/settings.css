@@ -36,6 +36,8 @@ body {
     var(--page);
 }
 main { flex: 1; overflow: auto; padding: 18px 24px 24px; }
+#save-warning { margin: 8px 16px 0; padding: 8px 12px; background: var(--panel); border-inline-start: 4px solid var(--accent); }
+#save-warning span { flex: 1 1 220px; }
 h1, h2, p, dl, dd, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 h1 { font: 600 22px / 1.25 var(--display); }

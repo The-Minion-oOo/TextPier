@@ -20,7 +20,7 @@ use crate::{
     mutes::{self, End, Entry as MuteEntry},
     notify::Sound,
     open_in_browser, quiet,
-    settings::SettingsStore,
+    settings::{LoadProblem, SettingsStore},
     shortcut::{self, HotkeyPreset},
     tray, update, window_frame, zoom,
 };
@@ -101,6 +101,7 @@ pub fn serve(
 
 #[derive(Debug, Eq, PartialEq)]
 enum Action {
+    RetrySave,
     Previews(bool),
     Sound(Sound),
     FlashTaskbar(bool),
@@ -136,6 +137,7 @@ fn parse_action(url: &Url) -> Option<Action> {
     use Action::*;
 
     match url.as_str() {
+        "textpier-settings://retry-save" => return Some(RetrySave),
         "textpier-settings://unmute-all" => return Some(UnmuteAll),
         "textpier-settings://remove-second" => return Some(RemoveSecond),
         "textpier-settings://check-now" => return Some(CheckUpdate),
@@ -232,6 +234,8 @@ impl Preferences {
 struct State {
     #[serde(flatten)]
     preferences: Preferences,
+    unsaved: bool,
+    read_only: bool,
     previews_available: bool,
     mica_available: bool,
     find_available: bool,
@@ -274,6 +278,8 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
     );
     Some(State {
         preferences: Preferences::read(&settings, shortcut::active(app)),
+        unsaved: settings.unsaved(),
+        read_only: settings.problem() == Some(LoadProblem::Unreadable),
         previews_available: !settings.hello_lock().enabled(),
         mica_available: window_frame::supports_mica(),
         find_available: crate::find::supported(app),
@@ -383,6 +389,9 @@ fn choices(locale: Locale) -> Choices {
 }
 
 const LABELS: &[&str] = &[
+    "settings_unsaved",
+    "settings_unreadable",
+    "retry_save",
     "settings_title",
     "tab_overview",
     "tab_about",
@@ -485,6 +494,7 @@ fn apply(app: &AppHandle, action: Action) {
         return;
     };
     match action {
+        Action::RetrySave => settings.retry_save(),
         Action::Previews(enabled) => {
             if !settings.hello_lock().enabled() {
                 settings.set_message_previews(enabled);
@@ -733,6 +743,7 @@ mod tests {
     fn accepts_only_fixed_settings_actions() -> Result<(), Box<dyn std::error::Error>> {
         use Action::*;
         for (path, expected) in [
+            ("retry-save", RetrySave),
             ("set/previews/on", Previews(true)),
             ("set/previews/off", Previews(false)),
             ("set/flash-taskbar/on", FlashTaskbar(true)),
@@ -770,6 +781,7 @@ mod tests {
             assert_eq!(parse_action(&url), Some(expected), "{path}");
         }
         for input in [
+            "textpier-settings://retry-save?path=settings",
             "https://textpier-settings.localhost/set/previews/on",
             "textpier-settings://open/previews/on",
             "textpier-settings://set/previews",

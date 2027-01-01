@@ -76,6 +76,8 @@
   "hello_settings_hint": "この PC の Windows Hello を使用します",
   "hello_unlock": "TextPier のロックを解除",
   "hello_turned_off": "Windows Hello を利用できないため、TextPier のロックを無効にしました。",
+  "settings_unsaved": "変更を保存できませんでした。終了する前に設定で再試行してください。以前の設定に戻る可能性があります。",
+  "retry_save": "再試行",
   "settings_recovered": "一部の設定を読み取れなかったため、初期値に戻しました。設定でロックと通知を確認してください。以前のファイルは settings.json.bad として保存されています。",
   "settings_unreadable": "設定ファイルを開けませんでした。TextPier はロックされ、プレビューはオフです。変更は終了するまで有効です。もう一度試すには TextPier を再起動してください。",
   "notification_sound": "通知音",

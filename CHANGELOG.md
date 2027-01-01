@@ -2,6 +2,8 @@
 
 ## Next release
 
+- Warn when settings changes haven't been saved and let you retry before quitting.
+
 ## v0.6.0 — 2026-12-30
 
 - Give Settings a new look with tabs, an overview and switches, in light and dark.

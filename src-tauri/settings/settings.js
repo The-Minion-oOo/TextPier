@@ -54,6 +54,13 @@ byId("show-all-mutes").addEventListener("click", () => {
 function render(next) {
   if (!next) return;
   state = next;
+  const warning = byId("save-warning");
+  const message = state.read_only ? strings.settings_unreadable
+    : state.unsaved ? strings.settings_unsaved : "";
+  warning.hidden = !message;
+  const alert = warning.querySelector("span");
+  if (alert.textContent !== message) alert.textContent = message;
+  warning.querySelector("button").hidden = !state.unsaved;
   for (const field of fields) {
     const value = state[stateKey(field.dataset.setting)];
     if (field.type === "checkbox") {

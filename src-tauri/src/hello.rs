@@ -688,6 +688,17 @@ mod native {
         drop(runtime);
         if close_settings {
             crate::settings_window::close(app);
+            // Every open can close Settings before it can show the save warning.
+            if settings.unsaved() {
+                tauri::async_runtime::spawn(async {
+                    rfd::AsyncMessageDialog::new()
+                        .set_level(rfd::MessageLevel::Warning)
+                        .set_title(Locale::current().text("settings_title"))
+                        .set_description(Locale::current().text("settings_unsaved"))
+                        .show()
+                        .await;
+                });
+            }
         }
         if mode.enabled() && !was_enabled {
             notify::clear_history(app);

@@ -2,7 +2,10 @@ use std::{
     collections::BTreeMap,
     fs, io,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Duration,
 };
 
@@ -222,6 +225,7 @@ impl Settings {
 pub struct SettingsStore {
     path: PathBuf,
     problem: Option<LoadProblem>,
+    unsaved: AtomicBool,
     current: Mutex<Settings>,
     #[cfg(windows)]
     new_mute_salt: bool,
@@ -240,7 +244,6 @@ impl SettingsStore {
             problem = Some(LoadProblem::Unreadable);
         }
         let can_save = problem != Some(LoadProblem::Unreadable);
-        #[cfg(windows)]
         let was_unsalted = settings.mute_salt.is_none();
         if settings.mute_salt.is_none() {
             let mut salt = [0; 32];
@@ -248,20 +251,22 @@ impl SettingsStore {
                 settings.muted_senders =
                     mutes::rekey(std::mem::take(&mut settings.muted_senders), &salt);
                 settings.mute_salt = Some(salt);
-                if can_save && settings.save(&path).is_err() {
-                    log::warn!("Could not save the new mute settings.");
-                }
             } else {
                 log::warn!("Could not initialize notification tags.");
             }
-        } else if problem.is_some() && can_save && settings.save(&path).is_err() {
-            log::warn!("Could not save the recovered settings.");
+        }
+        let new_mute_salt = was_unsalted && settings.mute_salt.is_some();
+        let unsaved =
+            can_save && (new_mute_salt || problem.is_some()) && settings.save(&path).is_err();
+        if unsaved {
+            log::warn!("Could not save initial settings.");
         }
         Self {
             path,
             problem,
+            unsaved: AtomicBool::new(unsaved),
             #[cfg(windows)]
-            new_mute_salt: was_unsalted && settings.mute_salt.is_some(),
+            new_mute_salt,
             current: Mutex::new(settings),
         }
     }
@@ -650,12 +655,27 @@ impl SettingsStore {
         true
     }
 
+    pub fn unsaved(&self) -> bool {
+        self.unsaved.load(Ordering::Relaxed)
+    }
+
+    pub fn retry_save(&self) {
+        // Always write the latest choices, even if another control changed since the error.
+        if let Ok(settings) = self.current.lock()
+            && self.unsaved()
+        {
+            self.persist(&settings);
+        }
+    }
+
     fn persist(&self, settings: &Settings) {
         // Leave a file that TextPier could not read or copy as it is.
         if self.problem == Some(LoadProblem::Unreadable) {
             return;
         }
-        if settings.save(&self.path).is_err() {
+        let failed = settings.save(&self.path).is_err();
+        self.unsaved.store(failed, Ordering::Relaxed);
+        if failed {
             log::warn!("Could not save settings.");
         }
     }
@@ -664,6 +684,58 @@ impl SettingsStore {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn retry_saves_privacy_choices_after_windows_releases_the_file() -> io::Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        let before = fs::read(&store.path)?;
+        let hold = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&store.path)?;
+        store.set_message_previews(false);
+        assert!(store.unsaved());
+        assert!(!store.show_message_previews());
+        store.set_hello_lock(HelloMode::EveryOpen);
+        store.set_automatic_update_checks(false);
+        store.retry_save();
+        assert!(store.unsaved());
+        assert_eq!(store.hello_lock(), HelloMode::EveryOpen);
+        assert_eq!(fs::read(&store.path)?, before);
+        drop(hold);
+        store.retry_save();
+        assert!(!store.unsaved());
+        let reopened = SettingsStore::open(dir.path().into());
+        assert_eq!(reopened.hello_lock(), HelloMode::EveryOpen);
+        assert!(!reopened.update_preferences().0);
+        reopened.set_hello_lock(HelloMode::Off);
+        assert!(!reopened.show_message_previews());
+        Ok(())
+    }
+
+    #[test]
+    fn a_later_write_saves_all_changes_after_a_directory_error() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("config");
+        let store = SettingsStore::open(path.clone());
+        let previous = dir.path().join("previous");
+        fs::rename(&path, &previous)?;
+        fs::write(&path, "occupied")?;
+        store.set_message_previews(false);
+        assert!(store.unsaved());
+        assert_eq!(fs::read_to_string(&path)?, "occupied");
+        fs::remove_file(&path)?;
+        fs::rename(previous, &path)?;
+        store.set_flash_taskbar(true);
+        assert!(!store.unsaved());
+        let reopened = SettingsStore::open(path);
+        assert!(!reopened.show_message_previews());
+        assert!(reopened.flash_taskbar());
+        Ok(())
+    }
 
     #[test]
     fn remembers_each_pairing_and_shows_the_portable_warning_once() -> io::Result<()> {
@@ -863,6 +935,8 @@ mod tests {
         assert!(!store.show_message_previews());
         drop(held);
         store.set_hello_lock(HelloMode::Off);
+        store.retry_save();
+        assert!(!store.unsaved());
         assert_eq!(fs::read_to_string(&path)?, saved);
 
         let held = fs::OpenOptions::new()
