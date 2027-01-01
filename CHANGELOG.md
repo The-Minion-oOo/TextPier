@@ -2,6 +2,8 @@
 
 ## Next release
 
+## v0.6.1 — 2027-01-01
+
 - Warn when settings changes haven't been saved and let you retry before quitting.
 - Keep TextPier locked if Windows Hello is unavailable. Open TextPier again to retry.
 - Remove second account mutes from the settings recovery copy when you confirm account removal.

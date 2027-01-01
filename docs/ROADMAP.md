@@ -83,6 +83,7 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
   installers, portable ZIPs and Scoop. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/137).
 - **v0.5.0.** Settings, more mute choices, taskbar preview buttons, cache reload
   and an About shortcut to the log folder. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/151).
+- **v0.6.1.** Settings recovery, Windows Hello and About fixes. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/271).
 - **v0.6.0.** Settings with tabs and an overview, About as a tab and a redrawn logo. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/260).
 - **v0.5.9.** Dropped files, Lock now, a lost pairing notice and taskbar flashing. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/251).
 - **v0.5.8.** Clearer Settings controls that match About. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/238).
