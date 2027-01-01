@@ -8,14 +8,13 @@ update dialog.
 
 The script waits 45 seconds, then checks for a renderer and three consecutive
 private working set samples within 2%. After another 60 seconds, it takes ten
-samples three seconds apart. On clean installs, the script compares the
-medians of the first three, middle four and last three samples. If they
-differ by more than 2%, it moves forward one sample at a time. It keeps the
-median of the first stable set of ten or fails after 50 readings. The
-original runs through v0.6.1 used the first ten without this final check.
+samples three seconds apart and keeps the median. On clean installs, the
+workflow flags movement above 2% between the medians of the first three,
+middle four and last three readings. It keeps the original ten readings
+in the calculation even when memory changes during the run.
 
-TextPier's total includes
-the app and its WebView2 descendants. Edge's includes the app process and its
+TextPier's total includes the app and its WebView2 descendants.
+Edge's includes the app process and its
 Edge descendants. For the second reading, TextPier starts in the tray with a
 fresh profile. Edge stays minimized for 60 seconds. Each workflow run keeps
 the middle TextPier result from three trials and the Edge result from that

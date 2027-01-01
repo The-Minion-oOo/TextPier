@@ -75,9 +75,10 @@ For a closer look at an open-window difference, select `profile_open` with
 both tags. Four ARM64 runners alternate the order over four rounds. Each
 install opens the window once. The ten samples in `open.json` include
 private bytes and private working set by process role, plus available
-system memory. Compare `initialSamples` with the stable window in `samples`.
-`readings` counts every sample up to that point. Keep the full open and
-tray runs for the release check.
+system memory. Compare `samples` with `laterSamples`, which start 90 seconds
+later. `initialStable` and `laterStable` show which windows stayed within
+the 2% check. A notice in the release run flags drift without replacing
+the original median. Keep the full open and tray runs for the release check.
 
 ## Update the website download
 

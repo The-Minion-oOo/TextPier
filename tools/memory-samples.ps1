@@ -23,19 +23,18 @@ function Test-StableWindow {
 function Read-Samples {
     param([int]$Root, [string]$Application, [switch]$VerifyEdgeWindow)
     $clock = [Diagnostics.Stopwatch]::StartNew()
-    $samples = @()
-    for ($sample = 0; $sample -lt 50; $sample++) {
+    # Keep the release reading at its original time. A trace repeats it 90 seconds later.
+    $offsets = 0..9
+    if ($ProfileOpen) { $offsets += 30..39 }
+    $readings = foreach ($sample in $offsets) {
         $delay = 3000 * $sample - $clock.ElapsedMilliseconds
         if ($delay -gt 0) { Start-Sleep -Milliseconds $delay }
         if ($VerifyEdgeWindow -and (Get-EdgeRoot).root -ne $Root) { return $null }
-        $samples += Read-Sample $Root $Application -Details:$ProfileOpen
-        if ($samples.Count -lt 10) { continue }
-        if ($sample -eq 9 -and $ProfileOpen) { $initial = $samples }
-        if ($Running -or (Test-StableWindow $samples.totalMB)) { break }
-        $samples = $samples[1..9]
+        Read-Sample $Root $Application -Details:$ProfileOpen
     }
-    if ($samples.Count -ne 10) {
-        throw "$Application memory did not settle during sampling."
+    $samples = $readings[0..9]
+    if (!$Running -and !(Test-StableWindow $samples.totalMB)) {
+        Write-Host "::notice::$Application memory moved by more than 2% during sampling. Check both releases on the same runners."
     }
     $result = [ordered]@{
         totalMB = [Math]::Round((Get-Median $samples.totalMB), 1)
@@ -44,9 +43,10 @@ function Read-Samples {
         processes = Get-Median $samples.processes
     }
     if ($ProfileOpen) {
-        $result.initialSamples = $initial
         $result.samples = $samples
-        $result.readings = $sample + 1
+        $result.laterSamples = $readings[10..19]
+        $result.initialStable = Test-StableWindow $samples.totalMB
+        $result.laterStable = Test-StableWindow $result.laterSamples.totalMB
     }
     $result
 }

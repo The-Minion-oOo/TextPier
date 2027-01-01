@@ -13,10 +13,9 @@ function Read-Sample($Root, $Application, [switch]$Details) {
     }
 }
 
-function Measure-Fixture([double[]]$Series, [switch]$Running) {
-    $ProfileOpen = !$Running
+function Measure-Fixture([double[]]$Series, [switch]$Running, [switch]$ProfileOpen) {
     $script:values = [Collections.Generic.Queue[double]]::new($Series)
-    Read-Samples 1 TextPier
+    Read-Samples 1 TextPier 6>$null
 }
 
 $falling = 85,84,82,79,76,72,67,65,62,65
@@ -31,19 +30,19 @@ if (Test-StableWindow (100,100,100,0,100,100,100,100,100,100)) {
     throw 'Accepted a zero reading.'
 }
 
-$stable = Measure-Fixture $high
-if ($stable.readings -ne 10 -or $stable.totalMB -ne 110) { throw 'Skipped a stable high reading.' }
-$later = Measure-Fixture ($falling + $high)
-if ($later.totalMB -ne 110 -or $later.childMB -ne 107 -or $later.readings -le 10 -or
-    $later.samples.Count -ne 10 -or $later.initialSamples[0].totalMB -ne 85) {
-    throw 'Did not keep the settled samples and original trace.'
+if (!(Test-StableWindow (100,100,100,100,150,100,100,100,100,100))) {
+    throw 'Rejected a single spike.'
+}
+$normal = Measure-Fixture $falling
+if ($normal.totalMB -ne 74 -or $normal.samples) { throw 'Changed the release reading.' }
+$trace = Measure-Fixture ($falling + $high) -ProfileOpen
+if ($trace.totalMB -ne 74 -or $trace.childMB -ne 71 -or $trace.initialStable -or
+    !$trace.laterStable -or $trace.samples.Count -ne 10 -or $trace.laterSamples[0].totalMB -ne 110) {
+    throw 'Did not preserve both windows.'
+}
+$reverse = Measure-Fixture ($high + $falling) -ProfileOpen
+if ($reverse.totalMB -ne 110 -or !$reverse.initialStable -or $reverse.laterStable -or $values.Count) {
+    throw 'Skipped the second window after a stable first reading.'
 }
 $runningResult = Measure-Fixture $falling -Running
 if ($runningResult.totalMB -ne 74 -or $runningResult.samples) { throw 'Changed the running app reading.' }
-try {
-    Measure-Fixture (10..59)
-    throw 'Accepted a continuous rise.'
-} catch {
-    if ($_.Exception.Message -ne 'TextPier memory did not settle during sampling.') { throw }
-}
-if ($values.Count -ne 0) { throw 'Stopped before the last allowed reading.' }
