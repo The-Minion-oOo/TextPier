@@ -734,7 +734,9 @@ for (const button of document.querySelectorAll('[data-copy-command]')) {
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(command.textContent);
-      status.textContent = 'Copied. Replace VERSION with the version you downloaded.';
+      status.textContent = command.id === 'verify-command'
+        ? 'Copied. Replace VERSION with the version you downloaded.'
+        : 'Copied. Paste into PowerShell.';
     } catch {
       getSelection().selectAllChildren(command);
       status.textContent = 'Press Ctrl+C to copy the selected command.';
