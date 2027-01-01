@@ -17,13 +17,17 @@ on:
         description: Earlier release tag for a same-machine ARM64 comparison
         required: false
         type: string
+      profile_open:
+        description: Diagnose open-window memory by process on ARM64 (requires compare_with)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   measure:
-    if: inputs.compare_with == ''
+    if: inputs.compare_with == '' && !inputs.profile_open
     name: Measure ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -74,12 +78,12 @@ jobs:
           if-no-files-found: error
 
   compare:
-    if: inputs.compare_with != ''
+    if: inputs.compare_with != '' || inputs.profile_open
     name: Compare ARM64 (runner ${{ matrix.pair }})
     strategy:
       fail-fast: false
       matrix:
-        pair: [1, 2, 3]
+        pair: ${{ fromJSON(inputs.profile_open && '[1,2,3,4]' || '[1,2,3]') }}
     runs-on: windows-11-arm
     timeout-minutes: 165
     steps:
@@ -92,6 +96,7 @@ jobs:
           PREVIOUS: ${{ inputs.compare_with }}
           CURRENT: ${{ inputs.version }}
           PAIR: ${{ matrix.pair }}
+          PROFILE_OPEN: ${{ inputs.profile_open }}
         run: |
           $tags = @($env:PREVIOUS, $env:CURRENT)
           foreach ($tag in $tags) {
@@ -102,17 +107,23 @@ jobs:
           if ([version]$tags[0].Substring(1) -ge [version]$tags[1].Substring(1)) {
             throw 'Choose an earlier release for compare_with.'
           }
-          if ($env:PAIR -eq '2') { [array]::Reverse($tags) }
+          if ([int]$env:PAIR % 2 -eq 0) { [array]::Reverse($tags) }
           $setups = @{}
           foreach ($tag in $tags) {
             $setups[$tag] = ./tools/get-memory-setup.ps1 -Tag $tag -Architecture arm64
           }
           # Give each release both positions on this runner.
-          foreach ($round in 1, 2) {
+          $diagnose = $env:PROFILE_OPEN -eq 'true'
+          $rounds = if ($diagnose) { 4 } else { 2 }
+          foreach ($round in 1..$rounds) {
             foreach ($tag in $tags) {
               Write-Host "Round $round measuring $tag"
               $dir = New-Item -ItemType Directory -Path "records/$round/$tag"
-              pwsh -NoProfile -File ./tools/measure-memory.ps1 -Setup $setups[$tag] -Output "$dir/memory.json" -TrialsOutput "$dir/trials.json"
+              if ($diagnose) {
+                pwsh -NoProfile -File ./tools/measure-memory.ps1 -Setup $setups[$tag] -ProfileOpen -Output "$dir/open.json"
+              } else {
+                pwsh -NoProfile -File ./tools/measure-memory.ps1 -Setup $setups[$tag] -Output "$dir/memory.json" -TrialsOutput "$dir/trials.json"
+              }
               if ($LASTEXITCODE -ne 0) { throw "Measurement failed for $tag." }
             }
             [array]::Reverse($tags)

@@ -71,6 +71,13 @@ rounds on each runner, then take the median across the three runners.
 Apply the same 15% limit to the open and tray medians. Report both rounds
 alongside the original results.
 
+For a closer look at an open-window difference, select `profile_open` with
+both tags. Four ARM64 runners alternate the order over four rounds. Each
+install opens the window once. The ten samples in `open.json` include
+private bytes and private working set by process role, plus available
+system memory. Use these to investigate changes. Keep the full open and
+tray runs for the release check.
+
 ## Update the website download
 
 After publication, set the version in every setup link in

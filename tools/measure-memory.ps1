@@ -5,6 +5,8 @@ param(
     [string]$Setup,
     [Parameter(ParameterSetName = 'Setup')]
     [string]$TrialsOutput,
+    [Parameter(ParameterSetName = 'Setup')]
+    [switch]$ProfileOpen,
     [string]$Output,
     [Parameter(Mandatory, ParameterSetName = 'Running')]
     [switch]$Running
@@ -151,8 +153,29 @@ function Get-EdgeRoot {
     @{ reason = 'Messages is not open in a single Edge app process' }
 }
 
+function Get-MemoryBreakdown {
+    param([int]$Root, [object[]]$Counters)
+    $filter = ($Counters | ForEach-Object { 'ProcessId = ' + $_.IDProcess }) -join ' OR '
+    $roles = @{}
+    foreach ($process in (Get-CimInstance Win32_Process -Filter $filter -Property ProcessId, CommandLine)) {
+        # Keep only known process roles. Never save command lines or process IDs.
+        $roles[[int]$process.ProcessId] = if ($process.ProcessId -eq $Root) { 'app' }
+        elseif (!$process.CommandLine) { 'unknown' }
+        elseif ($process.CommandLine -match '(?:^|\s)--type=(renderer|gpu-process|utility)(?:\s|$)') { $Matches[1] }
+        elseif ($process.CommandLine -match '(?:^|\s)--type=') { 'other' }
+        else { 'browser' }
+    }
+    foreach ($row in $Counters) {
+        [ordered]@{
+            role = $roles[[int]$row.IDProcess] ?? 'unknown'
+            privateBytes = [long]$row.PrivateBytes
+            workingSetPrivate = [long]$row.WorkingSetPrivate
+        }
+    }
+}
+
 function Read-Sample {
-    param([int]$Root, [ValidateSet('TextPier', 'Edge')][string]$Application)
+    param([int]$Root, [ValidateSet('TextPier', 'Edge')][string]$Application, [switch]$Details)
     $processes = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name)
     $tree = @(Get-Tree $Root $processes)
     $browser = if ($Application -eq 'TextPier') { 'msedgewebview2.exe' } else { 'msedge.exe' }
@@ -162,7 +185,8 @@ function Read-Sample {
     }
     $counters = @{}
     $filter = ($tree | ForEach-Object { 'IDProcess = ' + $_.ProcessId }) -join ' OR '
-    foreach ($row in (Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter $filter)) {
+    $rows = @(Get-CimInstance Win32_PerfRawData_PerfProc_Process -Filter $filter)
+    foreach ($row in $rows) {
         $counters[[int]$row.IDProcess] = [double]$row.WorkingSetPrivate
     }
     if (!$counters.ContainsKey($Root)) { throw "$Application memory counter was unavailable." }
@@ -174,12 +198,17 @@ function Read-Sample {
         }
     }
     $rootBytes = $counters[$Root]
-    [pscustomobject]@{
+    $sample = [ordered]@{
         totalMB = ($rootBytes + $browserBytes) / 1e6
         appMB = $rootBytes / 1e6
         childMB = $browserBytes / 1e6
         processes = $counters.Count
     }
+    if ($Details) {
+        $sample.breakdown = @(Get-MemoryBreakdown $Root $rows)
+        $sample.availableMB = [Math]::Round((Get-CimInstance Win32_PerfRawData_PerfOS_Memory).AvailableBytes / 1e6)
+    }
+    [pscustomobject]$sample
 }
 
 function Read-Samples {
@@ -189,14 +218,16 @@ function Read-Samples {
         $delay = 3000 * $sample - $clock.ElapsedMilliseconds
         if ($delay -gt 0) { Start-Sleep -Milliseconds $delay }
         if ($VerifyEdgeWindow -and (Get-EdgeRoot).root -ne $Root) { return $null }
-        Read-Sample $Root $Application
+        Read-Sample $Root $Application -Details:$ProfileOpen
     }
-    [ordered]@{
+    $result = [ordered]@{
         totalMB = [Math]::Round((Get-Median $samples.totalMB), 1)
         appMB = [Math]::Round((Get-Median $samples.appMB), 1)
         childMB = [Math]::Round((Get-Median $samples.childMB), 1)
         processes = Get-Median $samples.processes
     }
+    if ($ProfileOpen) { $result.samples = $samples }
+    $result
 }
 
 $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
@@ -453,14 +484,6 @@ try {
     $installedBytes = (Get-ChildItem -LiteralPath $install -Recurse -Force -File | Measure-Object Length -Sum).Sum
     $executable = Join-Path $install 'textpier.exe'
     if ((Get-BinaryArchitecture $executable) -ne $architecture) { throw 'Unexpected installed executable architecture.' }
-    $runs = for ($attempt = 1; $attempt -le 3; $attempt++) {
-        Write-Host "Measuring run $attempt of 3."
-        $textpierStats = Measure-Application $executable 'TextPier' (Join-Path $root "TextPier-$attempt")
-        $textpierStats.background = Measure-Application $executable 'TextPier' (Join-Path $root "Tray-$attempt") -InTray
-        $edgeStats = Measure-Application $edge 'Edge' (Join-Path $root "Edge-$attempt")
-        [pscustomobject]@{ textpier = $textpierStats; edge = $edgeStats }
-    }
-    $median = ($runs | Sort-Object { $_.textpier.open.totalMB })[1]
     $record = [ordered]@{
         version = "v$version"
         architecture = $architecture
@@ -468,8 +491,20 @@ try {
         source = 'clean install, signed out'
         setupMB = [Math]::Round($installer.Length / 1e6, 2)
         installedMB = [Math]::Round($installedBytes / 1e6, 2)
-        textpier = $median.textpier
-        edge = $median.edge
+    }
+    if ($ProfileOpen) {
+        $record.textpier = Measure-Application $executable 'TextPier' (Join-Path $root 'Open')
+    } else {
+        $runs = for ($attempt = 1; $attempt -le 3; $attempt++) {
+            Write-Host "Measuring run $attempt of 3."
+            $textpierStats = Measure-Application $executable 'TextPier' (Join-Path $root "TextPier-$attempt")
+            $textpierStats.background = Measure-Application $executable 'TextPier' (Join-Path $root "Tray-$attempt") -InTray
+            $edgeStats = Measure-Application $edge 'Edge' (Join-Path $root "Edge-$attempt")
+            [pscustomobject]@{ textpier = $textpierStats; edge = $edgeStats }
+        }
+        $median = ($runs | Sort-Object { $_.textpier.open.totalMB })[1]
+        $record.textpier = $median.textpier
+        $record.edge = $median.edge
     }
 } finally {
     try {
@@ -496,7 +531,7 @@ try {
         }
     }
 }
-if ($TrialsOutput) {
+if ($TrialsOutput -and !$ProfileOpen) {
     ConvertTo-Json -InputObject $runs -Depth 8 | Set-Content -LiteralPath $TrialsOutput -Encoding utf8
 }
 Write-Record $record
