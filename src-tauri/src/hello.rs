@@ -448,6 +448,20 @@ mod native {
             true
         }
 
+        fn begin_recheck(&mut self) -> bool {
+            if !matches!(self.availability, Status::Unavailable) {
+                return false;
+            }
+            self.availability = Status::Checking;
+            true
+        }
+
+        fn recheck_for_settings(&mut self, destination: Destination) -> bool {
+            matches!(destination, Destination::Settings(_))
+                && !self.mode().enabled()
+                && self.begin_recheck()
+        }
+
         fn availability_result(&mut self, available: bool) -> Result<Option<Destination>, ()> {
             self.availability = if available {
                 Status::Ready
@@ -926,7 +940,12 @@ mod native {
         if matches!(destination, Destination::Settings(_)) {
             runtime.allow_settings(owner.is_none(), uptime());
         }
+        // A busy verifier at launch must not disable the lock selector for the session.
+        let retry = runtime.recheck_for_settings(destination);
         drop(runtime);
+        if retry {
+            check_availability(app);
+        }
         if let Some((account, window)) = owner {
             crate::settings_window::close(app);
             check_destination(&window, account, destination);
@@ -958,8 +977,7 @@ mod native {
             return;
         }
         if runtime.wait_for_hello(destination) {
-            if matches!(runtime.availability, Status::Unavailable) {
-                runtime.availability = Status::Checking;
+            if runtime.begin_recheck() {
                 drop(runtime);
                 check_availability(window.app_handle());
             }
@@ -1184,6 +1202,21 @@ mod native {
                 "{"
             );
             Ok(())
+        }
+
+        #[test]
+        fn settings_can_retry_a_busy_verifier_without_enabling_the_lock() {
+            use super::{Destination, Mode, Page, Runtime, Status, uptime};
+            let mut runtime = Runtime::new(Mode::Off, uptime());
+            assert!(matches!(runtime.availability_result(false), Ok(None)));
+            assert!(!runtime.wait_for_hello(Destination::Settings(Page::Overview)));
+            assert!(!runtime.recheck_for_settings(Destination::ToggleSecond));
+            assert!(runtime.recheck_for_settings(Destination::Settings(Page::Overview)));
+            assert!(!runtime.recheck_for_settings(Destination::Settings(Page::About)));
+            assert!(matches!(runtime.availability_result(true), Ok(None)));
+            assert!(matches!(runtime.availability, Status::Ready));
+            assert!(!runtime.recheck_for_settings(Destination::Settings(Page::About)));
+            assert_eq!(runtime.mode(), Mode::Off);
         }
 
         #[test]
