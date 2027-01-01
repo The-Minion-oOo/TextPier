@@ -247,7 +247,7 @@ pub fn remove_second(app: &AppHandle) {
 
 fn prepare_removal(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
     if !crate::hello::settings_access_allowed(app) {
-        return Err(io::ErrorKind::PermissionDenied.into());
+        return Err(io::Error::from(io::ErrorKind::PermissionDenied).into());
     }
     let root = crate::storage::profile_dir(app)?;
     validate_second_profile(&root)?;
