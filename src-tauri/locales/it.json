@@ -77,7 +77,7 @@
   "hello_unlock_to_change": "Sblocca TextPier per modificare il blocco",
   "hello_settings_hint": "Usa Windows Hello su questo PC",
   "hello_unlock": "Sblocca TextPier",
-  "hello_retry": "Windows Hello non è disponibile. TextPier resta bloccato. Controlla le opzioni di accesso nelle impostazioni di Windows, poi riapri TextPier.",
+  "hello_retry": "Windows Hello non è disponibile. TextPier resta bloccato. Controlla le opzioni di accesso di Windows, poi riapri TextPier. Se non puoi usare Hello, consulta la sezione sul ripristino di Windows Hello nella guida all’installazione di TextPier.",
   "settings_unsaved": "Modifiche non salvate. Riprova nelle impostazioni prima di uscire o potrebbero tornare le scelte precedenti.",
   "retry_save": "Riprova",
   "settings_recovered": "TextPier non è riuscito a leggere alcune impostazioni e le ha ripristinate. Controlla blocco e notifiche nelle impostazioni. Il file precedente è salvato come settings.json.bad.",

@@ -10,6 +10,7 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 
 use crate::{
     accounts::Account,
@@ -33,7 +34,7 @@ pub struct QuietPreferences {
     pub pause_kind: Option<Pause>,
 }
 
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(default)]
 pub struct Settings {
     pub show_message_previews: bool,
@@ -92,6 +93,33 @@ impl Default for Settings {
 }
 
 type Fields = serde_json::Map<String, serde_json::Value>;
+
+// Keep unknown values verbatim and refuse to collapse duplicate keys in a damaged file.
+fn recovery_fields(json: &str) -> serde_json::Result<BTreeMap<String, &RawValue>> {
+    use serde::de::{Deserializer, Error, MapAccess, Visitor};
+    struct UniqueFields;
+    impl<'de> Visitor<'de> for UniqueFields {
+        type Value = BTreeMap<String, &'de RawValue>;
+
+        fn expecting(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            out.write_str("an object with unique fields")
+        }
+
+        fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+            let mut fields = BTreeMap::new();
+            while let Some((key, value)) = map.next_entry()? {
+                if fields.insert(key, value).is_some() {
+                    return Err(M::Error::custom("Duplicate field"));
+                }
+            }
+            Ok(fields)
+        }
+    }
+    let mut reader = serde_json::Deserializer::from_str(json);
+    let fields = reader.deserialize_map(UniqueFields)?;
+    reader.end()?;
+    Ok(fields)
+}
 
 fn save_json(path: &Path, value: &impl Serialize) -> io::Result<()> {
     let directory = path
@@ -392,18 +420,27 @@ impl SettingsStore {
         if !metadata.is_file() || crate::accounts::is_redirected(&metadata) {
             return Err(io::Error::other("Invalid recovery file."));
         }
-        // The copy can contain settings the current version cannot read. Keep them.
-        let mut fields: Fields = serde_json::from_slice(&fs::read(&path)?)?;
-        let Some(entries) = fields.get_mut("muted_senders") else {
+        let json = fs::read_to_string(&path)?;
+        let mut fields = recovery_fields(&json)?;
+        let Some(entries) = fields.remove("muted_senders") else {
             return Ok(());
         };
-        let mutes = entries.as_object_mut().ok_or(io::ErrorKind::InvalidData)?;
+        let mut mutes = recovery_fields(entries.get())?;
         let before = mutes.len();
-        mutes.retain(|_, entry| entry.get("account").and_then(|v| v.as_str()) != Some("second"));
-        let unknown = mutes.values().any(|entry| {
-            !entry.is_i64() && entry.get("account").and_then(|v| v.as_str()) != Some("main")
+        let mut unknown = false;
+        mutes.retain(|_, entry| {
+            if entry.get().parse::<i64>().is_ok() {
+                return true;
+            }
+            let account = recovery_fields(entry.get()).ok().and_then(|fields| {
+                serde_json::from_str::<Account>(fields.get("account")?.get()).ok()
+            });
+            unknown |= account.is_none();
+            account != Some(Account::Second)
         });
         if before != mutes.len() {
+            let remaining = serde_json::value::to_raw_value(&mutes)?;
+            fields.insert("muted_senders".into(), &remaining);
             save_json(&path, &fields)?;
         }
         if unknown {
@@ -412,22 +449,28 @@ impl SettingsStore {
         Ok(())
     }
 
-    pub fn clear_second_mutes(&self) {
-        if let Ok(mut settings) = self.current.lock() {
-            let previous = settings.muted_senders.len();
-            settings.muted_senders.retain(|_, entry| {
-                matches!(
-                    entry,
-                    MuteEntry::Conversation {
-                        account: Account::Main,
-                        ..
-                    }
-                )
-            });
-            if settings.muted_senders.len() != previous {
-                self.persist(&settings);
-            }
+    pub fn forget_second(&self) -> io::Result<()> {
+        if self.problem == Some(LoadProblem::Unreadable) {
+            return Err(io::ErrorKind::PermissionDenied.into());
         }
+        let mut current = self.current.lock().map_err(|_| io::ErrorKind::Other)?;
+        let mut next = current.clone();
+        next.second_enabled = false;
+        next.second_paired = false;
+        next.muted_senders.retain(|_, entry| {
+            matches!(
+                entry,
+                MuteEntry::Conversation {
+                    account: Account::Main,
+                    ..
+                }
+            )
+        });
+        // Don't remove the profile if the old account would return on restart.
+        next.save(&self.path)?;
+        *current = next;
+        self.unsaved.store(false, Ordering::Relaxed);
+        Ok(())
     }
 
     pub fn unmute_all(&self) {
@@ -970,6 +1013,7 @@ mod tests {
         assert_eq!(store.hello_lock(), HelloMode::Startup);
         assert!(!store.show_message_previews());
         drop(held);
+        assert!(store.forget_second().is_err());
         store.set_hello_lock(HelloMode::Off);
         store.retry_save();
         assert!(!store.unsaved());
@@ -1272,6 +1316,30 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)]
+    fn failed_removal_keeps_the_second_account_until_settings_can_be_saved() -> io::Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        store.set_second_enabled(true);
+        store.set_paired(Account::Second, true);
+        let before = fs::read(&store.path)?;
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&store.path)?;
+        assert!(store.forget_second().is_err());
+        assert!(store.second_enabled() && store.is_paired(Account::Second));
+        assert_eq!(fs::read(&store.path)?, before);
+        drop(held);
+        store.forget_second()?;
+        let reopened = SettingsStore::open(dir.path().into());
+        assert!(!reopened.second_enabled());
+        assert!(!reopened.is_paired(Account::Second));
+        Ok(())
+    }
+
+    #[test]
     fn removing_second_mutes_preserves_other_recovery_data() -> io::Result<()> {
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("settings.json");
@@ -1292,7 +1360,7 @@ mod tests {
         fs::write(&path, data.to_string())?;
         let recovered = SettingsStore::open(dir.path().into());
         assert!(recovered.has_recovery_copy());
-        recovered.clear_second_mutes();
+        recovered.forget_second()?;
         assert!(!fs::read_to_string(&path)?.contains("Second sender"));
         assert_eq!(fs::read_to_string(&backup)?, data.to_string());
         recovered.clear_recovered_second_mutes()?;
@@ -1318,6 +1386,10 @@ mod tests {
         for damaged in [
             "{",
             r#"{"muted_senders":false}"#,
+            r#"{"future":1,"future":2,"muted_senders":{"tag":{"account":"second"}}}"#,
+            r#"{"muted_senders":{},"muted_senders":{"tag":{"account":"second"}}}"#,
+            r#"{"muted_senders":{"tag":{"account":"second"},"tag":{"account":"main"}}}"#,
+            r#"{"muted_senders":{"tag":{"account":"second","account":"main"}}}"#,
             r#"{"muted_senders":{"old":{"title":"Unknown"}}}"#,
         ] {
             fs::write(&backup, damaged)?;
@@ -1341,7 +1413,7 @@ mod tests {
                 .ok_or_else(|| io::Error::other("Expected a mute entry."))?;
             store.mute_sender(tag, entry, 100);
         }
-        store.clear_second_mutes();
+        store.forget_second()?;
         let reopened = SettingsStore::open(directory.path().into());
         assert_eq!(reopened.muted_conversations(100).len(), 1);
         assert!(

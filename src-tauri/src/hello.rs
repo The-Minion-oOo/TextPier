@@ -1156,6 +1156,37 @@ mod native {
         }
 
         #[test]
+        fn owner_can_recover_after_damage_without_hello_or_enabling_previews() -> std::io::Result<()>
+        {
+            use super::{Account, Destination, Mode, Runtime, SettingsStore, uptime};
+            use std::fs;
+            let dir = tempfile::tempdir()?;
+            let path = dir.path().join("settings.json");
+            fs::write(&path, "{")?;
+            let store = SettingsStore::open(dir.path().into());
+            let mut runtime = Runtime::new(store.hello_lock(), uptime());
+            assert!(runtime.wait_for_hello(Destination::Messages(Account::Main)));
+            assert!(runtime.availability_result(false).is_err());
+            assert_eq!(runtime.mode(), Mode::Startup);
+            assert!(!store.show_message_previews());
+            drop(store);
+
+            // The owner edits the recovered preferences with TextPier closed.
+            let mut saved: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+            saved["hello_lock"] = serde_json::json!("off");
+            saved["show_message_previews"] = serde_json::json!(false);
+            fs::write(&path, saved.to_string())?;
+            let reopened = SettingsStore::open(dir.path().into());
+            assert_eq!(reopened.hello_lock(), Mode::Off);
+            assert!(!reopened.show_message_previews());
+            assert_eq!(
+                fs::read_to_string(dir.path().join("settings.json.bad"))?,
+                "{"
+            );
+            Ok(())
+        }
+
+        #[test]
         fn unavailable_hello_drops_pending_opens_and_retry_still_requires_verification() {
             use super::{Account, Destination, Duration, Mode, Open, Page, Runtime, uptime};
             let now = uptime();

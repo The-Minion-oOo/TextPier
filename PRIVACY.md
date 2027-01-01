@@ -40,7 +40,8 @@ the app.
   new account window. Windows handles the PIN and biometrics. TextPier saves
   the lock setting and hides previews and notification actions while it is on.
   If Windows Hello is unavailable, the lock stays on. Check your Windows
-  sign-in options and open TextPier again to retry.
+  sign-in options and open TextPier again to retry. If your PC can't use
+  Windows Hello, see [Windows Hello recovery](docs/INSTALL.md#windows-hello-recovery).
 - Previews are on by default. Turn off **Show message previews** in Settings
   to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
@@ -56,6 +57,7 @@ the app.
   tags. On upgrade, TextPier replaces old tags and drops mutes saved without
   a sender title. Settings removes mutes when you unmute or they expire.
   **Remove second account data…** also clears mutes for that account.
+  TextPier needs to save these changes before it can remove the profile.
   If a recovery copy exists, the confirmation includes removing that account's
   mutes from `settings.json.bad`. TextPier keeps the other recovery data and
   warns you if it can't identify or remove all the names.

@@ -77,7 +77,7 @@
   "hello_unlock_to_change": "请先解锁 TextPier，再更改锁定设置",
   "hello_settings_hint": "使用此电脑上的 Windows Hello",
   "hello_unlock": "解锁 TextPier",
-  "hello_retry": "Windows Hello 不可用。TextPier 仍处于锁定状态。请检查 Windows 设置中的登录选项，然后重新打开 TextPier 以重试。",
+  "hello_retry": "Windows Hello 不可用，TextPier 仍处于锁定状态。请检查 Windows 登录选项，然后重新打开 TextPier。如果无法使用 Hello，请参阅 TextPier 安装指南中的 Windows Hello 恢复步骤。",
   "settings_unsaved": "更改未保存。请在退出前到设置中重试，否则可能会恢复原来的设置。",
   "retry_save": "重试",
   "settings_recovered": "TextPier 无法读取部分设置，已将其重置。请在设置中检查锁定和通知选项。原文件已保存为 settings.json.bad。",

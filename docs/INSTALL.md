@@ -87,6 +87,25 @@ scoop update textpier
 Scoop keeps `data` between updates. Use `scoop uninstall textpier` to remove
 the app or `scoop uninstall textpier --purge` to remove its saved data too.
 
+## Windows Hello recovery
+
+If TextPier stays locked, check **Accounts → Sign-in options** in Windows
+Settings. Open TextPier again to retry. If the settings file is unreadable,
+restore access to it and restart TextPier first.
+
+TextPier can also start locked after recovering damaged settings. If your PC
+can't use Windows Hello and you own the Windows account, you can turn off
+the app lock while keeping previews hidden.
+
+1. Choose **Quit** in the tray. Open `%APPDATA%\io.github.theminionooo.textpier`
+   in File Explorer, or `data` beside the portable app.
+2. Keep a private copy of `settings.json`. Leave `settings.json.bad` alone.
+3. In Notepad, open `settings.json`. Change the value of `show_message_previews`
+   to `false` and the value of `hello_lock` to `"off"`. Keep the commas and
+   other settings. Save and reopen TextPier.
+
+This removes the lock for both windows. Only do this on a PC you control.
+
 ## Pair your phone
 
 On your Android phone, open Google Messages, tap your profile picture and

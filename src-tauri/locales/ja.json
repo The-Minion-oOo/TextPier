@@ -77,7 +77,7 @@
   "hello_unlock_to_change": "ロックを変更するには TextPier のロックを解除してください",
   "hello_settings_hint": "この PC の Windows Hello を使用します",
   "hello_unlock": "TextPier のロックを解除",
-  "hello_retry": "Windows Hello を利用できないため、TextPier はロックされたままです。Windows の設定でサインイン オプションを確認し、もう一度 TextPier を開いてください。",
+  "hello_retry": "Windows Hello を利用できないため、TextPier はロックされたままです。Windows のサインイン オプションを確認し、もう一度 TextPier を開いてください。Hello を使えない場合は、TextPier のインストールガイドの Windows Hello 復旧手順をご覧ください。",
   "settings_unsaved": "変更を保存できませんでした。終了する前に設定で再試行してください。以前の設定に戻る可能性があります。",
   "retry_save": "再試行",
   "settings_recovered": "一部の設定を読み取れなかったため、初期値に戻しました。設定でロックと通知を確認してください。以前のファイルは settings.json.bad として保存されています。",

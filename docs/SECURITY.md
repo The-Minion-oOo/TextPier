@@ -79,7 +79,8 @@ the sender, message text, Copy code and Mute actions. The unread count and
 quiet hours still work. If Windows Hello is unavailable at launch, TextPier
 keeps the lock on. Check **Accounts → Sign-in options** in Windows Settings
 and open TextPier again to retry. A portable copy with the lock enabled
-needs a Windows 11 PC with Windows Hello set up.
+needs a Windows 11 PC with Windows Hello set up. If you can no longer use
+Windows Hello, see [Windows Hello recovery](INSTALL.md#windows-hello-recovery).
 
 If the settings file is damaged, TextPier keeps the settings it can read and
 saves the original as `settings.json.bad`. If the lock setting is unreadable,

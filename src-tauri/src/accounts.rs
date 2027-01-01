@@ -224,7 +224,7 @@ pub fn remove_second(app: &AppHandle) {
         {
             return;
         }
-        if !crate::hello::settings_access_allowed(&app) || delete_second(&app).is_err() {
+        if !crate::hello::settings_access_allowed(&app) || delete_second(&app, &store).is_err() {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)
                 .set_title(locale.text("remove_second"))
@@ -241,10 +241,14 @@ pub fn remove_second(app: &AppHandle) {
     });
 }
 
-fn delete_second(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+fn delete_second(
+    app: &AppHandle,
+    settings: &SettingsStore,
+) -> Result<(), Box<dyn std::error::Error>> {
     let root = crate::storage::profile_dir(app)?;
     validate_second_profile(&root)?;
     close_second(app)?;
+    settings.forget_second()?;
     // Give the closed WebView2 controller time to release its files.
     let removed = (0..12).any(|_| {
         if remove_second_profile(&root).is_ok() {
@@ -256,11 +260,6 @@ fn delete_second(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     if !removed {
         remove_second_profile(&root)?;
     }
-    if let Some(settings) = app.try_state::<SettingsStore>() {
-        settings.clear_second_mutes();
-        settings.set_paired(Account::Second, false);
-    }
-
     #[cfg(windows)]
     crate::notify::clear_second_history(app);
     Ok(())

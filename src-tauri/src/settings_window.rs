@@ -290,7 +290,8 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
             hello::Status::Locked => "hello_unlock_to_change",
             _ => "hello_settings_hint",
         }),
-        has_second_profile: accounts::has_second_profile(app),
+        has_second_profile: settings.problem() != Some(LoadProblem::Unreadable)
+            && accounts::has_second_profile(app),
         clear_main_cache: cfg!(windows) && Account::Main.window(app).is_some(),
         clear_second_cache: cfg!(windows) && Account::Second.window(app).is_some(),
         start_at_login: autostart::is_enabled(app).ok(),
@@ -544,7 +545,12 @@ fn apply(app: &AppHandle, action: Action) {
         Action::AutomaticUpdates(enabled) => settings.set_automatic_update_checks(enabled),
         Action::UnmuteAll => settings.unmute_all(),
         Action::Unmute(tag) => settings.unmute_sender(&tag),
-        Action::RemoveSecond if accounts::has_second_profile(app) => accounts::remove_second(app),
+        Action::RemoveSecond
+            if settings.problem() != Some(LoadProblem::Unreadable)
+                && accounts::has_second_profile(app) =>
+        {
+            accounts::remove_second(app)
+        }
         Action::RemoveSecond => {}
         Action::CheckUpdate => update::check(app, update::CheckMode::Manual),
         Action::PauseHour => {
