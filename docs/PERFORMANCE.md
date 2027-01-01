@@ -27,10 +27,19 @@ the new v0.6.0 measurements were 91.9 MB open and 91.7 MB in the tray on x64,
 and 83.1 MB open and 87.4 MB in the tray on ARM64. The table keeps each
 release's original readings. MB means 1,000,000 bytes.
 
-On ARM64, the v0.6.1 median rose 30.3% with the window open and 24.1% in
-the tray. Both exceed the 15% limit. The open-window readings ranged from
-82 to 107.5 MB for v0.6.0 and from 83.3 to 108.4 MB for v0.6.1. The ranges
-overlap, so these runs alone don't establish the cause.
+On ARM64, the initial v0.6.1 medians rose 30.3% open and 24.1% in the
+tray. Both exceeded the 15% limit. On three machines running both releases
+in both orders, the [first comparison](https://github.com/The-Minion-oOo/TextPier/actions/runs/53182023291)
+showed increases of 27.4% open and 14.3% in the tray.
+The [repeat](https://github.com/The-Minion-oOo/TextPier/actions/runs/53207457138)
+measured 100.4 to 102.1 MB open (+1.7%) and 98.05 to 87.25 MB in the tray
+(−11.0%). Both comparisons used the same published installers.
+
+A [separate check](https://github.com/The-Minion-oOo/TextPier/actions/runs/53207459668)
+on four machines found that WebView2's resident memory changed during
+sampling. The gap between releases fell from 13.1% to 2.6% after 90 seconds.
+Private bytes differed by less than 1% at both readings. These short runs
+don't establish how much memory a paired session will use over time.
 
 <!-- memory-table:start -->
 
