@@ -75,7 +75,7 @@
   "hello_unlock_to_change": "Déverrouillez TextPier pour modifier le verrouillage",
   "hello_settings_hint": "Utilise Windows Hello sur ce PC",
   "hello_unlock": "Déverrouiller TextPier",
-  "hello_turned_off": "TextPier a désactivé le verrouillage, car Windows Hello est indisponible.",
+  "hello_retry": "Windows Hello est indisponible. TextPier reste verrouillé. Vérifiez les options de connexion dans les paramètres Windows, puis rouvrez TextPier.",
   "settings_unsaved": "Modifications non enregistrées. Réessayez dans les paramètres avant de quitter pour éviter de retrouver vos anciens réglages.",
   "retry_save": "Réessayer",
   "settings_recovered": "TextPier n’a pas pu lire certains paramètres et les a réinitialisés. Vérifiez le verrouillage et les notifications dans les paramètres. L’ancien fichier est conservé sous le nom settings.json.bad.",

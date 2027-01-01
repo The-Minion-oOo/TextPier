@@ -75,7 +75,7 @@
   "hello_unlock_to_change": "Sperre erst nach dem Entsperren ändern",
   "hello_settings_hint": "Verwendet Windows Hello auf diesem PC",
   "hello_unlock": "TextPier entsperren",
-  "hello_turned_off": "TextPier hat die Sperre deaktiviert, weil Windows Hello nicht verfügbar ist.",
+  "hello_retry": "Windows Hello ist nicht verfügbar. TextPier bleibt gesperrt. Prüfen Sie die Anmeldeoptionen in den Windows-Einstellungen und öffnen Sie TextPier erneut.",
   "settings_unsaved": "Änderungen nicht gespeichert. Versuchen Sie es vor dem Beenden in den Einstellungen erneut, sonst gelten womöglich wieder die alten Werte.",
   "retry_save": "Erneut versuchen",
   "settings_recovered": "TextPier konnte einige Einstellungen nicht lesen und hat sie zurückgesetzt. Prüfe Sperre und Benachrichtigungen in den Einstellungen. Die vorherige Datei ist als settings.json.bad gespeichert.",

@@ -39,6 +39,8 @@ the app.
   verifies you. Each enabled mode verifies when TextPier starts or opens a
   new account window. Windows handles the PIN and biometrics. TextPier saves
   the lock setting and hides previews and notification actions while it is on.
+  If Windows Hello is unavailable, the lock stays on. Check your Windows
+  sign-in options and open TextPier again to retry.
 - Previews are on by default. Turn off **Show message previews** in Settings
   to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in

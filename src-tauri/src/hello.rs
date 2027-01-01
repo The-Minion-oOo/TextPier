@@ -440,6 +440,28 @@ mod native {
             self.gates[Account::Main.index()].mode
         }
 
+        fn wait_for_hello(&mut self, destination: Destination) -> bool {
+            if !self.mode().enabled() || matches!(self.availability, Status::Ready) {
+                return false;
+            }
+            self.waiting_for_availability = Some(destination);
+            true
+        }
+
+        fn availability_result(&mut self, available: bool) -> Result<Option<Destination>, ()> {
+            self.availability = if available {
+                Status::Ready
+            } else {
+                Status::Unavailable
+            };
+            let waiting = self.waiting_for_availability.take();
+            if !available && waiting.is_some() && self.mode().enabled() {
+                // A failed check consumes this open. Only a new request can try again.
+                return Err(());
+            }
+            Ok(waiting)
+        }
+
         fn change_gate<T>(
             &mut self,
             account: Account,
@@ -548,16 +570,9 @@ mod native {
         if mode.enabled() {
             notify::clear_history(app);
         }
+        check_availability(app);
         let handle = app.clone();
         tauri::async_runtime::spawn(async move {
-            let available = is_available().await;
-            let app = handle.clone();
-            if handle
-                .run_on_main_thread(move || apply_availability(&app, available))
-                .is_err()
-            {
-                log::warn!("Could not apply Windows Hello availability.");
-            }
             let mut timer = tokio::time::interval(Duration::from_secs(1));
             timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
@@ -581,61 +596,51 @@ mod native {
         });
     }
 
+    fn check_availability(app: &AppHandle) {
+        let handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            let available = is_available().await;
+            let app = handle.clone();
+            if handle
+                .run_on_main_thread(move || apply_availability(&app, available))
+                .is_err()
+            {
+                log::warn!("Could not apply Windows Hello availability.");
+            }
+        });
+    }
+
     async fn is_available() -> bool {
         let build = crate::window_frame::windows_build();
         if build != 0 && build < 22_000 {
             return false;
         }
-        match UserConsentVerifier::CheckAvailabilityAsync() {
-            Ok(check) => keep_lock_configured(check.await.ok()),
-            Err(_) => keep_lock_configured(None),
-        }
-    }
-
-    fn keep_lock_configured(availability: Option<UserConsentVerifierAvailability>) -> bool {
-        // A busy device or a failed status check must leave a saved lock in place.
-        !matches!(
-            availability,
-            Some(
-                UserConsentVerifierAvailability::NotConfiguredForUser
-                    | UserConsentVerifierAvailability::DeviceNotPresent
-                    | UserConsentVerifierAvailability::DisabledByPolicy
-            )
-        )
+        let Ok(check) = UserConsentVerifier::CheckAvailabilityAsync() else {
+            return false;
+        };
+        check.await == Ok(UserConsentVerifierAvailability::Available)
     }
 
     fn apply_availability(app: &AppHandle, available: bool) {
-        let (Some(state), Some(settings)) = (
-            app.try_state::<Mutex<Runtime>>(),
-            app.try_state::<SettingsStore>(),
-        ) else {
+        let Some(state) = app.try_state::<Mutex<Runtime>>() else {
             return;
         };
         let Ok(mut runtime) = state.lock() else {
             return;
         };
-        runtime.availability = if available {
-            Status::Ready
-        } else {
-            Status::Unavailable
-        };
-        let waiting = std::mem::take(&mut runtime.waiting_for_availability);
-        let fell_back = !available && runtime.mode().enabled();
-        if fell_back {
-            settings.set_hello_lock(Mode::Off);
-            runtime.set_mode(Mode::Off, Account::Second.window(app).is_some());
-        }
+        let waiting = runtime.availability_result(available);
         drop(runtime);
-        if fell_back {
+        let Ok(waiting) = waiting else {
             let locale = Locale::current();
             tauri::async_runtime::spawn(async move {
                 rfd::AsyncMessageDialog::new()
                     .set_title(locale.text("hello_title"))
-                    .set_description(locale.text("hello_turned_off"))
+                    .set_description(locale.text("hello_retry"))
                     .show()
                     .await;
             });
-        }
+            return;
+        };
         match waiting {
             Some(Destination::Messages(account)) => crate::focus_account(app, account),
             Some(Destination::Find(account)) => {
@@ -908,10 +913,6 @@ mod native {
         if runtime.session_locked {
             return;
         }
-        if runtime.mode().enabled() && matches!(runtime.availability, Status::Checking) {
-            runtime.waiting_for_availability = Some(destination);
-            return;
-        }
         if runtime.verifying.is_some() {
             return;
         }
@@ -953,8 +954,15 @@ mod native {
         let Ok(mut runtime) = state.lock() else {
             return;
         };
-        if runtime.mode().enabled() && matches!(runtime.availability, Status::Checking) {
-            runtime.waiting_for_availability = Some(destination);
+        if runtime.session_locked {
+            return;
+        }
+        if runtime.wait_for_hello(destination) {
+            if matches!(runtime.availability, Status::Unavailable) {
+                runtime.availability = Status::Checking;
+                drop(runtime);
+                check_availability(window.app_handle());
+            }
             return;
         }
         if runtime.verifying.is_some() {
@@ -1050,7 +1058,6 @@ mod native {
 
     #[cfg(test)]
     mod tests {
-        use super::{UserConsentVerifierAvailability as Availability, keep_lock_configured};
 
         #[test]
         fn revokes_settings_when_either_account_newly_locks() {
@@ -1149,17 +1156,40 @@ mod native {
         }
 
         #[test]
-        fn turns_off_the_saved_lock_only_for_definite_unavailability() {
-            for status in [
-                Availability::NotConfiguredForUser,
-                Availability::DeviceNotPresent,
-                Availability::DisabledByPolicy,
-            ] {
-                assert!(!keep_lock_configured(Some(status)));
+        fn unavailable_hello_drops_pending_opens_and_retry_still_requires_verification() {
+            use super::{Account, Destination, Duration, Mode, Open, Page, Runtime, uptime};
+            let now = uptime();
+            for (_, _, mode) in Mode::CHOICES {
+                let mut runtime = Runtime::new(mode, now);
+                for destination in [
+                    Destination::Messages(Account::Main),
+                    Destination::Find(Account::Second),
+                    Destination::Settings(Page::Overview),
+                    Destination::ToggleSecond,
+                ] {
+                    assert_eq!(runtime.wait_for_hello(destination), mode.enabled());
+                    assert_eq!(runtime.availability_result(false).is_err(), mode.enabled());
+                    assert!(runtime.waiting_for_availability.is_none());
+                    assert!(runtime.settings_allowed_at.is_none());
+                    assert!(
+                        runtime
+                            .gates
+                            .iter()
+                            .all(|g| g.mode == mode && g.locked == mode.enabled())
+                    );
+                }
+                if mode.enabled() {
+                    assert!(runtime.wait_for_hello(Destination::Messages(Account::Main)));
+                    assert!(matches!(
+                        runtime.availability_result(true),
+                        Ok(Some(Destination::Messages(Account::Main)))
+                    ));
+                    assert_eq!(
+                        runtime.gates[0].open(now, true, Duration::ZERO),
+                        Open::Verify(1)
+                    );
+                }
             }
-            assert!(keep_lock_configured(Some(Availability::Available)));
-            assert!(keep_lock_configured(Some(Availability::DeviceBusy)));
-            assert!(keep_lock_configured(None));
         }
     }
 }

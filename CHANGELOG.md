@@ -3,6 +3,7 @@
 ## Next release
 
 - Warn when settings changes haven't been saved and let you retry before quitting.
+- Keep TextPier locked if Windows Hello is unavailable. Open TextPier again to retry.
 
 ## v0.6.0 — 2026-12-30
 

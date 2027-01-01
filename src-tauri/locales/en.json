@@ -75,7 +75,7 @@
   "hello_unlock_to_change": "Unlock TextPier to change the lock",
   "hello_settings_hint": "Uses Windows Hello on this PC",
   "hello_unlock": "Unlock TextPier",
-  "hello_turned_off": "TextPier turned off its lock because Windows Hello is unavailable.",
+  "hello_retry": "Windows Hello is unavailable. TextPier stays locked. Check Sign-in options in Windows Settings, then open TextPier again to retry.",
   "settings_unsaved": "Changes haven’t been saved. Retry in Settings before quitting or your previous choices may return.",
   "retry_save": "Retry",
   "settings_recovered": "TextPier could not read some of its settings and reset them. Check your lock and notification choices in Settings. The previous file is saved as settings.json.bad.",
