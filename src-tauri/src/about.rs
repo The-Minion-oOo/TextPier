@@ -22,7 +22,7 @@ pub fn open_logs(app: &AppHandle) {
     });
 }
 
-// These stay the same while TextPier runs. Settings asks for the details often.
+// These stay the same while TextPier runs.
 static SYSTEM: LazyLock<[String; 4]> = LazyLock::new(|| {
     let unknown = Locale::current().text("about_unavailable");
     let (edition, display, build) = windows_details(unknown);
@@ -31,7 +31,7 @@ static SYSTEM: LazyLock<[String; 4]> = LazyLock::new(|| {
     [edition, display, build, webview]
 });
 
-pub fn details(app: &AppHandle, locale: Locale) -> Details {
+pub fn details(app: &AppHandle, locale: Locale, memory: Option<u64>) -> Details {
     let unknown = locale.text("about_unavailable");
     let [edition, display, build, webview] = SYSTEM.clone();
     [
@@ -43,8 +43,7 @@ pub fn details(app: &AppHandle, locale: Locale) -> Details {
         ("about_webview_version", webview),
         (
             "about_memory",
-            crate::memory::private_working_set()
-                .map_or_else(|| unknown.into(), crate::memory::megabytes),
+            memory.map_or_else(|| unknown.into(), crate::memory::megabytes),
         ),
     ]
     .into_iter()

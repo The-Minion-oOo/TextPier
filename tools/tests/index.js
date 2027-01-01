@@ -358,6 +358,55 @@ test('the illustrated tray menu follows the app menu and English labels', () => 
   );
 });
 
+test('Settings keeps save warnings across tabs and requests memory only for About', () => {
+  const script = readFileSync(join(__dirname, '../../src-tauri/settings/settings.js'), 'utf8');
+  const strings = JSON.parse(readFileSync(join(__dirname, '../../src-tauri/locales/en.json'), 'utf8'));
+  const elements = new Map();
+  function element(key) {
+    if (!elements.has(key)) elements.set(key, {
+      textContent: '', style: {}, dataset: {}, setAttribute() {}, replaceChildren() {}, append() {},
+      addEventListener() {}, getAttribute: () => key, querySelector: element,
+    });
+    return elements.get(key);
+  }
+  const calls = [];
+  const state = { unread: [0, 0], muted: [], quiet_range: null, unsaved: true };
+  const window = {
+    textPierSettings: { live: true, strings, page: 'overview', state },
+    location: { set href(url) { calls.push(url); } },
+    addEventListener(name, handler) { this[name] = handler; },
+  };
+  const document = {
+    documentElement: {}, querySelector: element, getElementById: element,
+    createElement: () => element(Symbol()),
+    querySelectorAll: (key) => key === '[role=tab]' ? ['overview', 'about'].map(element) : [],
+  };
+  let timer;
+  runInNewContext(script, {
+    document, window, ResizeObserver: class { observe() {} }, setInterval() {},
+    setTimeout(callback) { timer = callback; }, clearTimeout() { timer = undefined; },
+  });
+  window.focus();
+  assert.equal(timer, undefined);
+  assert.equal(element('save-warning').hidden, false);
+  assert.equal(element('span').textContent, strings.settings_unsaved);
+  window.textPierSettingsOpen('about');
+  timer();
+  for (let i = 0; i < 100; i++) window.textPierSettingsRender({ ...state, unread: [i, 0] });
+  assert.deepEqual(calls, ['textpier-settings://refresh-details']);
+  assert.equal(element('save-warning').hidden, false);
+  window.focus();
+  timer();
+  assert.equal(calls.length, 2);
+  window.textPierSettingsOpen('overview');
+  assert.equal(timer, undefined);
+  window.textPierSettingsRender({ ...state, unsaved: false });
+  assert.equal(element('save-warning').hidden, true);
+  window.textPierSettingsRender({ ...state, unsaved: false, read_only: true });
+  assert.equal(element('button').hidden, true);
+  assert.equal(element('span').textContent, strings.settings_unreadable);
+});
+
 test('the Messages bridge leaves the Google sign-in page alone', () => {
   const script = readFileSync(join(__dirname, '../../src-tauri/inject/bridge.js'), 'utf8');
   class Notification {}

@@ -20,7 +20,7 @@ use crate::{
     mutes::{self, End, Entry as MuteEntry},
     notify::Sound,
     open_in_browser, quiet,
-    settings::SettingsStore,
+    settings::{LoadProblem, SettingsStore},
     shortcut::{self, HotkeyPreset},
     tray, update, window_frame, zoom,
 };
@@ -101,6 +101,7 @@ pub fn serve(
 
 #[derive(Debug, Eq, PartialEq)]
 enum Action {
+    RetrySave,
     Previews(bool),
     Sound(Sound),
     FlashTaskbar(bool),
@@ -121,6 +122,7 @@ enum Action {
     PauseHour,
     Resume,
     OpenMessages,
+    RefreshDetails,
     CopyDetails,
     OpenLogs,
 }
@@ -136,12 +138,14 @@ fn parse_action(url: &Url) -> Option<Action> {
     use Action::*;
 
     match url.as_str() {
+        "textpier-settings://retry-save" => return Some(RetrySave),
         "textpier-settings://unmute-all" => return Some(UnmuteAll),
         "textpier-settings://remove-second" => return Some(RemoveSecond),
         "textpier-settings://check-now" => return Some(CheckUpdate),
         "textpier-settings://pause-hour" => return Some(PauseHour),
         "textpier-settings://resume" => return Some(Resume),
         "textpier-settings://open-messages" => return Some(OpenMessages),
+        "textpier-settings://refresh-details" => return Some(RefreshDetails),
         "textpier-settings://copy-details" => return Some(CopyDetails),
         "textpier-settings://open-logs" => return Some(OpenLogs),
         "textpier-settings://clear-cache/main" => return Some(ClearCache(Account::Main)),
@@ -232,6 +236,8 @@ impl Preferences {
 struct State {
     #[serde(flatten)]
     preferences: Preferences,
+    unsaved: bool,
+    read_only: bool,
     previews_available: bool,
     mica_available: bool,
     find_available: bool,
@@ -247,7 +253,6 @@ struct State {
     unread: [u32; 2],
     update_status: String,
     update_action: &'static str,
-    details: about::Details,
 }
 
 fn state(app: &AppHandle, locale: Locale) -> Option<State> {
@@ -274,6 +279,8 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
     );
     Some(State {
         preferences: Preferences::read(&settings, shortcut::active(app)),
+        unsaved: settings.unsaved(),
+        read_only: settings.problem() == Some(LoadProblem::Unreadable),
         previews_available: !settings.hello_lock().enabled(),
         mica_available: window_frame::supports_mica(),
         find_available: crate::find::supported(app),
@@ -283,7 +290,8 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
             hello::Status::Locked => "hello_unlock_to_change",
             _ => "hello_settings_hint",
         }),
-        has_second_profile: accounts::has_second_profile(app),
+        has_second_profile: settings.problem() != Some(LoadProblem::Unreadable)
+            && accounts::has_second_profile(app),
         clear_main_cache: cfg!(windows) && Account::Main.window(app).is_some(),
         clear_second_cache: cfg!(windows) && Account::Second.window(app).is_some(),
         start_at_login: autostart::is_enabled(app).ok(),
@@ -293,7 +301,6 @@ fn state(app: &AppHandle, locale: Locale) -> Option<State> {
         unread: tray::unread(app),
         update_status,
         update_action,
-        details: about::details(app, locale),
     })
 }
 
@@ -383,6 +390,9 @@ fn choices(locale: Locale) -> Choices {
 }
 
 const LABELS: &[&str] = &[
+    "settings_unsaved",
+    "settings_unreadable",
+    "retry_save",
     "settings_title",
     "tab_overview",
     "tab_about",
@@ -469,8 +479,12 @@ fn dispatch(app: &AppHandle, url: &Url) {
                 if hello::settings_access_allowed(&handle)
                     && handle.get_webview_window(WINDOW).is_some()
                 {
+                    let details_only =
+                        matches!(action, Action::RefreshDetails | Action::CopyDetails);
                     apply(&handle, action);
-                    refresh(&handle);
+                    if !details_only {
+                        refresh(&handle);
+                    }
                 }
             })
             .is_err()
@@ -485,6 +499,7 @@ fn apply(app: &AppHandle, action: Action) {
         return;
     };
     match action {
+        Action::RetrySave => settings.retry_save(),
         Action::Previews(enabled) => {
             if !settings.hello_lock().enabled() {
                 settings.set_message_previews(enabled);
@@ -530,7 +545,12 @@ fn apply(app: &AppHandle, action: Action) {
         Action::AutomaticUpdates(enabled) => settings.set_automatic_update_checks(enabled),
         Action::UnmuteAll => settings.unmute_all(),
         Action::Unmute(tag) => settings.unmute_sender(&tag),
-        Action::RemoveSecond if accounts::has_second_profile(app) => accounts::remove_second(app),
+        Action::RemoveSecond
+            if settings.problem() != Some(LoadProblem::Unreadable)
+                && accounts::has_second_profile(app) =>
+        {
+            accounts::remove_second(app)
+        }
         Action::RemoveSecond => {}
         Action::CheckUpdate => update::check(app, update::CheckMode::Manual),
         Action::PauseHour => {
@@ -544,21 +564,43 @@ fn apply(app: &AppHandle, action: Action) {
             tray::pause_changed(app);
         }
         Action::OpenMessages => crate::focus_account(app, accounts::active(app)),
-        #[cfg(windows)]
-        Action::CopyDetails => {
-            if let Some(window) = app.get_webview_window(WINDOW) {
-                let details = about::details(app, Locale::current());
-                crate::code_clipboard::copy_details(&window, &about::plain_details(&details));
-            }
-        }
-        #[cfg(not(windows))]
-        Action::CopyDetails => {}
+        Action::RefreshDetails => refresh_details(app, false),
+        Action::CopyDetails => refresh_details(app, true),
         Action::OpenLogs => about::open_logs(app),
         #[cfg(windows)]
         Action::ClearCache(account) => crate::cache::confirm(app, account),
         #[cfg(not(windows))]
         Action::ClearCache(_) => {}
     }
+}
+
+fn refresh_details(app: &AppHandle, copy: bool) {
+    let Some(window) = app.get_webview_window(WINDOW) else {
+        return;
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let memory = crate::memory::private_working_set();
+        let handle = window.app_handle().clone();
+        let _ = handle.run_on_main_thread(move || {
+            let app = window.app_handle();
+            if !hello::settings_access_allowed(app) || !matches!(window.is_visible(), Ok(true)) {
+                return;
+            }
+            let details = about::details(app, Locale::current(), memory);
+            #[cfg(windows)]
+            let copied = copy
+                && matches!(window.is_focused(), Ok(true))
+                && crate::code_clipboard::copy_details(&window, &about::plain_details(&details));
+            #[cfg(not(windows))]
+            let copied = {
+                let _ = copy;
+                false
+            };
+            if let Ok(json) = serde_json::to_string(&details) {
+                let _ = window.eval(format!("window.textPierDetails?.({json}, {copied})"));
+            }
+        });
+    });
 }
 
 fn set_start_at_login(app: &AppHandle, enabled: bool) {
@@ -646,6 +688,7 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
         "strings": LABELS.iter().map(|&key| (key, locale.text(key))).collect::<std::collections::BTreeMap<_, _>>(),
         "choices": choices(locale),
         "state": state(app, locale),
+        "live": true,
         "portable": crate::storage::is_portable(app),
         "page": requested_page().id(),
         "release_url": format!("{}/tag/v{version}", update::RELEASES),
@@ -733,6 +776,7 @@ mod tests {
     fn accepts_only_fixed_settings_actions() -> Result<(), Box<dyn std::error::Error>> {
         use Action::*;
         for (path, expected) in [
+            ("retry-save", RetrySave),
             ("set/previews/on", Previews(true)),
             ("set/previews/off", Previews(false)),
             ("set/flash-taskbar/on", FlashTaskbar(true)),
@@ -761,6 +805,7 @@ mod tests {
             ("pause-hour", PauseHour),
             ("resume", Resume),
             ("open-messages", OpenMessages),
+            ("refresh-details", RefreshDetails),
             ("copy-details", CopyDetails),
             ("open-logs", OpenLogs),
             ("clear-cache/main", ClearCache(Account::Main)),
@@ -770,6 +815,7 @@ mod tests {
             assert_eq!(parse_action(&url), Some(expected), "{path}");
         }
         for input in [
+            "textpier-settings://retry-save?path=settings",
             "https://textpier-settings.localhost/set/previews/on",
             "textpier-settings://open/previews/on",
             "textpier-settings://set/previews",
@@ -796,6 +842,7 @@ mod tests {
             "textpier-settings://pause-hour/",
             "textpier-settings://resume?",
             "textpier-settings://open-messages#second",
+            "textpier-settings://refresh-details?copy=true",
             "textpier-settings://copy-details?text=value",
             "textpier-settings://copy-details/",
             "textpier-settings://open-logs?path=other",

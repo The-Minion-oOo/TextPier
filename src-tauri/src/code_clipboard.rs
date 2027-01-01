@@ -62,7 +62,7 @@ pub fn clear_on_exit(app: &AppHandle) {
     }
 }
 
-pub fn copy_details(window: &WebviewWindow, details: &str) {
+pub fn copy_details(window: &WebviewWindow, details: &str) -> bool {
     let copied = window.hwnd().is_ok_and(|hwnd| {
         OpenClipboardGuard::open(hwnd.0)
             .and_then(|clipboard| write_private_text(&clipboard, details))
@@ -71,6 +71,7 @@ pub fn copy_details(window: &WebviewWindow, details: &str) {
     if !copied {
         log::warn!("Could not copy the About details.");
     }
+    copied
 }
 
 fn write_code(owner: HWND, text: &str) -> io::Result<u32> {

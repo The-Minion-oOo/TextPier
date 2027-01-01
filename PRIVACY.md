@@ -39,12 +39,17 @@ the app.
   verifies you. Each enabled mode verifies when TextPier starts or opens a
   new account window. Windows handles the PIN and biometrics. TextPier saves
   the lock setting and hides previews and notification actions while it is on.
+  If Windows Hello is unavailable, the lock stays on. Check your Windows
+  sign-in options and open TextPier again to retry. If your PC can't use
+  Windows Hello, see [Windows Hello recovery](docs/INSTALL.md#windows-hello-recovery).
 - Previews are on by default. Turn off **Show message previews** in Settings
   to show only **TextPier** and **New message** in future message
   notifications. TextPier saves the preference in
   `%APPDATA%\io.github.theminionooo.textpier\settings.json`. If that file is
   damaged, TextPier keeps the original beside it as `settings.json.bad` until
   you delete it or another damaged file replaces it.
+  If a save fails, Settings shows a warning. Your changes still apply until
+  you quit. Choose **Retry** before quitting to keep them for the next start.
 - Muting a conversation saves a sender tag, the sender title with up to
   64 characters, the account slot and the end time or **Always** in local
   settings. TextPier saves the title without control characters and omits
@@ -52,6 +57,12 @@ the app.
   tags. On upgrade, TextPier replaces old tags and drops mutes saved without
   a sender title. Settings removes mutes when you unmute or they expire.
   **Remove second account data…** also clears mutes for that account.
+  TextPier needs to save these changes before it can remove the profile.
+  If Windows keeps the profile open, the mutes are already gone. Retry
+  removal before reopening the account.
+  If a recovery copy exists, the confirmation includes removing that account's
+  mutes from `settings.json.bad`. TextPier keeps the other recovery data and
+  warns you if it can't identify or remove all the names.
 - TextPier masks recognized one-time code digits in the toast. **Copy code**
   copies only the code and asks Windows to keep it out of clipboard history
   and sync. TextPier clears its copy after 60 seconds if you

@@ -76,13 +76,19 @@ mode.
 Windows handles PINs and biometrics. TextPier saves the selected lock setting
 and keeps no verification record. While the setting is on, new toasts omit
 the sender, message text, Copy code and Mute actions. The unread count and
-quiet hours still work. TextPier turns the setting off with a notice when
-Windows Hello is unavailable at launch.
+quiet hours still work. If Windows Hello is unavailable at launch, TextPier
+keeps the lock on. Check **Accounts → Sign-in options** in Windows Settings
+and open TextPier again to retry. A portable copy with the lock enabled
+needs a Windows 11 PC with Windows Hello set up. If you can no longer use
+Windows Hello, see [Windows Hello recovery](INSTALL.md#windows-hello-recovery).
 
 If the settings file is damaged, TextPier keeps the settings it can read and
 saves the original as `settings.json.bad`. If the lock setting is unreadable,
 TextPier locks at launch and turns previews off. If it can't open the
 file at all, it does the same and leaves the file unchanged for that session.
+Restart TextPier after restoring access. If a later write fails, Settings
+shows a warning until **Retry** or another change saves all current settings.
+Quitting before then can bring back the previous choices.
 
 The lock controls the TextPier window. The WebView2 profile stays on disk
 under the current Windows account's existing protections. The lock adds no
@@ -121,7 +127,8 @@ no extra path components, query or fragment. Individual unmute actions carry a
 as JSON. HTTPS links use the same rate-limited browser opener as Messages.
 
 The About tab is part of this window, so opening it from the tray asks for
-Windows Hello when an account window is locked. The exact
+Windows Hello when an account window is locked. The `textpier-settings://refresh-details`
+action reads diagnostics for About in the background. The exact
 `textpier-settings://copy-details` action copies the diagnostics, which contain
 the app and Windows versions, edition, build, architecture, WebView2 version and
 memory in use. They omit paths, Windows user names and account details. The fixed
