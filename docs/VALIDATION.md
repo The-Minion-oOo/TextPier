@@ -49,100 +49,24 @@ hidden, or made-up data.
 
 ## Current state
 
-I published [TextPier v0.6.0](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.6.0)
-on 2026-12-30 (UTC). GitHub locks its files and tag against changes. The public downloads match the draft and SHA256SUMS.txt.
-The installers, portable ZIPs and update manifest have attestations from the
-[tagged release workflow](https://github.com/The-Minion-oOo/TextPier/actions/runs/52829737245).
-Both updater signatures match the setups, the embedded public key and v0.6.0.
-The Windows on Arm runner installed the ARM64 setup and launched TextPier
-with WebView2.
+I published [TextPier v0.6.1](https://github.com/The-Minion-oOo/TextPier/releases/tag/v0.6.1)
+on 2027-01-01 (UTC). GitHub locks the release files and tag. Every public
+download matched its draft and the checksums covered all nine other files.
+I checked the installers, portable ZIPs and update manifest against the
+[tagged build attestations](https://github.com/The-Minion-oOo/TextPier/actions/runs/53096425573).
+Both setup signatures matched v0.6.1 and the updater key. The Windows on Arm
+runner installed the ARM64 setup and launched TextPier with WebView2.
 
-In a signed-out build of the new Settings, the taskbar flash, pause and resume
-saved, and About opened its tab from the tray. Every tab fits in all nine
-languages with sample data.
+Temporary settings files covered failed saves, retries and second account
+cleanup. The lock tests simulated Windows Hello availability. I checked
+the save warning and About requests in all nine languages with sample data.
 
-I installed v0.6.0 over v0.5.9 on my PC and my settings stayed. I haven't
-checked About behind Windows Hello. The
-[v0.6.0 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/262)
-lists these checks.
+I haven't installed v0.6.1 with my phone paired or checked Windows Hello
+on an installed copy. The [installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/262)
+includes the upgrade from v0.6.0 and the remaining account and notification checks.
 
-In a signed-out v0.5.9 test build, a dropped file reached a page that accepts
-it, and a drop the page ignored left the window on Messages. The pairing check
-followed simulated Messages addresses. Lock now appeared in the tray only with
-the Windows Hello lock on.
-
-I haven't installed v0.5.9 with my phone paired, dropped a photo into a real
-conversation, opened a window after Lock now or seen the taskbar flash. The
-[v0.5.9 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/252)
-lists these checks.
-
-I checked the v0.5.8 Settings and About pages in light and dark with sample data. I
-haven't installed v0.5.8 with my phone paired. The
-[v0.5.8 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/243)
-covers the update and the new Settings text.
-
-In a signed-out v0.5.7 test build, a malformed address that opened in v0.5.6 stayed
-blocked. A damaged setting showed the recovery message and kept the other
-settings.
-
-I haven't checked v0.5.7 with my phone paired, the away lock after my PC
-sleeps, or an installed update that clears a copied code. The
-[v0.5.7 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/233)
-lists these checks.
-
-I haven't checked v0.5.6 with my phone paired. The
-[v0.5.6 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/227)
-covers updating from v0.5.5 and checking saved quiet hours and mute expiry.
-
-I checked that Ctrl+F opens the native find bar in a signed-out build. I
-haven't checked Find with my phone paired or seen the update logo in an
-offer from an installed copy of v0.5.5. See the
-[v0.5.5 installed-build checklist](https://github.com/The-Minion-oOo/TextPier/issues/206).
-
-A synthetic notification check confirmed that v0.5.4 hides the digits and
-Copy code puts only the test code on the clipboard. The paired-phone check
-is in the [v0.5.4 checklist](https://github.com/The-Minion-oOo/TextPier/issues/197).
-
-The x64 MSI upgraded v0.5.2 to v0.5.3 on a signed-out Windows runner, opened
-TextPier with WebView2 and kept one installed app entry and its saved settings.
-See the [x64 upgrade check](https://github.com/The-Minion-oOo/TextPier/actions/runs/48926330904).
-
-On a signed-out x64 Windows guest, I upgraded from v0.5.0 to v0.5.1 with the
-MSI. The guest showed one installed app entry and TextPier started. The
-portable build started with its own profile. An offline check of its Settings
-page showed the Start at login warning when portable mode was on.
-
-In a separate signed-out portable test build of v0.5.1, I checked the Start
-at login warning in Settings. The 125% text size took effect. Ctrl+Plus and
-Ctrl+Minus changed the zoom, and Ctrl+0 returned it to the saved size.
-
-On v0.5.0 with my phone paired, I checked Windows Hello in Settings, the
-notification mute picker and both taskbar preview buttons. Clearing the cache
-and reloading kept my phone paired. See the
-[v0.5.0 checklist](https://github.com/The-Minion-oOo/TextPier/issues/142).
-
-An in-place v0.2.1 setup test with disposable data kept the same install
-folder, one installed-app entry, and both app-data folders.
-
-The NSIS update from v0.1.0 kept the existing WebView2 profile. When I opened
-v0.1.1, Messages loaded without asking me to sign in or pair again.
-
-The **Check for updates** dialog showed v0.2.0 and v0.2.1. I chose **Install**,
-and TextPier restarted on v0.2.1 with my Google session still active.
-
-Through v0.3.2, I checked TextPier on my PC with my phone paired. The unread
-badge and tray tooltip updated. Toasts showed the TextPier name and icon,
-and clicking one restored the window. The tray menu, About box and shortcut
-from another app worked.
-Start at login worked after signing out and back in, and the window returned
-to the remaining display after I disconnected one.
-
-I installed and paired on a clean Windows account. A fresh Google sign-in
-returned to Messages, including one that finished on a country Google
-address. The in-app update worked and showed **What's new**. While TextPier
-was hidden, the tray and overflow icons matched the taskbar in Light, Dark
-and both Custom combinations. See the
-[hands-on checklist](https://github.com/The-Minion-oOo/TextPier/issues/34).
+See [earlier checks](https://github.com/The-Minion-oOo/TextPier/blob/v0.6.0/docs/VALIDATION.md#current-state)
+for previous releases.
 
 ## Known limits
 
@@ -150,4 +74,6 @@ and both Custom combinations. See the
   pairing can break, or the unread badge and toasts can stop updating.
 - Windows reports clicks on visible toast banners to TextPier. Clicks from
   Notification Center do not reach the app.
-- Early installers are unsigned, so Windows SmartScreen warns on first run.
+- The v0.6.1 installers have no Windows publisher signature yet. SmartScreen
+  may warn on first run. [#7](https://github.com/The-Minion-oOo/TextPier/issues/7)
+  tracks Authenticode signing.
