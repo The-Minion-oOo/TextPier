@@ -205,10 +205,19 @@ pub fn remove_second(app: &AppHandle) {
             return;
         };
         let locale = Locale::current();
+        let Some(store) = app.try_state::<SettingsStore>() else {
+            return;
+        };
+        let include_backup = store.has_recovery_copy();
+        let mut confirmation = locale.text("remove_second_confirm").to_owned();
+        if include_backup {
+            confirmation.push_str("\n\n");
+            confirmation.push_str(locale.text("remove_second_backup"));
+        }
         if rfd::MessageDialog::new()
             .set_parent(&settings)
             .set_title(locale.text("remove_second"))
-            .set_description(locale.text("remove_second_confirm"))
+            .set_description(confirmation)
             .set_buttons(rfd::MessageButtons::OkCancel)
             .show()
             != rfd::MessageDialogResult::Ok
@@ -220,6 +229,12 @@ pub fn remove_second(app: &AppHandle) {
                 .set_level(rfd::MessageLevel::Warning)
                 .set_title(locale.text("remove_second"))
                 .set_description(locale.text("remove_second_failed"))
+                .show();
+        } else if include_backup && store.clear_recovered_second_mutes().is_err() {
+            rfd::MessageDialog::new()
+                .set_level(rfd::MessageLevel::Warning)
+                .set_title(locale.text("remove_second"))
+                .set_description(locale.text("remove_second_backup_failed"))
                 .show();
         }
         refresh_controls(&app);
@@ -266,14 +281,14 @@ fn validate_second_profile(root: &Path) -> io::Result<()> {
 }
 
 #[cfg(windows)]
-fn is_redirected(metadata: &fs::Metadata) -> bool {
+pub(crate) fn is_redirected(metadata: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     const REPARSE_POINT: u32 = 0x400;
     metadata.file_attributes() & REPARSE_POINT != 0
 }
 
 #[cfg(not(windows))]
-fn is_redirected(metadata: &fs::Metadata) -> bool {
+pub(crate) fn is_redirected(metadata: &fs::Metadata) -> bool {
     metadata.is_symlink()
 }
 

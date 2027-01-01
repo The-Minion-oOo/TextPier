@@ -57,6 +57,8 @@
   "open_second": "Abrir la segunda cuenta",
   "remove_second": "Eliminar datos de la segunda cuenta…",
   "remove_second_confirm": "¿Eliminar la vinculación guardada y los datos de navegación de la segunda cuenta?",
+  "remove_second_backup": "También se quitarán los nombres de remitentes silenciados de esta cuenta de settings.json.bad. Se conservarán los demás datos de recuperación.",
+  "remove_second_backup_failed": "Cuenta eliminada. Revisa si quedan nombres de remitentes en settings.json.bad.",
   "remove_second_failed": "No se pudieron eliminar los datos de la segunda cuenta. Cierra la ventana e inténtalo de nuevo.",
   "tray_two_counts": "TextPier: {count} sin leer · 1: {main} · 2: {second}",
   "open_second_failed": "No se pudo abrir la ventana de la segunda cuenta.",

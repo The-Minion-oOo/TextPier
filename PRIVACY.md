@@ -56,6 +56,9 @@ the app.
   tags. On upgrade, TextPier replaces old tags and drops mutes saved without
   a sender title. Settings removes mutes when you unmute or they expire.
   **Remove second account data…** also clears mutes for that account.
+  If a recovery copy exists, the confirmation includes removing that account's
+  mutes from `settings.json.bad`. TextPier keeps the other recovery data and
+  warns you if it can't identify or remove all the names.
 - TextPier masks recognized one-time code digits in the toast. **Copy code**
   copies only the code and asks Windows to keep it out of clipboard history
   and sync. TextPier clears its copy after 60 seconds if you

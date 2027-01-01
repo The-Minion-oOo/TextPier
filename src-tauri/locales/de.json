@@ -57,6 +57,8 @@
   "open_second": "Zweites Konto öffnen",
   "remove_second": "Daten des zweiten Kontos entfernen…",
   "remove_second_confirm": "Gespeicherte Kopplung und Browserdaten des zweiten Kontos entfernen?",
+  "remove_second_backup": "Damit entfernen Sie auch die Namen stummgeschalteter Absender dieses Kontos aus settings.json.bad. Andere Wiederherstellungsdaten bleiben erhalten.",
+  "remove_second_backup_failed": "Konto entfernt. Prüfen Sie, ob settings.json.bad noch Absendernamen enthält.",
   "remove_second_failed": "Die Daten des zweiten Kontos konnten nicht entfernt werden. Fenster schließen und erneut versuchen.",
   "tray_two_counts": "TextPier: {count} ungelesen · 1: {main} · 2: {second}",
   "open_second_failed": "Das Fenster des zweiten Kontos konnte nicht geöffnet werden.",

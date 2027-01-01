@@ -57,6 +57,8 @@
   "open_second": "Apri il secondo account",
   "remove_second": "Rimuovi i dati del secondo account…",
   "remove_second_confirm": "Rimuovere l’associazione salvata e i dati di navigazione del secondo account?",
+  "remove_second_backup": "Verranno rimossi anche i nomi dei mittenti silenziati di questo account da settings.json.bad. Gli altri dati di ripristino resteranno nel file.",
+  "remove_second_backup_failed": "Account rimosso. Controlla se in settings.json.bad sono rimasti nomi di mittenti.",
   "remove_second_failed": "Impossibile rimuovere i dati del secondo account. Chiudi la finestra e riprova.",
   "tray_two_counts": "TextPier: {count} non letti · 1: {main} · 2: {second}",
   "open_second_failed": "Impossibile aprire la finestra del secondo account.",

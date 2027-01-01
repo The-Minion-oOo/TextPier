@@ -57,6 +57,8 @@
   "open_second": "Ouvrir le deuxième compte",
   "remove_second": "Supprimer les données du deuxième compte…",
   "remove_second_confirm": "Supprimer l’association enregistrée et les données de navigation du deuxième compte ?",
+  "remove_second_backup": "Les noms des expéditeurs masqués de ce compte seront aussi supprimés de settings.json.bad. Les autres données de récupération seront conservées.",
+  "remove_second_backup_failed": "Compte supprimé. Vérifiez si des noms d’expéditeurs restent dans settings.json.bad.",
   "remove_second_failed": "Impossible de supprimer les données du deuxième compte. Fermez la fenêtre et réessayez.",
   "tray_two_counts": "TextPier : {count} non lus · 1 : {main} · 2 : {second}",
   "open_second_failed": "Impossible d’ouvrir la fenêtre du deuxième compte.",

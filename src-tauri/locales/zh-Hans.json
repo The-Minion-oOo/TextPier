@@ -57,6 +57,8 @@
   "open_second": "打开第二个账号",
   "remove_second": "移除第二个账号的数据…",
   "remove_second_confirm": "要移除第二个账号已保存的配对和浏览数据吗？",
+  "remove_second_backup": "这也会从 settings.json.bad 中移除此账号已静音的发件人姓名。文件中的其他恢复数据会保留。",
+  "remove_second_backup_failed": "账号已移除。请检查 settings.json.bad 中是否还留有发件人姓名。",
   "remove_second_failed": "无法移除第二个账号的数据。请关闭窗口后重试。",
   "tray_two_counts": "TextPier：{count} 条未读 · 1：{main} · 2：{second}",
   "open_second_failed": "无法打开第二个账号的窗口。",

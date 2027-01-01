@@ -93,6 +93,18 @@ impl Default for Settings {
 
 type Fields = serde_json::Map<String, serde_json::Value>;
 
+fn save_json(path: &Path, value: &impl Serialize) -> io::Result<()> {
+    let directory = path
+        .parent()
+        .ok_or_else(|| io::Error::other("Settings directory is missing."))?;
+    fs::create_dir_all(directory)?;
+    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
+    serde_json::to_writer_pretty(temp.as_file_mut(), value).map_err(io::Error::other)?;
+    temp.as_file().sync_all()?;
+    temp.persist(path).map_err(|error| error.error)?;
+    Ok(())
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LoadProblem {
     Recovered,
@@ -196,16 +208,7 @@ impl Settings {
     }
 
     fn save(&self, path: &Path) -> io::Result<()> {
-        let directory = path
-            .parent()
-            .ok_or_else(|| io::Error::other("Settings directory is missing."))?;
-        fs::create_dir_all(directory)?;
-
-        let mut temp = tempfile::NamedTempFile::new_in(directory)?;
-        serde_json::to_writer_pretty(temp.as_file_mut(), self).map_err(io::Error::other)?;
-        temp.as_file().sync_all()?;
-        temp.persist(path).map_err(|error| error.error)?;
-        Ok(())
+        save_json(path, self)
     }
 
     fn is_tag_muted(&self, tag: &str, now: i64) -> bool {
@@ -374,6 +377,39 @@ impl SettingsStore {
         {
             self.persist(&settings);
         }
+    }
+
+    pub fn has_recovery_copy(&self) -> bool {
+        self.path
+            .with_extension("json.bad")
+            .try_exists()
+            .unwrap_or(true)
+    }
+
+    pub fn clear_recovered_second_mutes(&self) -> io::Result<()> {
+        let path = self.path.with_extension("json.bad");
+        let metadata = fs::symlink_metadata(&path)?;
+        if !metadata.is_file() || crate::accounts::is_redirected(&metadata) {
+            return Err(io::Error::other("Invalid recovery file."));
+        }
+        // The copy can contain settings the current version cannot read. Keep them.
+        let mut fields: Fields = serde_json::from_slice(&fs::read(&path)?)?;
+        let Some(entries) = fields.get_mut("muted_senders") else {
+            return Ok(());
+        };
+        let mutes = entries.as_object_mut().ok_or(io::ErrorKind::InvalidData)?;
+        let before = mutes.len();
+        mutes.retain(|_, entry| entry.get("account").and_then(|v| v.as_str()) != Some("second"));
+        let unknown = mutes.values().any(|entry| {
+            !entry.is_i64() && entry.get("account").and_then(|v| v.as_str()) != Some("main")
+        });
+        if before != mutes.len() {
+            save_json(&path, &fields)?;
+        }
+        if unknown {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        Ok(())
     }
 
     pub fn clear_second_mutes(&self) {
@@ -1232,6 +1268,62 @@ mod tests {
                 .muted_conversations(100)
                 .is_empty()
         );
+        Ok(())
+    }
+
+    #[test]
+    fn removing_second_mutes_preserves_other_recovery_data() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.json");
+        let backup = dir.path().join("settings.json.bad");
+        let store = SettingsStore::open(dir.path().into());
+        assert!(!store.has_recovery_copy());
+        for (account, title) in [(Account::Main, "First"), (Account::Second, "Second sender")] {
+            let tag = store
+                .sender_tag(account, title)
+                .ok_or(io::ErrorKind::InvalidData)?;
+            let entry = MuteEntry::new(account, title, mutes::End::Always)
+                .ok_or(io::ErrorKind::InvalidData)?;
+            store.mute_sender(tag, entry, 100);
+        }
+        let mut data: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
+        data["text_size"] = serde_json::json!("invalid");
+        data["future"] = serde_json::json!({"keep": 42});
+        fs::write(&path, data.to_string())?;
+        let recovered = SettingsStore::open(dir.path().into());
+        assert!(recovered.has_recovery_copy());
+        recovered.clear_second_mutes();
+        assert!(!fs::read_to_string(&path)?.contains("Second sender"));
+        assert_eq!(fs::read_to_string(&backup)?, data.to_string());
+        recovered.clear_recovered_second_mutes()?;
+        let tag = store
+            .sender_tag(Account::Second, "Second sender")
+            .ok_or(io::ErrorKind::InvalidData)?;
+        data["muted_senders"]
+            .as_object_mut()
+            .ok_or(io::ErrorKind::InvalidData)?
+            .remove(&tag);
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&fs::read(&backup)?)?,
+            data
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn leaves_unreadable_recovery_data_in_place() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let backup = dir.path().join("settings.json.bad");
+        let store = SettingsStore::open(dir.path().into());
+        for damaged in [
+            "{",
+            r#"{"muted_senders":false}"#,
+            r#"{"muted_senders":{"old":{"title":"Unknown"}}}"#,
+        ] {
+            fs::write(&backup, damaged)?;
+            assert!(store.clear_recovered_second_mutes().is_err());
+            assert_eq!(fs::read_to_string(&backup)?, damaged);
+        }
         Ok(())
     }
 

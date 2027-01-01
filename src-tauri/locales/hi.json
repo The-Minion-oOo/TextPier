@@ -57,6 +57,8 @@
   "open_second": "दूसरा खाता खोलें",
   "remove_second": "दूसरे खाते का डेटा हटाएँ…",
   "remove_second_confirm": "दूसरे खाते की सहेजी गई पेयरिंग और ब्राउज़िंग डेटा हटाएँ?",
+  "remove_second_backup": "इससे settings.json.bad में इस खाते के म्यूट किए गए प्रेषकों के नाम भी हटेंगे। रिकवरी का बाकी डेटा फ़ाइल में रहेगा।",
+  "remove_second_backup_failed": "खाता हटा दिया गया है। देखें कि settings.json.bad में प्रेषकों के नाम बचे हैं या नहीं।",
   "remove_second_failed": "दूसरे खाते का डेटा नहीं हट सका। विंडो बंद करके फिर कोशिश करें।",
   "tray_two_counts": "TextPier: {count} अपठित · 1: {main} · 2: {second}",
   "open_second_failed": "दूसरे खाते की विंडो नहीं खुल सकी।",
