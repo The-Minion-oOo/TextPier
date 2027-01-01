@@ -67,6 +67,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 49 | Settings with tabs and an overview, About as a tab and a redrawn logo | [#255](https://github.com/The-Minion-oOo/TextPier/issues/255) | Done |
 | 50 | Settings recovery and privacy controls | [#269](https://github.com/The-Minion-oOo/TextPier/issues/269) | Done |
 | 51 | Compare releases on the same ARM64 runners | [#275](https://github.com/The-Minion-oOo/TextPier/issues/275) | Done |
+| 52 | Install with WinGet from the website | [#277](https://github.com/The-Minion-oOo/TextPier/issues/277) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →
