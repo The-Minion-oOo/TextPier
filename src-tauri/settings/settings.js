@@ -25,6 +25,16 @@ findHeading.textContent = findHeading.textContent.replace(/…$/, "");
 
 const tabs = [...all("[role=tab]")];
 
+// A tray request can select About and focus Settings together.
+let refreshTimer;
+function requestDetails() {
+  clearTimeout(refreshTimer);
+  if (initial.live && !byId("about").hidden) {
+    refreshTimer = setTimeout(() => send("refresh-details"), 60);
+  }
+}
+window.addEventListener("focus", requestDetails);
+
 function openPage(id, focus) {
   if (!tabs.some((tab) => tab.getAttribute("aria-controls") === id)) return;
   for (const tab of tabs) {
@@ -35,6 +45,7 @@ function openPage(id, focus) {
     if (selected && focus) tab.focus();
   }
   document.querySelector("main").scrollTop = 0;
+  requestDetails();
 }
 
 for (const [index, tab] of tabs.entries()) {
@@ -98,7 +109,15 @@ function render(next) {
   byId("troubleshooting").hidden = !state.clear_main_cache && !state.clear_second_cache;
   document.querySelector('[data-action="clear-cache/main"]').hidden = !state.clear_main_cache;
   document.querySelector('[data-action="clear-cache/second"]').hidden = !state.clear_second_cache;
-  byId("details").replaceChildren(...state.details.map(([label, value]) => {
+
+  renderPause();
+  renderMutes(state.muted);
+  renderDay();
+}
+
+// Keep the last reading on screen while ordinary Settings updates arrive.
+function renderDetails(details, copied) {
+  byId("details").replaceChildren(...details.map(([label, value]) => {
     const row = document.createElement("div");
     const term = document.createElement("dt");
     term.textContent = label;
@@ -108,9 +127,11 @@ function render(next) {
     return row;
   }));
 
-  renderPause();
-  renderMutes(state.muted);
-  renderDay();
+  if (copied) {
+    copy.textContent = strings.about_copied;
+    clearTimeout(resetCopyLabel);
+    resetCopyLabel = setTimeout(() => { copy.textContent = strings.about_copy_details; }, 2500);
+  }
 }
 
 for (const group of all("[data-pause]")) {
@@ -233,13 +254,11 @@ for (const button of all("[data-action]")) {
 
 const copy = document.querySelector("[data-action=copy-details]");
 let resetCopyLabel;
-copy.addEventListener("click", () => {
-  copy.textContent = strings.about_copied;
-  clearTimeout(resetCopyLabel);
-  resetCopyLabel = setTimeout(() => { copy.textContent = strings.about_copy_details; }, 2500);
-});
+copy.addEventListener("click", () => clearTimeout(refreshTimer));
 
+Object.defineProperty(window, "textPierDetails", { value: renderDetails });
 Object.defineProperty(window, "textPierSettingsRender", { value: render });
 Object.defineProperty(window, "textPierSettingsOpen", { value: openPage });
 openPage(initial.page);
 render(initial.state);
+if (initial.state?.details) renderDetails(initial.state.details);

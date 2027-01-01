@@ -89,6 +89,6 @@ disposable Windows runner. ARM64 readings start with v0.4.0.
 2. Run `pwsh -File tools/measure-memory.ps1 -Running` from the repository
    root. Add `-Output <record-file>` to save the measurements locally.
 
-**About TextPier → Details → Memory in use** shows a reading that updates
-when the window gets focus. **Copy details** includes that value. Older Windows builds may
-show **Unavailable**.
+**About TextPier → Details → Memory in use** updates in the background when
+you open About or return to it. **Copy details** takes a fresh reading and
+includes it in the copy. Older Windows builds may show **Unavailable**.

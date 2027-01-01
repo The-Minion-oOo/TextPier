@@ -126,7 +126,8 @@ no extra path components, query or fragment. Individual unmute actions carry a
 as JSON. HTTPS links use the same rate-limited browser opener as Messages.
 
 The About tab is part of this window, so opening it from the tray asks for
-Windows Hello when an account window is locked. The exact
+Windows Hello when an account window is locked. The `textpier-settings://refresh-details`
+action reads diagnostics for About in the background. The exact
 `textpier-settings://copy-details` action copies the diagnostics, which contain
 the app and Windows versions, edition, build, architecture, WebView2 version and
 memory in use. They omit paths, Windows user names and account details. The fixed
