@@ -81,7 +81,7 @@ jobs:
       matrix:
         pair: [1, 2, 3]
     runs-on: windows-11-arm
-    timeout-minutes: 90
+    timeout-minutes: 165
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,12 +103,19 @@ jobs:
             throw 'Choose an earlier release for compare_with.'
           }
           if ($env:PAIR -eq '2') { [array]::Reverse($tags) }
+          $setups = @{}
           foreach ($tag in $tags) {
-            Write-Host "Measuring $tag"
-            $file = ./tools/get-memory-setup.ps1 -Tag $tag -Architecture arm64
-            $dir = New-Item -ItemType Directory -Path "records/$tag"
-            pwsh -NoProfile -File ./tools/measure-memory.ps1 -Setup $file -Output "$dir/memory.json" -TrialsOutput "$dir/trials.json"
-            if ($LASTEXITCODE -ne 0) { throw "Measurement failed for $tag." }
+            $setups[$tag] = ./tools/get-memory-setup.ps1 -Tag $tag -Architecture arm64
+          }
+          # Give each release both positions on this runner.
+          foreach ($round in 1, 2) {
+            foreach ($tag in $tags) {
+              Write-Host "Round $round measuring $tag"
+              $dir = New-Item -ItemType Directory -Path "records/$round/$tag"
+              pwsh -NoProfile -File ./tools/measure-memory.ps1 -Setup $setups[$tag] -Output "$dir/memory.json" -TrialsOutput "$dir/trials.json"
+              if ($LASTEXITCODE -ne 0) { throw "Measurement failed for $tag." }
+            }
+            [array]::Reverse($tags)
           }
       - name: Upload both memory records
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
