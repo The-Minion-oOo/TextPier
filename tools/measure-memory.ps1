@@ -3,6 +3,8 @@
 param(
     [Parameter(Mandatory, ParameterSetName = 'Setup')]
     [string]$Setup,
+    [Parameter(ParameterSetName = 'Setup')]
+    [string]$TrialsOutput,
     [string]$Output,
     [Parameter(Mandatory, ParameterSetName = 'Running')]
     [switch]$Running
@@ -493,5 +495,8 @@ try {
             }
         }
     }
+}
+if ($TrialsOutput) {
+    ConvertTo-Json -InputObject $runs -Depth 8 | Set-Content -LiteralPath $TrialsOutput -Encoding utf8
 }
 Write-Record $record

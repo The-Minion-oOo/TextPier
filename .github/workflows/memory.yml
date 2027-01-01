@@ -6,11 +6,16 @@ on:
     paths:
       - .github/workflows/memory.yml
       - tools/measure-memory.ps1
+      - tools/get-memory-setup.ps1
   workflow_dispatch:
     inputs:
       version:
         description: Published release tag
         required: true
+        type: string
+      compare_with:
+        description: Earlier release tag for a same-machine ARM64 comparison
+        required: false
         type: string
 
 permissions:
@@ -18,6 +23,7 @@ permissions:
 
 jobs:
   measure:
+    if: inputs.compare_with == ''
     name: Measure ${{ matrix.arch }}
     strategy:
       fail-fast: false
@@ -51,18 +57,7 @@ jobs:
             Write-Host 'This release predates ARM64 setups.'
             return
           }
-          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag"
-          $name = "TextPier_${version}_$($env:ARCH)-setup.exe"
-          $checksums = Join-Path $env:RUNNER_TEMP 'textpier-memory-checksums.txt'
-          $file = Join-Path $env:RUNNER_TEMP $name
-          Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile $checksums
-          $match = @(Get-Content -LiteralPath $checksums |
-            Where-Object { $_ -cmatch ('^[a-fA-F0-9]{64}\s+\*?' + [regex]::Escape($name) + '$') })
-          if ($match.Count -ne 1) { throw 'The release is missing a unique setup checksum.' }
-          Invoke-WebRequest "$base/$name" -OutFile $file
-          if ((Get-FileHash -LiteralPath $file).Hash -ne $match[0].Substring(0, 64)) {
-            throw 'The published setup checksum does not match.'
-          }
+          $file = ./tools/get-memory-setup.ps1 -Tag $tag -Architecture $env:ARCH
           "file=$file" >> $env:GITHUB_OUTPUT
       - name: Measure TextPier and Edge
         if: steps.setup.outputs.file != ''
@@ -76,4 +71,55 @@ jobs:
         with:
           name: textpier-memory-${{ matrix.arch }}
           path: memory.json
+          if-no-files-found: error
+
+  compare:
+    if: inputs.compare_with != ''
+    name: Compare ARM64 (runner ${{ matrix.pair }})
+    strategy:
+      fail-fast: false
+      matrix:
+        pair: [1, 2, 3]
+    runs-on: windows-11-arm
+    timeout-minutes: 165
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Measure both releases with fresh profiles
+        shell: pwsh
+        env:
+          PREVIOUS: ${{ inputs.compare_with }}
+          CURRENT: ${{ inputs.version }}
+          PAIR: ${{ matrix.pair }}
+        run: |
+          $tags = @($env:PREVIOUS, $env:CURRENT)
+          foreach ($tag in $tags) {
+            if ($tag -cnotmatch '\Av[0-9]+\.[0-9]+\.[0-9]+\z' -or [version]$tag.Substring(1) -lt [version]'0.4.0') {
+              throw 'Use published ARM64 tags starting at v0.4.0.'
+            }
+          }
+          if ([version]$tags[0].Substring(1) -ge [version]$tags[1].Substring(1)) {
+            throw 'Choose an earlier release for compare_with.'
+          }
+          if ($env:PAIR -eq '2') { [array]::Reverse($tags) }
+          $setups = @{}
+          foreach ($tag in $tags) {
+            $setups[$tag] = ./tools/get-memory-setup.ps1 -Tag $tag -Architecture arm64
+          }
+          # Give each release both positions on this runner.
+          foreach ($round in 1, 2) {
+            foreach ($tag in $tags) {
+              Write-Host "Round $round measuring $tag"
+              $dir = New-Item -ItemType Directory -Path "records/$round/$tag"
+              pwsh -NoProfile -File ./tools/measure-memory.ps1 -Setup $setups[$tag] -Output "$dir/memory.json" -TrialsOutput "$dir/trials.json"
+              if ($LASTEXITCODE -ne 0) { throw "Measurement failed for $tag." }
+            }
+            [array]::Reverse($tags)
+          }
+      - name: Upload both memory records
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textpier-memory-arm64-pair-${{ matrix.pair }}
+          path: records/
           if-no-files-found: error

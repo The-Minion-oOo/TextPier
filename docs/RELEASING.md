@@ -59,6 +59,18 @@ two releases, separately for the open window and the tray. Use only these
 same-day medians for the 15% check. If either new median rises by more than
 15%, report both values and leave the documentation PR open.
 
+To check an ARM64 increase, enter the new tag in `version` and the previous
+tag in `compare_with`. Three ARM64 runners each measure both releases twice.
+Runners 1 and 3 start with the older version and runner 2 starts with the
+newer one. Each runner reverses the order in the second round, uninstalls
+after each measurement and uses fresh profiles throughout.
+
+Each artifact groups the usual `memory.json` and all three trials in
+`trials.json` by round and version. For each version, average the two
+rounds on each runner, then take the median across the three runners.
+Apply the same 15% limit to the open and tray medians. Report both rounds
+alongside the original results.
+
 ## Update the website download
 
 After publication, set the version in every setup link in
