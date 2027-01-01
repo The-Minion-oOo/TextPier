@@ -6,6 +6,8 @@ on:
     paths:
       - .github/workflows/memory.yml
       - tools/measure-memory.ps1
+      - tools/memory-samples.ps1
+      - tools/tests/memory-samples.ps1
       - tools/get-memory-setup.ps1
   workflow_dispatch:
     inputs:
@@ -38,11 +40,14 @@ jobs:
           - runner: windows-11-arm
             arch: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test memory sampling
+        shell: pwsh
+        run: ./tools/tests/memory-samples.ps1
       - name: Download and verify the published setup
         id: setup
         shell: pwsh
@@ -85,7 +90,7 @@ jobs:
       matrix:
         pair: ${{ fromJSON(inputs.profile_open && '[1,2,3,4]' || '[1,2,3]') }}
     runs-on: windows-11-arm
-    timeout-minutes: 165
+    timeout-minutes: 260
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
