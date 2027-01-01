@@ -59,6 +59,7 @@
   "remove_second_confirm": "Remove the saved pairing and browsing data for the second account?",
   "remove_second_backup": "This also removes this account’s muted sender names from settings.json.bad. Other recovery data stays in the file.",
   "remove_second_backup_failed": "The account was removed. Check settings.json.bad for sender names TextPier couldn't remove.",
+  "remove_second_partial": "TextPier cleared the second account’s mutes but couldn’t remove all its data. Try removing it again before reopening it, or notifications may resume.",
   "remove_second_failed": "Could not remove second account data. Close the window and try again.",
   "tray_two_counts": "TextPier: {count} unread · 1: {main} · 2: {second}",
   "open_second_failed": "Could not open the second account window.",

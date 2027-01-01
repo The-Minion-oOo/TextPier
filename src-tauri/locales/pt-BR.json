@@ -59,6 +59,7 @@
   "remove_second_confirm": "Remover o pareamento salvo e os dados de navegação da segunda conta?",
   "remove_second_backup": "Isso também remove os nomes de remetentes silenciados desta conta de settings.json.bad. Os demais dados de recuperação ficam no arquivo.",
   "remove_second_backup_failed": "Conta removida. Verifique se ainda há nomes de remetentes em settings.json.bad.",
+  "remove_second_partial": "O TextPier desfez os silenciamentos da segunda conta, mas não conseguiu remover todos os dados. Tente remover a conta de novo antes de reabri-la ou as notificações poderão voltar.",
   "remove_second_failed": "Não foi possível remover os dados da segunda conta. Feche a janela e tente novamente.",
   "tray_two_counts": "TextPier: {count} não lidas · 1: {main} · 2: {second}",
   "open_second_failed": "Não foi possível abrir a janela da segunda conta.",

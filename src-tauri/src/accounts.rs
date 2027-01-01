@@ -224,45 +224,63 @@ pub fn remove_second(app: &AppHandle) {
         {
             return;
         }
-        if !crate::hello::settings_access_allowed(&app) || delete_second(&app, &store).is_err() {
+        let result = prepare_removal(&app)
+            .map_err(|_| "remove_second_failed")
+            .and_then(|root| {
+                finish_removal(&store, include_backup, || {
+                    remove_closed_profile(&root)?;
+                    #[cfg(windows)]
+                    crate::notify::clear_second_history(&app);
+                    Ok(())
+                })
+            });
+        if let Err(message) = result {
             rfd::MessageDialog::new()
                 .set_level(rfd::MessageLevel::Warning)
                 .set_title(locale.text("remove_second"))
-                .set_description(locale.text("remove_second_failed"))
-                .show();
-        } else if include_backup && store.clear_recovered_second_mutes().is_err() {
-            rfd::MessageDialog::new()
-                .set_level(rfd::MessageLevel::Warning)
-                .set_title(locale.text("remove_second"))
-                .set_description(locale.text("remove_second_backup_failed"))
+                .set_description(locale.text(message))
                 .show();
         }
         refresh_controls(&app);
     });
 }
 
-fn delete_second(
-    app: &AppHandle,
-    settings: &SettingsStore,
-) -> Result<(), Box<dyn std::error::Error>> {
+fn prepare_removal(app: &AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    if !crate::hello::settings_access_allowed(app) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
     let root = crate::storage::profile_dir(app)?;
     validate_second_profile(&root)?;
     close_second(app)?;
-    settings.forget_second()?;
+    Ok(root)
+}
+
+fn finish_removal(
+    settings: &SettingsStore,
+    include_backup: bool,
+    remove_profile: impl FnOnce() -> io::Result<()>,
+) -> Result<(), &'static str> {
+    settings
+        .forget_second()
+        .map_err(|_| "remove_second_failed")?;
+    remove_profile().map_err(|_| "remove_second_partial")?;
+    if include_backup {
+        settings
+            .clear_recovered_second_mutes()
+            .map_err(|_| "remove_second_backup_failed")?;
+    }
+    Ok(())
+}
+
+fn remove_closed_profile(root: &Path) -> io::Result<()> {
     // Give the closed WebView2 controller time to release its files.
-    let removed = (0..12).any(|_| {
-        if remove_second_profile(&root).is_ok() {
-            return true;
+    for _ in 0..12 {
+        if remove_second_profile(root).is_ok() {
+            return Ok(());
         }
         std::thread::sleep(Duration::from_millis(250));
-        false
-    });
-    if !removed {
-        remove_second_profile(&root)?;
     }
-    #[cfg(windows)]
-    crate::notify::clear_second_history(app);
-    Ok(())
+    remove_second_profile(root)
 }
 
 fn validate_second_profile(root: &Path) -> io::Result<()> {
@@ -302,6 +320,49 @@ fn remove_second_profile(root: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinguishes_a_busy_profile_from_a_failed_backup_cleanup() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        store.set_paired(Account::Second, true);
+        let backup = dir.path().join("settings.json.bad");
+        fs::write(&backup, "{")?;
+        let busy = || Err(io::ErrorKind::PermissionDenied.into());
+        assert_eq!(
+            finish_removal(&store, true, busy),
+            Err("remove_second_partial")
+        );
+        assert!(!store.is_paired(Account::Second));
+        assert_eq!(
+            finish_removal(&store, true, || Ok(())),
+            Err("remove_second_backup_failed")
+        );
+        assert_eq!(fs::read_to_string(backup)?, "{");
+        Ok(())
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn skips_profile_removal_if_windows_blocks_the_settings_write() -> io::Result<()> {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = tempfile::tempdir()?;
+        let store = SettingsStore::open(dir.path().into());
+        store.set_second_enabled(true);
+        store.set_paired(Account::Second, true);
+        let _held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(dir.path().join("settings.json"))?;
+        store.set_second_enabled(false);
+        assert_eq!(
+            finish_removal(&store, false, || panic!("Profile must stay intact")),
+            Err("remove_second_failed")
+        );
+        assert!(store.is_paired(Account::Second));
+        assert!(store.unsaved());
+        Ok(())
+    }
 
     #[test]
     fn removes_only_the_second_profile() -> io::Result<()> {

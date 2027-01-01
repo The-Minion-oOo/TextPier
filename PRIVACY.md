@@ -58,6 +58,8 @@ the app.
   a sender title. Settings removes mutes when you unmute or they expire.
   **Remove second account data…** also clears mutes for that account.
   TextPier needs to save these changes before it can remove the profile.
+  If Windows keeps the profile open, the mutes are already gone. Retry
+  removal before reopening the account.
   If a recovery copy exists, the confirmation includes removing that account's
   mutes from `settings.json.bad`. TextPier keeps the other recovery data and
   warns you if it can't identify or remove all the names.

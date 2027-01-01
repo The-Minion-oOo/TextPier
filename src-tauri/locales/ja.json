@@ -59,6 +59,7 @@
   "remove_second_confirm": "2 つ目のアカウントの保存済みペア設定と閲覧データを削除しますか？",
   "remove_second_backup": "settings.json.bad からも、このアカウントでミュートした送信者の名前を削除します。他の復旧用データは残ります。",
   "remove_second_backup_failed": "アカウントを削除しました。settings.json.bad に送信者の名前が残っていないか確認してください。",
+  "remove_second_partial": "2 つ目のアカウントのミュートは解除されましたが、一部のデータを削除できませんでした。通知が再開する場合があるため、アカウントを開く前にもう一度削除してください。",
   "remove_second_failed": "2 つ目のアカウントのデータを削除できませんでした。ウィンドウを閉じて再試行してください。",
   "tray_two_counts": "TextPier: 未読 {count} 件 · 1: {main} · 2: {second}",
   "open_second_failed": "2 つ目のアカウントのウィンドウを開けませんでした。",
