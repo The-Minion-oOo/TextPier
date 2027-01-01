@@ -69,6 +69,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 51 | Compare releases on the same ARM64 runners | [#275](https://github.com/The-Minion-oOo/TextPier/issues/275) | Done |
 | 52 | Install with WinGet from the website | [#277](https://github.com/The-Minion-oOo/TextPier/issues/277) | Done |
 | 53 | Trace ARM64 memory use by process | [#279](https://github.com/The-Minion-oOo/TextPier/issues/279) | Done |
+| 54 | Check for drift during memory sampling | [#281](https://github.com/The-Minion-oOo/TextPier/issues/281) | Done |
 
 Status values: **Idea** (worth considering) → **Planned** (agreed, not scoped
 yet) → **Ready** (scoped, with its checks listed) → **In progress** →

@@ -129,14 +129,7 @@ function Get-Tree {
     $Processes.Where({ $included.Contains($_.ProcessId) })
 }
 
-function Get-Median {
-    param([double[]]$Values)
-    if (!$Values.Count) { throw 'No samples were collected.' }
-    $sorted = @($Values | Sort-Object)
-    $middle = [int][Math]::Floor($sorted.Count / 2)
-    if ($sorted.Count % 2) { return $sorted[$middle] }
-    ($sorted[$middle - 1] + $sorted[$middle]) / 2
-}
+. "$PSScriptRoot/memory-samples.ps1"
 
 function Get-EdgeRoot {
     $roots = @(Get-Process -Name msedge -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session)
@@ -209,25 +202,6 @@ function Read-Sample {
         $sample.availableMB = [Math]::Round((Get-CimInstance Win32_PerfRawData_PerfOS_Memory).AvailableBytes / 1e6)
     }
     [pscustomobject]$sample
-}
-
-function Read-Samples {
-    param([int]$Root, [string]$Application, [switch]$VerifyEdgeWindow)
-    $clock = [Diagnostics.Stopwatch]::StartNew()
-    $samples = for ($sample = 0; $sample -lt 10; $sample++) {
-        $delay = 3000 * $sample - $clock.ElapsedMilliseconds
-        if ($delay -gt 0) { Start-Sleep -Milliseconds $delay }
-        if ($VerifyEdgeWindow -and (Get-EdgeRoot).root -ne $Root) { return $null }
-        Read-Sample $Root $Application -Details:$ProfileOpen
-    }
-    $result = [ordered]@{
-        totalMB = [Math]::Round((Get-Median $samples.totalMB), 1)
-        appMB = [Math]::Round((Get-Median $samples.appMB), 1)
-        childMB = [Math]::Round((Get-Median $samples.childMB), 1)
-        processes = Get-Median $samples.processes
-    }
-    if ($ProfileOpen) { $result.samples = $samples }
-    $result
 }
 
 $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
