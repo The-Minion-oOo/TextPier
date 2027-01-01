@@ -22,7 +22,7 @@ risk. The boundaries are in [Security](SECURITY.md) and [Privacy](../PRIVACY.md)
 | 4 | First public release v0.1.0 with MSI and setup installers | [#5](https://github.com/The-Minion-oOo/TextPier/issues/5) | Done |
 | 5 | Auto-update through GitHub Releases | [#6](https://github.com/The-Minion-oOo/TextPier/issues/6) | Done |
 | 6 | Authenticode signing for the installers | [#7](https://github.com/The-Minion-oOo/TextPier/issues/7) | Planned |
-| 7 | winget package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | In progress |
+| 7 | WinGet package | [#8](https://github.com/The-Minion-oOo/TextPier/issues/8) | Done |
 | 8 | macOS and Linux builds | — | Idea |
 | 9 | Quiet hours and one-off notification pauses | [#60](https://github.com/The-Minion-oOo/TextPier/issues/60) | Done |
 | 10 | Choice of global shortcut | [#62](https://github.com/The-Minion-oOo/TextPier/issues/62) | Done |
@@ -88,7 +88,7 @@ yet) → **Ready** (scoped, with its checks listed) → **In progress** →
 - **v0.5.7.** Navigation, settings recovery, Windows Hello and one-time code fixes. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/231).
 - **v0.5.6.** Jiff for quiet hours and mute expiry, plus updates to Tauri, Serde and Tokio. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/225).
 - **v0.5.5.** Find in conversation and the TextPier logo in the update dialog. [Release tracker](https://github.com/The-Minion-oOo/TextPier/issues/210).
-- **Later on Windows.** Authenticode signing and a winget package.
+- **Later on Windows.** Authenticode signing.
 - **Later.** Other platforms and ideas from the backlog, if people ask for them.
 
 TextPier installers have no Authenticode signature yet.

@@ -45,6 +45,16 @@ Run the installer and open **TextPier** from the Start menu. If SmartScreen
 shows **Windows protected your PC**, select **More info**. Choose **Run anyway**
 if you verified the download and want to install it.
 
+## Install with WinGet
+
+Run this in PowerShell to install the version listed in the WinGet catalog.
+
+```powershell
+winget install TextPier.TextPier
+```
+
+For the latest installers, use [GitHub Releases](https://github.com/The-Minion-oOo/TextPier/releases/latest).
+
 ## Portable ZIP
 
 When a release includes portable downloads, choose the ZIP for your PC's

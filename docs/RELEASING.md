@@ -1,7 +1,7 @@
 # Releasing
 
 I prepare each release in an issue and a pull request. I review the diff
-after CI passes, squash-merge it, and check CI on the merged commit.
+after CI passes, merge it with a merge commit and check CI on that commit.
 
 1. Set the version in `src-tauri/Cargo.toml` and refresh `Cargo.lock`. Tauri
    uses the Cargo package version.

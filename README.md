@@ -40,7 +40,11 @@ Choose the setup executable for a per-user install or the MSI for Windows Instal
 When the release offers portable ZIPs, you can also run TextPier from an extracted folder or install it with Scoop. See the [portable install steps](docs/INSTALL.md#portable-zip).
 TextPier runs on Windows 10 version 1809 or later and Windows 11. Choose x64 for an Intel or AMD PC. On Windows 11 on Arm, choose ARM64 when the release offers it. The native build avoids x64 emulation for better performance and battery life. The x64 build also runs under emulation. The installer downloads WebView2 if needed.
 
-<!-- Add the Windows Package Manager install option after catalog publication. -->
+To install with WinGet, run this in PowerShell.
+
+```powershell
+winget install TextPier.TextPier
+```
 
 SmartScreen may warn about the unsigned installer.
 See the [install guide](docs/INSTALL.md#download-and-check) to verify its SHA-256 and build attestation.
