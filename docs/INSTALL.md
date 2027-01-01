@@ -53,7 +53,10 @@ Run this in PowerShell to install the version listed in the WinGet catalog.
 winget install TextPier.TextPier
 ```
 
-For the latest installers, use [GitHub Releases](https://github.com/The-Minion-oOo/TextPier/releases/latest).
+You can update TextPier before the new version reaches WinGet. Right-click
+the TextPier tray icon, choose **Check for updates** and select **Install**
+if an update is available. You can also download the latest installers from
+[GitHub Releases](https://github.com/The-Minion-oOo/TextPier/releases/latest).
 
 ## Portable ZIP
 

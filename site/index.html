@@ -10,9 +10,9 @@
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://textpier.com/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=b8c54131">
+  <link rel="stylesheet" href="style.css?v=a471ca9e">
   <script src="theme.js?v=02e0facf"></script>
-  <script src="demo.js?v=111f3db5" defer></script>
+  <script src="demo.js?v=9dd450d3" defer></script>
   <meta property="og:title" content="TextPier: an unofficial Google Messages app for Windows">
   <meta property="og:description" content="Get your Android texts as Windows notifications, with an unread badge, a tray icon and a Windows Hello lock. Free and open source.">
   <meta property="og:url" content="https://textpier.com/">
@@ -56,6 +56,10 @@
         <a class="pill-btn hide-sm" href="https://github.com/The-Minion-oOo/TextPier/releases/download/v0.6.1/TextPier_0.6.1_x64-setup.exe">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           Download for Windows
+        </a>
+        <a class="pill-btn winget-link hide-sm" href="#winget">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Install with WinGet
         </a>
         <a class="pill-btn only-sm" href="https://github.com/The-Minion-oOo/TextPier">View on GitHub</a>
       </div>
@@ -754,7 +758,21 @@
           <p>In Google Messages on your phone, tap your profile picture and choose <strong>Device pairing</strong>. Sign in to Google in TextPier, then tap the matching emoji.</p>
         </li>
       </ol>
-      <p class="after">Install with WinGet in PowerShell using <code>winget install TextPier.TextPier</code>. The <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md">install guide</a> covers checksums, QR pairing, updates and uninstalling.</p>
+      <div class="card winget" id="winget" tabindex="-1">
+        <div>
+          <h3>Install with WinGet</h3>
+          <p>Run this command in PowerShell, then open TextPier and pair your phone.</p>
+          <p>To get a newer release, right-click the TextPier tray icon, choose <strong>Check for updates</strong> and select <strong>Install</strong>.</p>
+        </div>
+        <div>
+          <pre><code id="winget-command">winget install TextPier.TextPier</code></pre>
+          <div class="copy-command">
+            <button type="button" class="hero-button" data-copy-command="winget-command" hidden>Copy command</button>
+            <span role="status"></span>
+          </div>
+        </div>
+      </div>
+      <p class="after">The <a href="https://github.com/The-Minion-oOo/TextPier/blob/main/docs/INSTALL.md">install guide</a> covers checksums, QR pairing, updates and uninstalling.</p>
     </section>
 
     <section class="final">
