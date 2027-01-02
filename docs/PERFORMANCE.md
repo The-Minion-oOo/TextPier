@@ -21,13 +21,32 @@ the middle TextPier result from three trials and the Edge result from that
 same trial. The v0.5.4 ARM64 row uses the median of two follow-up workflow
 runs. The v0.5.5 rows use medians from three workflow runs per
 architecture. The v0.5.6 rows also use three runs per architecture. I ran v0.5.5 on the same day for comparison.
-The v0.5.7 to v0.6.0 rows use three runs per architecture, each with the
-previous release measured again on the same day. MB means 1,000,000 bytes.
+The v0.5.7 to v0.6.1 rows use three runs per architecture, each with the
+previous release measured again on the same day. For the v0.6.1 comparison,
+the new v0.6.0 measurements were 91.9 MB open and 91.7 MB in the tray on x64,
+and 83.1 MB open and 87.4 MB in the tray on ARM64. The table keeps each
+release's original readings. MB means 1,000,000 bytes.
+
+On ARM64, the initial v0.6.1 medians rose 30.3% open and 24.1% in the
+tray. Both exceeded the 15% limit. On three machines running both releases
+in both orders, the [first comparison](https://github.com/The-Minion-oOo/TextPier/actions/runs/53182023291)
+showed increases of 27.4% open and 14.3% in the tray.
+The [repeat](https://github.com/The-Minion-oOo/TextPier/actions/runs/53207457138)
+measured 100.4 to 102.1 MB open (+1.7%) and 98.05 to 87.25 MB in the tray
+(−11.0%). Both comparisons used the same published installers.
+
+A [separate check](https://github.com/The-Minion-oOo/TextPier/actions/runs/53207459668)
+on four machines found that WebView2's resident memory changed during
+sampling. The gap between releases fell from 13.1% to 2.6% after 90 seconds.
+Private bytes differed by less than 1% at both readings. These short runs
+don't establish how much memory a paired session will use over time.
 
 <!-- memory-table:start -->
 
 | Version | Architecture | Runner image | TextPier (MB) | In tray (MB) | Processes | Setup (MB) | Installed (MB) | Edge app (MB) |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| v0.6.1 | x64 | win25-vs2026 | 95.1 | 91.2 | 8 | 4.22 | 17.11 | 102.8 |
+| v0.6.1 | arm64 | win11-vs2026-arm64 | 108.3 | 108.5 | 8 | 3.83 | 14.71 | 124.7 |
 | v0.6.0 | x64 | win25-vs2026 | 96.4 | 92 | 8 | 4.22 | 17.04 | 100.2 |
 | v0.6.0 | arm64 | win11-vs2026-arm64 | 88.4 | 82.4 | 8 | 3.81 | 14.6 | 129.1 |
 | v0.5.9 | x64 | win25-vs2026 | 95.9 | 89.8 | 8 | 4.15 | 16.96 | 119.8 |
@@ -57,7 +76,7 @@ previous release measured again on the same day. MB means 1,000,000 bytes.
 
 ### My PC, phone paired
 
-- v0.6.0 (x64) used 119 to 207 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 122 MB (8 processes). The Edge app used 630 MB excluding extension processes and 724 MB including them (15 processes total). Both Edge figures include its shared background processes.
+- v0.6.0 (x64) used 80.7 to 207 MB in TextPier across readings. With both apps showing the same account in one session, TextPier used 122 MB (8 processes). The Edge app used 630 MB excluding extension processes and 724 MB including them (15 processes total). Both Edge figures include its shared background processes.
 - v0.5.9 (x64) used 124.3 MB in TextPier.
 - v0.5.4 (x64) used 106.9 MB in TextPier.
 - v0.5.3 (x64) used 225.9 MB in TextPier.
